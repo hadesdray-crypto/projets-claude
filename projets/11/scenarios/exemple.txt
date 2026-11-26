@@ -1,0 +1,8 @@
+# Scénario d'exemple : une ligne = un morceau de vidéo (5 secondes par défaut).
+# Les lignes vides et celles qui commencent par # sont ignorées.
+# Les prompts sont en anglais : le modèle Wan 2.1 les comprend mieux.
+
+A red fox walking slowly in a snowy forest at sunrise, soft light, cinematic
+The red fox stops and looks around, breath visible in the cold air, cinematic
+The red fox starts running between the trees, snow flying behind it, cinematic
+The red fox reaches a frozen lake and slows down, wide shot, cinematic

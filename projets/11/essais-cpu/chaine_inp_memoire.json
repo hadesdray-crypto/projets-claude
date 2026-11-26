@@ -1,0 +1,111 @@
+{
+  "floor_mb": 800,
+  "hard_floor_mb": 400.0,
+  "stopped": null,
+  "total": {
+    "name": "total",
+    "seconds": 1150.4,
+    "ram_available_min_mb": 5704.0,
+    "process_rss_peak_mb": 9313.1,
+    "vram_allocated_peak_mb": 0.0,
+    "vram_reserved_peak_mb": 0.0
+  },
+  "phases": [
+    {
+      "name": "CLIP image encoder: load",
+      "seconds": 4.9,
+      "ram_available_min_mb": 12217.9,
+      "process_rss_peak_mb": 2775.3,
+      "vram_allocated_peak_mb": 0.0,
+      "vram_reserved_peak_mb": 0.0
+    },
+    {
+      "name": "CLIP image encoder: run",
+      "seconds": 7.0,
+      "ram_available_min_mb": 14619.5,
+      "process_rss_peak_mb": 233.8,
+      "vram_allocated_peak_mb": 0.0,
+      "vram_reserved_peak_mb": 0.0
+    },
+    {
+      "name": "VAE: load",
+      "seconds": 0.2,
+      "ram_available_min_mb": 13910.1,
+      "process_rss_peak_mb": 952.6,
+      "vram_allocated_peak_mb": 0.0,
+      "vram_reserved_peak_mb": 0.0
+    },
+    {
+      "name": "VAE: encode",
+      "seconds": 38.3,
+      "ram_available_min_mb": 14091.0,
+      "process_rss_peak_mb": 597.8,
+      "vram_allocated_peak_mb": 0.0,
+      "vram_reserved_peak_mb": 0.0
+    },
+    {
+      "name": "transformer (inp): load",
+      "seconds": 2.2,
+      "ram_available_min_mb": 8115.0,
+      "process_rss_peak_mb": 6899.7,
+      "vram_allocated_peak_mb": 0.0,
+      "vram_reserved_peak_mb": 0.0
+    },
+    {
+      "name": "denoising",
+      "seconds": 471.5,
+      "ram_available_min_mb": 7493.8,
+      "process_rss_peak_mb": 7083.3,
+      "vram_allocated_peak_mb": 0.0,
+      "vram_reserved_peak_mb": 0.0
+    },
+    {
+      "name": "VAE: decode",
+      "seconds": 60.6,
+      "ram_available_min_mb": 6114.9,
+      "process_rss_peak_mb": 8853.0,
+      "vram_allocated_peak_mb": 0.0,
+      "vram_reserved_peak_mb": 0.0
+    },
+    {
+      "name": "CLIP image encoder: load",
+      "seconds": 2.8,
+      "ram_available_min_mb": 5710.1,
+      "process_rss_peak_mb": 9313.0,
+      "vram_allocated_peak_mb": 0.0,
+      "vram_reserved_peak_mb": 0.0
+    },
+    {
+      "name": "CLIP image encoder: run",
+      "seconds": 4.9,
+      "ram_available_min_mb": 7998.2,
+      "process_rss_peak_mb": 6942.9,
+      "vram_allocated_peak_mb": 0.0,
+      "vram_reserved_peak_mb": 0.0
+    },
+    {
+      "name": "VAE: encode",
+      "seconds": 36.1,
+      "ram_available_min_mb": 6140.7,
+      "process_rss_peak_mb": 8482.6,
+      "vram_allocated_peak_mb": 0.0,
+      "vram_reserved_peak_mb": 0.0
+    },
+    {
+      "name": "denoising",
+      "seconds": 468.0,
+      "ram_available_min_mb": 7569.8,
+      "process_rss_peak_mb": 7086.2,
+      "vram_allocated_peak_mb": 0.0,
+      "vram_reserved_peak_mb": 0.0
+    },
+    {
+      "name": "VAE: decode",
+      "seconds": 60.1,
+      "ram_available_min_mb": 5983.3,
+      "process_rss_peak_mb": 8926.7,
+      "vram_allocated_peak_mb": 0.0,
+      "vram_reserved_peak_mb": 0.0
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "floor_mb": 800,
+  "hard_floor_mb": 400.0,
+  "stopped": null,
+  "total": {
+    "name": "total",
+    "seconds": 182.1,
+    "ram_available_min_mb": 6592.9,
+    "process_rss_peak_mb": 7468.5,
+    "vram_allocated_peak_mb": 0.0,
+    "vram_reserved_peak_mb": 0.0
+  },
+  "phases": [
+    {
+      "name": "text encoder: load",
+      "seconds": 16.9,
+      "ram_available_min_mb": 7878.1,
+      "process_rss_peak_mb": 6978.0,
+      "vram_allocated_peak_mb": 0.0,
+      "vram_reserved_peak_mb": 0.0
+    },
+    {
+      "name": "text encoder: encode",
+      "seconds": 164.3,
+      "ram_available_min_mb": 6592.9,
+      "process_rss_peak_mb": 7468.5,
+      "vram_allocated_peak_mb": 0.0,
+      "vram_reserved_peak_mb": 0.0
+    }
+  ]
+}

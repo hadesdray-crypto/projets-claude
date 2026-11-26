@@ -1,0 +1,79 @@
+{
+  "floor_mb": 800,
+  "hard_floor_mb": 400.0,
+  "stopped": null,
+  "total": {
+    "name": "total",
+    "seconds": 1648.9,
+    "ram_available_min_mb": 3582.1,
+    "process_rss_peak_mb": 11144.8,
+    "vram_allocated_peak_mb": 0.0,
+    "vram_reserved_peak_mb": 0.0
+  },
+  "phases": [
+    {
+      "name": "VAE: load",
+      "seconds": 1.0,
+      "ram_available_min_mb": 13733.8,
+      "process_rss_peak_mb": 744.8,
+      "vram_allocated_peak_mb": 0.0,
+      "vram_reserved_peak_mb": 0.0
+    },
+    {
+      "name": "VAE: encode",
+      "seconds": 72.1,
+      "ram_available_min_mb": 14034.4,
+      "process_rss_peak_mb": 241.2,
+      "vram_allocated_peak_mb": 0.0,
+      "vram_reserved_peak_mb": 0.0
+    },
+    {
+      "name": "transformer (vace): load",
+      "seconds": 9.5,
+      "ram_available_min_mb": 5807.2,
+      "process_rss_peak_mb": 9158.7,
+      "vram_allocated_peak_mb": 0.0,
+      "vram_reserved_peak_mb": 0.0
+    },
+    {
+      "name": "denoising",
+      "seconds": 684.0,
+      "ram_available_min_mb": 5262.7,
+      "process_rss_peak_mb": 9465.5,
+      "vram_allocated_peak_mb": 0.0,
+      "vram_reserved_peak_mb": 0.0
+    },
+    {
+      "name": "VAE: decode",
+      "seconds": 61.1,
+      "ram_available_min_mb": 3640.4,
+      "process_rss_peak_mb": 11047.6,
+      "vram_allocated_peak_mb": 0.0,
+      "vram_reserved_peak_mb": 0.0
+    },
+    {
+      "name": "VAE: encode",
+      "seconds": 72.7,
+      "ram_available_min_mb": 3991.3,
+      "process_rss_peak_mb": 10769.6,
+      "vram_allocated_peak_mb": 0.0,
+      "vram_reserved_peak_mb": 0.0
+    },
+    {
+      "name": "denoising",
+      "seconds": 688.0,
+      "ram_available_min_mb": 5252.7,
+      "process_rss_peak_mb": 9466.5,
+      "vram_allocated_peak_mb": 0.0,
+      "vram_reserved_peak_mb": 0.0
+    },
+    {
+      "name": "VAE: decode",
+      "seconds": 60.1,
+      "ram_available_min_mb": 3582.1,
+      "process_rss_peak_mb": 11144.8,
+      "vram_allocated_peak_mb": 0.0,
+      "vram_reserved_peak_mb": 0.0
+    }
+  ]
+}
