@@ -153,20 +153,23 @@ public class MainActivity extends BaseActivity {
     }
 
     private void ouvrirInternet() {
-        Intent i = getPackageManager().getLaunchIntentForPackage(FIREFOX);
+        Intent i = getPackageManager().getLaunchIntentForPackage(CHROME);
+        if (i == null) {
+            i = getPackageManager().getLaunchIntentForPackage(FIREFOX);
+        }
         try {
             if (i == null) {
                 i = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER);
             }
             startActivity(i);
         } catch (Exception e) {
-            Toast.makeText(this, "Aucun navigateur trouvé. Installez Firefox.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Aucun navigateur trouvé. Installez un navigateur.", Toast.LENGTH_LONG).show();
         }
     }
 
     private void ouvrirClaude() {
         Uri u = Uri.parse("https://claude.ai/new");
-        String[] cascade = {FIREFOX, CHROME, null};
+        String[] cascade = {CHROME, FIREFOX, null};
         for (String paquet : cascade) {
             if (paquet != null && !installee(paquet)) {
                 continue;
@@ -182,7 +185,7 @@ public class MainActivity extends BaseActivity {
                 // on passe au suivant
             }
         }
-        Toast.makeText(this, "Aucun navigateur trouvé pour ouvrir Claude. Installez Firefox.",
+        Toast.makeText(this, "Aucun navigateur trouvé pour ouvrir Claude. Installez un navigateur.",
                 Toast.LENGTH_LONG).show();
     }
 
