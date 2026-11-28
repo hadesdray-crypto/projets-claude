@@ -1,0 +1,23 @@
+{
+  "applis": [
+    {
+      "nom": "Ma Maison",
+      "description": "Télé, jeux, films et photos de la maison.",
+      "paquet": "fr.hadesdray.mamaison",
+      "apk": "https://raw.githubusercontent.com/hadesdray-crypto/ma-maison/main/ma-maison-arm32.apk",
+      "version": 1,
+      "versionNom": "dernière",
+      "androidMin": 24
+    },
+    {
+      "nom": "Nexus Pilote",
+      "description": "Cet écran d'accueil : internet, Claude, robot, applis, notes.",
+      "paquet": "fr.hadesdray.nexuspilote",
+      "apk": "https://raw.githubusercontent.com/hadesdray-crypto/projets-claude/main/projets/nexus-pilote/sortie/nexus-pilote.apk",
+      "versionUrl": "https://raw.githubusercontent.com/hadesdray-crypto/projets-claude/main/projets/nexus-pilote/sortie/version.json",
+      "version": 1,
+      "versionNom": "1.0",
+      "androidMin": 21
+    }
+  ]
+}

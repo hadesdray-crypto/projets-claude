@@ -1,0 +1,52 @@
+plugins {
+    id 'com.android.application'
+}
+
+def vCode = (project.findProperty('vCode') ?: '1').toInteger()
+
+android {
+    namespace 'fr.hadesdray.nexuspilote'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'fr.hadesdray.nexuspilote'
+        minSdk 21
+        targetSdk 28
+        versionCode vCode
+        versionName "1.0.${vCode}"
+    }
+
+    signingConfigs {
+        release {
+            storeFile rootProject.file('nexus-pilote.jks')
+            storePassword 'nexuspilote'
+            keyAlias 'nexuspilote'
+            keyPassword 'nexuspilote'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.12.0'
+}

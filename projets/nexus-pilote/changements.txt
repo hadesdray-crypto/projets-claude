@@ -1,0 +1,4 @@
+Première version de Nexus Pilote pour la tablette Nexus 7.
+Écran d'accueil avec Internet, Claude, robot Telegram, applis, notes et nettoyage.
+Mes notes : sauvegarde de textes et de photos, dossiers, tri et recherche.
+Mises à jour intégrées et voix réglable.
