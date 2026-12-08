@@ -1,7 +1,8 @@
 {
-  "version": "2026.12.08-11",
+  "version": "2026.12.08-12",
   "date": "8 décembre 2026",
   "changements": [
+    "Deux applis séparées : campeurs et personnel ; messages, demandes et boîte à idées ; liaison Wi-Fi de l'accueil ; point du jour du patron (tempête, messages, visibilité)",
     "Corrections après relecture complète : jeu, mouette, plan, pétanque, caisse, informations justes",
     "Nouvelle carte des environs sans internet : 573 lieux à environ 1 h de route (plages, parcs, zoos, musées, patrimoine), avec Google Maps, OpenStreetMap et Copier l'adresse.",
     "Chaque adresse a trois boutons : Google Maps, OpenStreetMap et Copier l'adresse.",

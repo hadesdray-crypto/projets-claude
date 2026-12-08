@@ -1,8 +1,9 @@
-// Fonctionnement sans réseau : tous les fichiers de l'application sont mis en cache à l'installation.
+// Fonctionnement sans réseau de l'appli des CAMPEURS : tous ses fichiers sont mis en cache à l'installation.
+// Aucun fichier du personnel n'est téléchargé ici (l'appli du personnel a son propre programme : sw-personnel.js).
 // Changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'camping10-v17';
+const VERSION = 'camping10-v18';
 const FICHIERS = [
-  './', './index.html', './theme.css', './app.css', './app.js', './caisse.js', './petanque.js', './vendor/qrcode.js', './donnees-demo.js', './manifest.webmanifest', './plan.html', './carte-environs.html', './carte-environs-donnees.js', './relais.js', './images/chemin-plage.webp', './autour.js', './equipements.js', './plan-donnees.js', './restos.js', './mouette/assistant.js', './mouette/jeu.js', './mouette/mouette.css', './mouette/corps.webp', './mouette/aile-loin.webp', './mouette/aile-pres.webp', './mouette/mouette.webp', './mouette/logo-fond.webp',
+  './', './index.html', './theme.css', './app-client.css', './app-client.js', './petanque-client.js', './commande-client.js', './messages.js', './donnees-demo.js', './manifest.webmanifest', './plan.html', './carte-environs.html', './carte-environs-donnees.js', './relais.js', './images/chemin-plage.webp', './autour.js', './equipements.js', './plan-donnees.js', './restos.js', './mouette/assistant.js', './mouette/jeu.js', './mouette/mouette.css', './mouette/corps.webp', './mouette/aile-loin.webp', './mouette/aile-pres.webp', './mouette/mouette.webp', './mouette/logo-fond.webp',
   './polices/changa-one.woff2', './polices/open-sans.woff2',
   './icones/icone-192.png', './icones/icone-512.png',
   './images/demo-soiree.jpg', './images/camping/logo.png', './images/camping/accueil.jpg', './images/camping/plan.jpg', './images/camping/tarifs.jpg', './images/camping/soiree.jpg', './images/camping/piscine.jpg', './images/camping/mobilhomes-allee.jpg', './images/camping/mobilhome-terrasse.jpg', './images/camping/mobilhome-cuisine.jpg', './images/camping/mobilhome-chambre.jpg', './images/camping/mobilhome-douche.jpg', './images/camping/ping-pong.jpg', './images/camping/jeux-enfants.jpg', './images/camping/coucher-soleil.jpg', './images/camping/mer.jpg', './images/demo-pizza.jpg', './images/demo-spectacle.svg', './images/emplacement-plan.svg',
@@ -30,7 +31,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('message', (e) => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); });
 // Activation : on supprime tous les anciens caches (les données de l'utilisateur sont dans localStorage, jamais touchées ici).
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((cles) => Promise.all(cles.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((cles) => Promise.all(cles.filter((k) => /^camping10-v\d+$/.test(k) && k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;

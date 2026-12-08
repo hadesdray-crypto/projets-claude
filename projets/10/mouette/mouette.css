@@ -66,3 +66,6 @@ img.logo.mouette-logo { cursor: pointer; }
 .bloc-mouette img { width: 84px; height: auto; flex: none; }
 .bloc-mouette b { display: block; font: 1.35rem/1.15 var(--titres); }
 .bloc-mouette span { font-size: 1rem; color: var(--texte); }
+
+/* glisser la mouette à la souris : pas de glisser-déposer d’image du navigateur */
+#mouette-oiseau, #mouette-oiseau * { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; touch-action: none; }

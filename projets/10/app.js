@@ -6,19 +6,27 @@
   // l'en-tête et la barre du bas sont alors cachés, le site garde les siens.
   try { if (new URLSearchParams(location.search).has('integre')) document.documentElement.classList.add('integre'); } catch (e) { /* rien */ }
   const CLE = 'camping10';
-  const VERSION_APPLI = '2026.12.08-11'; // doit être identique à « version » dans version.json
+  const VERSION_APPLI = '2026.12.08-12'; // doit être identique à « version » dans version.json
+  // Aperçu : l'appli des campeurs affichée dans un cadre par le patron (« Voir comme campeur ») ; rien n'y est écrit ni envoyé.
+  const APERCU = (() => { try { return new URLSearchParams(location.search).has('apercu'); } catch (e) { return false; } })();
+  let EST_PERSONNEL = false;       // vrai seulement dans l'appli du personnel (personnel.html)
+  let ROUTE_DEFAUT = 'aujourdhui'; // écran ouvert quand l'adresse n'a pas de #
+  let apresEnregistrement = null;  // appelé après chaque enregistrement (envoi des mises à jour aux téléphones)
+  // <personnel>
+  EST_PERSONNEL = true; ROUTE_DEFAUT = 'gerant';
   const ROLES = {
     gerant: 'Gérant', reception: 'Réception', animateur: 'Animateur', vendeur: 'Vendeur',
   };
   // Autorisations de chaque rôle
   const DROITS = {
-    gerant:    { evenements: true,  caisse: true,  boutons: true,  arrivees: true,  plan: true,  reglages: true,  commandes: true,  chiffres: true, petanque: true, reservations: true },
-    reception: { evenements: true,  caisse: true,  boutons: false, arrivees: true,  plan: true,  reglages: false, commandes: true,  chiffres: true, petanque: false, reservations: true },
-    animateur: { evenements: true,  caisse: false, boutons: false, arrivees: false, plan: false, reglages: false, commandes: false, chiffres: false, petanque: true, reservations: false },
-    vendeur:   { evenements: false, caisse: true,  boutons: false, arrivees: false, plan: false, reglages: false, commandes: true,  chiffres: true, petanque: false, reservations: false },
+    gerant:    { evenements: true,  caisse: true,  boutons: true,  arrivees: true,  plan: true,  reglages: true,  commandes: true,  chiffres: true, petanque: true, reservations: true,  messages: true,  contenu: true,  voircomme: true },
+    reception: { evenements: true,  caisse: true,  boutons: false, arrivees: true,  plan: true,  reglages: false, commandes: true,  chiffres: true, petanque: false, reservations: true, messages: true,  contenu: true,  voircomme: false },
+    animateur: { evenements: true,  caisse: false, boutons: false, arrivees: false, plan: false, reglages: false, commandes: false, chiffres: false, petanque: true, reservations: false, messages: false, contenu: false, voircomme: false },
+    vendeur:   { evenements: false, caisse: true,  boutons: false, arrivees: false, plan: false, reglages: false, commandes: true,  chiffres: true, petanque: false, reservations: false, messages: false, contenu: false, voircomme: false },
   };
   const TYPES = ['Soirée', 'Spectacle', 'Animation', 'Intervenant'];
   const COULEURS = ['#8fd0f0', '#1d3f9e', '#f6a21a', '#E6E6E6', '#C02B0A', '#17407e', '#607382', '#E6DB55', '#2f9e44', '#ffffff'];
+  // </personnel>
   const PLAN = '../8/index.html';
 
   // ---------- outils ----------
@@ -41,16 +49,21 @@
 
   // ---------- données ----------
   function etatDeDepart() {
-    const D = window.DEMO, auj = new Date();
-    return {
-      version: 1,
-      codes: { gerant: '1234', reception: '1234', animateur: '1234', vendeur: '1234' },
-      evenements: [],
-      boutons: D.boutons.map((b) => Object.assign({ id: id() }, b)),
-      ventes: [],
-      arrivees: [],
-      exemplesNettoyes: true,
-    };
+    const e = { version: 1, evenements: [], exemplesNettoyes: true };
+    // <personnel>
+    completerPersonnel(e);
+    // </personnel>
+    return e;
+  }
+  // <personnel>
+  // données propres au personnel : ajoutées si elles manquent (par exemple quand l'appli des campeurs a créé le stockage la première)
+  function completerPersonnel(e) {
+    if (!e.codes) e.codes = { gerant: '1234', reception: '1234', animateur: '1234', vendeur: '1234' };
+    if (!Array.isArray(e.boutons)) e.boutons = window.DEMO.boutons.map((b) => Object.assign({ id: id() }, b));
+    if (!Array.isArray(e.ventes)) e.ventes = [];
+    if (!Array.isArray(e.arrivees)) e.arrivees = [];
+    if (!Array.isArray(e.evenements)) e.evenements = [];
+    return e;
   }
   // exemples (événements, arrivées) : chargés seulement par le gérant, marqués « exemple »
   function chargerExemples() {
@@ -70,6 +83,7 @@
     return enregistrer();
   }
   const aDesExemples = () => etat.evenements.some((e) => e.exemple) || (etat.arrivees || []).some((a) => a.exemple) || !!(window.PetanqueExemples && window.PetanqueExemples.present(etat));
+  // </personnel>
   // anciennes données : les événements et arrivées d'exemple créés d'office par les versions précédentes sont retirés une seule fois
   function nettoyerAnciensExemples() {
     if (etat.exemplesNettoyes) return;
@@ -81,15 +95,23 @@
   let etat;
   try { etat = JSON.parse(localStorage.getItem(CLE)); } catch (e) { etat = null; }
   if (!etat || etat.version !== 1) etat = etatDeDepart();
-  window.CaisseMigrer(etat); window.PetanqueMigrer(etat); nettoyerAnciensExemples();
+  // <personnel>
+  completerPersonnel(etat); window.CaisseMigrer(etat);
+  // </personnel>
+  window.PetanqueMigrer(etat); nettoyerAnciensExemples();
   function enregistrer() {
-    try { localStorage.setItem(CLE, JSON.stringify(etat)); return true; }
+    if (APERCU) return true; // aperçu du patron : rien n'est écrit
+    try { localStorage.setItem(CLE, JSON.stringify(etat)); }
     catch (e) { alert("Mémoire de l'appareil pleine : la dernière modification n'est pas enregistrée. Utilisez des photos plus petites ou supprimez d'anciens événements."); return false; }
+    if (apresEnregistrement) { try { apresEnregistrement(); } catch (e) { /* rien */ } }
+    return true;
   }
   enregistrer();
 
+  // <personnel>
   const role = () => sessionStorage.getItem('camping10_role');
   const peut = (droit) => !!(role() && DROITS[role()][droit]);
+  // </personnel>
 
   // ---------- images ----------
   function chargerImage(src) {
@@ -234,6 +256,7 @@
         ${vignette({ href: '#petanque', cls: 'v-vert', titre: 'Pétanque', sous: pc ? 'Prochain concours : ' + echap(pc.nom) : 'Concours en saison, dates à l\'accueil' })}
         ${vignette({ href: '#mouette', cls: 'v-ciel', fig: 'mouette/mouette.webp', titre: 'Jeu de la mouette', sous: 'Pour les enfants' })}
         ${vignette({ href: '#infos', img: 'images/camping/ping-pong.jpg', titre: 'Jeux et ping-pong', sous: 'Pour toute la famille' })}
+        ${vignette({ href: '#ecrire', cls: 'v-bleu', titre: 'Écrire au camping', sous: MESSAGES.nouvelles() ? MESSAGES.nouvelles() + (MESSAGES.nouvelles() > 1 ? ' réponses du camping' : ' réponse du camping') : 'Message, demande, idée' })}
         ${vignette({ href: '#macommande', cls: 'v-orange', titre: 'Ma commande', sous: 'Suivre ma commande' })}
       </div>
       <h2>Aujourd'hui</h2>
@@ -269,6 +292,12 @@
     const avant = b.textContent; b.textContent = ok ? 'Adresse copiée' : 'Copie impossible'; setTimeout(() => { b.textContent = avant; }, 1800);
   });
 
+  // fermé ou ouvert aujourd'hui : annoncé par le camping (informatif ; les horaires restent à vérifier auprès de chaque adresse)
+  function etatResto(l) {
+    const x = (etat.restosEtat || {})[l.nom + '@' + l.vol];
+    if (!x || x.jour !== aujourdhui()) return '';
+    return `<p class="annonce-resto ${x.etat === 'ferme' ? 'ferme' : 'ouvert'}"><b>${x.etat === 'ferme' ? "Annoncé fermé aujourd'hui" : "Annoncé ouvert aujourd'hui"}</b> par le camping</p>`;
+  }
   function ecranManger() {
     const R = window.RESTOS || [], A = window.AUTOUR || { depart: [46.605867, -1.845287] };
     const GROUPES = [
@@ -280,7 +309,7 @@
     const iti = (l) => `https://www.openstreetmap.org/directions?engine=${l.vol <= 1500 ? 'fossgis_osrm_foot' : 'fossgis_osrm_car'}&route=${A.depart[0]}%2C${A.depart[1]}%3B${l.lat}%2C${l.lon}`;
     const carte = (l) => `<div class="carte resto"><div class="resto-nom"><h3>${echap(l.nom)}</h3><p class="petit">${echap(l.type)}${l.cuisine ? ' · ' + echap(l.cuisine) : ''}</p></div>
       <p class="resto-dist"><b>${km(l.vol)}</b><span class="petit">à vol d'oiseau</span></p>
-      <p class="petit resto-h">Horaires à vérifier</p>
+      ${etatResto(l)}<p class="petit resto-h">Horaires à vérifier</p>
       ${boutonsItineraire(l, l.vol <= 1500)}</div>`;
     const blocs = GROUPES.map(([k, titre, types]) => {
       const l = R.filter((r) => types.includes(r.type)).sort((a, b) => a.vol - b.vol);
@@ -362,6 +391,7 @@
   function blocContact() {
     const c = window.DEMO.contact;
     return `<p>${echap(c.texte)}</p>
+      <a class="bouton large orange" href="#ecrire">Écrire au camping</a>
       ${c.telephone ? `<a class="bouton large" href="tel:${echap(c.telephone)}">Appeler</a>` : '<p class="petit">Téléphone : à renseigner.</p>'}
       ${c.courriel ? `<a class="bouton large clair" href="mailto:${echap(c.courriel)}">Écrire</a>` : '<p class="petit">Courriel : à renseigner.</p>'}
       ${window.DEMO.existant && window.DEMO.existant.site ? `<a class="bouton large clair" href="${echap(window.DEMO.existant.site)}#contact" target="_blank" rel="noopener">Téléphone et courriel sur le site officiel</a>` : ''}`;
@@ -377,9 +407,14 @@
       ${(E.documents || []).length ? `<h3>Documents</h3><div class="liens-site">${E.documents.map(([t, u]) => lien(t, u)).join('')}</div>` : ''}
       ${E.officeTourisme ? `<p class="petit">Le camping est aussi présenté par l'office de tourisme : ${lien('voir la fiche', E.officeTourisme)}</p>` : ''}</div>`;
   }
+  // infos du site, avec les textes modifiés ou ajoutés par le camping (envoyés par la liaison Wi-Fi)
+  function infosAffichees() {
+    const M = etat.infosModif || {}, rem = M.remplace || {};
+    return window.DEMO.infos.map((i) => ({ titre: i.titre, texte: rem[i.titre] !== undefined && rem[i.titre] !== '' ? rem[i.titre] : i.texte })).concat((M.ajouts || []).map((x) => ({ titre: x.titre, texte: x.texte })));
+  }
   function ecranInfos() {
     page(`<h1>Infos pratiques</h1>
-      ${window.DEMO.infos.map((i) => `<div class="carte"><h2>${echap(i.titre)}</h2><p>${echap(i.texte)}</p></div>`).join('')}
+      ${infosAffichees().map((i) => `<div class="carte"><h2>${echap(i.titre)}</h2><p>${echap(i.texte)}</p></div>`).join('')}
       <h2>Le camping en photos</h2>
       <div class="galerie">${PHOTOS.map((p) => `<figure><img class="zoom" src="images/camping/${p[0]}" alt="${echap(p[1])}" loading="lazy"><figcaption>${echap(p[1])}</figcaption></figure>`).join('')}</div>
       <div class="carte"><h2>Tarifs</h2><img class="emplacement-image zoom" src="images/camping/tarifs.jpg" alt="Tableau des tarifs des emplacements et des mobil-homes" loading="lazy"><p class="petit">Touchez le tableau pour l'agrandir.</p></div>
@@ -394,12 +429,13 @@
     ['ping-pong.jpg', 'Les tables de ping-pong'], ['jeux-enfants.jpg', 'L\'aire de jeux des enfants'],
     ['coucher-soleil.jpg', 'Coucher de soleil sur la plage'], ['mer.jpg', 'Voile sur le lac et la mer'],
   ];
-  function ecranContact() { page(`<h1>Contact</h1><div class="carte">${blocContact()}</div>${blocExistant()}`); }
+  function ecranContact() { page(`<h1>Contact</h1><div class="carte">${blocContact()}</div>${blocExistant()}${MESSAGES.blocLiaison()}`); MESSAGES.brancherLiaison(); }
   function ecranReserver() {
     const l = window.DEMO.lienReserver;
     page(`<h1>Réserver</h1><div class="carte">${l ? `<a class="bouton large orange" href="${echap(l)}" target="_blank" rel="noopener">Réserver un séjour</a><p class="petit">Réservation en ligne sur le site de réservation du camping.</p>` : "<p>Réservation à l'accueil du camping.</p><p class=\"petit\">Lien de réservation en ligne : à renseigner.</p>"}</div>`);
   }
 
+  // <personnel>
   // ---------- mode gérant ----------
   function ecranConnexion() {
     page(`<h1>Mode gérant</h1><p>Qui êtes-vous ?</p>${etat.codesActifs ? '' : '<p class="petit">Essai : pas de code pour l\'instant.</p>'}
@@ -432,15 +468,16 @@
   function barreGerant(titre) {
     return `<div class="barre-gerant"><span class="pastille">${ROLES[role()]}</span><a class="bouton clair" href="#gerant">${role() === 'gerant' ? 'Accueil gérant' : 'Mon accueil'}</a><button class="bouton clair" id="quitter">Changer de rôle</button></div><h1>${titre}</h1>`;
   }
-  function brancherQuitter() { const q = $('#quitter'); if (q) q.onclick = () => { sessionStorage.removeItem('camping10_role'); location.hash = '#gerant'; afficher(); }; }
+  function brancherQuitter() { const q = $('#quitter'); if (q) q.onclick = () => { if (PERSONNEL.voirComme()) { PERSONNEL.revenir(); return; } sessionStorage.removeItem('camping10_role'); location.hash = '#gerant'; afficher(); }; }
   function refus() { page(barreGerant('Accès refusé') + `<p class="carte">Le rôle ${ROLES[role()]} n'a pas accès à cette page.</p>`); brancherQuitter(); }
 
   function ecranGerantAccueil() {
-    const auj = aujourdhui(), pc = prochainConcours();
+    const auj = aujourdhui(), pc = prochainConcours(), nbMsg = PERSONNEL.nonLus();
     const T = (droit, href, titre, o) => peut(droit) ? vignette(Object.assign({ href, titre }, o)) : '';
     const groupes = [
       ['Réservations et clients', [
         T('reservations', '#gerant/reservations', 'Réservations et messages du site', { img: 'images/camping/mobilhomes-allee.jpg' }),
+        T('messages', '#gerant/messages', 'Messages des campeurs', { cls: 'v-bleu', sous: nbMsg ? nbMsg + (nbMsg > 1 ? ' non lus' : ' non lu') : 'Boîte à idées' }),
         T('arrivees', '#gerant/arrivees', 'Arrivées du jour', { img: 'images/camping/accueil.jpg' }),
         T('evenements', '#gerant/accueil', "Donner l'appli", { cls: 'v-bleu', sous: 'Code à scanner' }),
       ]],
@@ -460,6 +497,8 @@
       ['Camping', [
         T('plan', '#gerant/plan', 'Plan', { img: 'images/camping/plan.jpg', pos: 'center 30%', sous: 'Modifier' }),
         T('plan', '#gerant/plan/equipements', 'Équipements', { img: 'images/camping/piscine.jpg' }),
+        T('contenu', '#gerant/infos', 'Infos et restaurants', { cls: 'v-ciel', sous: 'Modifier en direct' }),
+        T('reglages', '#gerant/relais', 'Relais Wi-Fi de l\'accueil', { cls: 'v-bleu', sous: 'Allumer, tester' }),
         T('reglages', '#gerant/reglages', 'Codes et sauvegarde', { cls: 'v-violet' }),
         vignette({ href: '#mises-a-jour', titre: 'Mises à jour', cls: 'v-ciel' }),
       ]],
@@ -470,6 +509,7 @@
     const carteChiffre = (href, n, t, sous) => `<a class="point" href="${href}"><b>${n}</b><span>${t}</span>${sous ? `<small>${sous}</small>` : ''}</a>`;
     const nbArr = (etat.arrivees || []).filter((a) => a.date === auj).length;
     if (peut('arrivees') && nbArr) cartes.push(carteChiffre('#gerant/arrivees', nbArr, nbArr > 1 ? 'arrivées du jour' : 'arrivée du jour'));
+    if (peut('messages')) cartes.push(carteChiffre('#gerant/messages', nbMsg, nbMsg > 1 ? 'messages non lus' : 'message non lu', 'messages, demandes et idées des campeurs'));
     const nbDem = (etat.demandes || []).filter((d) => d.statut === 'à traiter').length;
     if (peut('reservations') && nbDem) cartes.push(carteChiffre('#gerant/reservations', nbDem, nbDem > 1 ? 'demandes à traiter' : 'demande à traiter'));
     const nbCmd = (etat.commandes || []).filter((c) => c.etat === 'prepa' || c.etat === 'bientot' || c.etat === 'prete').length;
@@ -484,9 +524,11 @@
       ${bandeauPhoto({ classe: 'hero-gerant', titre: 'Bonjour ' + echap(ROLES[role()].toLowerCase()), photos: [['accueil.jpg', "L'accueil du camping"]] })}
       <h2>Le point du jour</h2>
       ${cartes.length ? `<div class="points">${cartes.join('')}</div>` : '<p class="carte">Rien de particulier pour le moment. Bonne journée !</p>'}
+      ${PERSONNEL.pointDuJourPlus()}
+      ${PERSONNEL.blocVoirComme()}
       <div class="tuiles groupes-gerant">${groupes.map(([t, l]) => `<h2 class="titre-groupe">${t}</h2><div class="vignettes vignettes-gerant">${l.join('')}</div>`).join('')}</div>
       <p class="petit carte">Les données restent sur cet appareil. Pas de synchronisation entre appareils pour l'instant : utilisez Exporter / Importer.</p>`);
-    brancherQuitter(); brancherMeteo();
+    brancherQuitter(); brancherMeteo(); PERSONNEL.brancherPointDuJourPlus();
   }
 
   // --- réservations et messages du site ---
@@ -637,11 +679,13 @@
         return `<label class="equip-ligne"><span>${echap(lib)}${it && it[1] !== 'vérifié' && !(perso[l] && perso[l][k]) ? ' <small class="fictif">à confirmer</small>' : ''}</span><select name="${l}.${k}" data-init="${v}"><option value="oui"${v === 'oui' ? ' selected' : ''}>Oui</option><option value="non"${v === 'non' ? ' selected' : ''}>Non</option><option value="?"${v === '?' ? ' selected' : ''}>Je ne sais pas</option></select></label>`; }).join('')}</details>`).join('');
   }
 
-  // --- codes et sauvegarde ---
+  // </personnel>
   function telecharger(nom, contenu, type) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(contenu instanceof Blob ? contenu : new Blob([contenu], { type })); a.download = nom;
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
+  // <personnel>
+  // --- codes et sauvegarde ---
   function ecranReglages() {
     if (!peut('reglages')) return refus();
     page(barreGerant('Codes et sauvegarde') + `
@@ -684,6 +728,7 @@
     };
   }
 
+  // </personnel>
 
   // ================= RÉSEAUX, OFFRES, DISPONIBILITÉS, DIFFUSION =================
   const RESEAUX = {
@@ -700,7 +745,8 @@
   etat.dispos = etat.dispos || { mobilhomes: '', emplacements: '', texte: '', maj: '' };
   etat.diffusions = etat.diffusions || [];
   const offresEnCours = () => etat.offres.filter((o) => (!o.au || o.au >= aujourdhui()) && (!o.du || o.du <= aujourdhui()));
-  const lienAppli = () => location.href.split('#')[0].replace(/index\.html$/, '');
+  // adresse de l'appli des campeurs (le dossier : il ouvre index.html), même depuis l'appli du personnel
+  const lienAppli = () => location.href.split('#')[0].split('?')[0].replace(/(index|personnel)\.html$/, '');
 
   function blocSuivre() {
     const E = window.DEMO.existant;
@@ -733,6 +779,7 @@
     };
   }
 
+  // <personnel>
   // --- mes réseaux (gérant) ---
   function ecranMesReseaux() {
     if (!peut('reglages')) return refus();
@@ -826,6 +873,7 @@
       (o.length ? `\n\nOffre du moment : ${o[0].titre}${o[0].prix ? ' (' + o[0].prix + ')' : ''}` : '') + MOT_FIN;
   }
 
+  // </personnel>
   // --- visuels dans tous les formats ---
   const FORMATS = { carre: [1080, 1080, 'Carré (publication)'], histoire: [1080, 1920, 'Vertical (story, statut)'], large: [1200, 630, 'Large (Facebook, site)'] };
   async function dessinerVisuel(canvas, f, contenu) {
@@ -853,6 +901,7 @@
   }
   const versFichier = (canvas, nom) => new Promise((ok) => canvas.toBlob((b) => ok(new File([b], nom, { type: 'image/jpeg' })), 'image/jpeg', 0.88));
 
+  // <personnel>
   // --- écran « Diffuser partout » ---
   function ecranDiffuser(quoi, idElt) {
     if (!peut('evenements')) return refus();
@@ -970,6 +1019,7 @@
       <div class="carte">${der.length ? `<table class="tableau"><tr><th>Quand</th><th>Quoi</th><th>Où</th></tr>${der.map((d) => `<tr><td>${echap(dateLongue(d.date.slice(0, 10)))} ${echap(d.date.slice(11, 16).replace(':', ' h '))}</td><td>${echap(d.titre || '—')}</td><td>${echap(nomOu(d.ou))}</td></tr>`).join('')}</table>` : '<p>Rien de publié pour l\'instant.</p>'}</div>`);
     brancherQuitter();
   }
+  // </personnel>
   function ecranSocialCampeur() {
     page(`<h1>Réseaux sociaux</h1>
       ${blocSuivre() || '<p class="carte">Les réseaux du camping arrivent bientôt.</p>'}
@@ -997,6 +1047,7 @@
   }
 
   // ================= DONNER L'APPLI À L'ACCUEIL, SÉJOUR =================
+  // <personnel>
   function qrSvg(texte) {
     if (!window.qrcode) return '';
     const q = window.qrcode(0, 'M'); q.addData(texte); q.make();
@@ -1010,12 +1061,18 @@
       <div class="carte qr-accueil">
         <p class="grand-texte">Visez ce carré avec l'appareil photo du téléphone</p>
         <div class="qr">${qrSvg(lien)}</div>
-        <p>L'appli s'ouvre tout de suite. Rien à autoriser, rien à télécharger.</p>
+        <p>L'appli des campeurs s'ouvre tout de suite. Rien à autoriser, rien à télécharger.</p>
+      </div>
+      <div class="carte qr-accueil">
+        <p class="grand-texte">Version Android pour les campeurs</p>
+        <div class="qr">${qrSvg(lienAppli() + 'apk/Camping-Amitie-Nature.apk')}</div>
+        <p class="petit">Fichier : apk/Camping-Amitie-Nature.apk (l'appli des campeurs, sans les écrans du personnel).</p>
       </div>
       ${wa ? `<div class="carte qr-accueil"><p class="grand-texte">Recevoir les nouvelles sur WhatsApp</p><div class="qr">${qrSvg(wa.lien)}</div></div>` : ''}
       <p class="petit carte">Astuce : posez la tablette sur le comptoir, écran vers le campeur.</p>`);
     brancherQuitter();
   }
+  // </personnel>
   // installation et séjour côté campeur
   let invitationInstall = null;
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invitationInstall = e; });
@@ -1055,26 +1112,49 @@
     };
   }
 
-  // ---------- caisse (module caisse.js) ----------
+  // ---------- liens de commande : l'identifiant du comptoir reçu par le QR du ticket ----------
   try { const v = new URLSearchParams(location.search).get('v'); if (v && /^[a-z0-9]{8,40}$/.test(v)) localStorage.setItem('camping10_vendeur', v); } catch (e) { /* rien */ }
+
+  // ---------- suivi de commande (module commande.js, dans les deux applis) ----------
+  const COMMANDE = window.CommandeModule({ get etat() { return etat; }, $, echap, page });
+
+  // ---------- écrire au camping (module messages.js, dans les deux applis) ----------
+  const MESSAGES = window.MessagesModule({
+    get etat() { return etat; }, $, echap, id, page, enregistrer, apercu: APERCU, surMiseAJour,
+  });
+
+  // ---------- pétanque (module petanque.js) ----------
+  const API_PETANQUE = { get etat() { return etat; }, get ecran() { return ecran; }, $, echap, id, page, enregistrer };
+  // <personnel>
+  Object.assign(API_PETANQUE, { barreGerant, brancherQuitter, refus, peut });
+  // </personnel>
+  const PETANQUE = window.PetanqueModule(API_PETANQUE);
+
+  // <personnel>
+  // ---------- caisse (module caisse.js) ----------
   const CAISSE = window.CaisseModule({
     get etat() { return etat; }, get ecran() { return ecran; }, $, echap, euros, id, page, barreGerant, brancherQuitter, refus, peut, telecharger, lienAppli, couleurTexte, reduirePhoto, COULEURS, enregistrer,
   });
 
-  // ---------- pétanque (module petanque.js) ----------
-  const PETANQUE = window.PetanqueModule({
-    get etat() { return etat; }, get ecran() { return ecran; }, $, echap, id, page, barreGerant, brancherQuitter, refus, peut, enregistrer,
+  // ---------- module du personnel (personnel.js) : messages reçus, relais, voir comme, infos et restaurants, point du jour ----------
+  const PERSONNEL = window.PersonnelModule({
+    get etat() { return etat; }, get ecran() { return ecran; }, $, echap, id, page, barreGerant, brancherQuitter, refus, peut, role, ROLES, enregistrer, dateLongue, heureTexte, aujourdhui, afficher,
+    changerRole: (r) => { if (r) sessionStorage.setItem('camping10_role', r); else sessionStorage.removeItem('camping10_role'); },
   });
+  apresEnregistrement = PERSONNEL.suivreEtat;
+  // </personnel>
 
   // ---------- mises à jour (dans l'appli, sans rien retélécharger) ----------
-  // Clés localStorage UTILISÉES (ne jamais effacer) : 'camping10' (toutes les données), 'camping10_depart', 'camping10_vendeur', 'camping10_maj_plus_tard', 'camping10_mouette' (jeu de la mouette : une partie par enfant), 'camping10_mouette_assistant' (réglages et position de la mouette).
+  // Clés localStorage UTILISÉES (ne jamais effacer) : 'camping10' (toutes les données), 'camping10_depart', 'camping10_vendeur', 'camping10_maj_plus_tard', 'camping10_mouette' (jeu de la mouette : une partie par enfant), 'camping10_mouette_assistant' (réglages et position de la mouette), 'camping10_relais' (adresse du relais), 'camping10_relais_attente' (messages gardés en attente d'envoi), 'camping10_relais_seq' (position de lecture), 'camping10_relais_appareil' (identifiant anonyme de l'appareil), 'camping10_messages' (messages envoyés au camping et réponses).
   // Clés OBSOLÈTES : seules celles listées ici sont effacées. Ajouter ici les clés d'anciennes versions quand on en abandonne une.
   const CLES_OBSOLETES = [];
+  // Clés PROTÉGÉES : jamais effacées par une mise à jour, même si quelqu'un les ajoutait par erreur à CLES_OBSOLETES.
+  const CLES_PROTEGEES = ['camping10', 'camping10_depart', 'camping10_vendeur', 'camping10_maj_plus_tard', 'camping10_mouette', 'camping10_mouette_assistant', 'camping10_relais', 'camping10_relais_attente', 'camping10_relais_seq', 'camping10_relais_appareil', 'camping10_messages'];
   // Champs OBSOLÈTES de l'objet de données principal (aucun pour l'instant : ventes, tickets, clôtures, événements, réglages, réseaux sont tous utilisés).
   const CHAMPS_OBSOLETES = [];
   function nettoyer() {
     try {
-      CLES_OBSOLETES.forEach((k) => localStorage.removeItem(k));
+      CLES_OBSOLETES.forEach((k) => { if (CLES_PROTEGEES.indexOf(k) < 0) localStorage.removeItem(k); });
       if (CHAMPS_OBSOLETES.length) { CHAMPS_OBSOLETES.forEach((c) => { delete etat[c]; }); enregistrer(); }
     } catch (e) { /* rien */ }
   }
@@ -1173,7 +1253,7 @@
     if (!nouveau) {
       // pas de nouveau programme : on vide le cache courant pour que les fichiers se rechargent depuis le réseau
       progres('Étape 2 sur 3 : nettoyage', 85); nettoyer();
-      if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+      if (window.caches) for (const k of await caches.keys()) { if (k.indexOf(EST_PERSONNEL ? 'camping10-personnel-' : 'camping10-v') === 0) await caches.delete(k); }
       progres('Étape 3 sur 3 : redémarrage', 100); await attendre(500); return rechargerFrais();
     }
     progres('Étape 2 sur 3 : nettoyage de ce qui ne sert plus', 90);
@@ -1215,15 +1295,31 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifierMiseAJour(false); });
   nettoyer();
 
+  // Une mise à jour est arrivée par la liaison Wi-Fi : on redessine l'écran ouvert s'il est concerné (sans déranger une saisie).
+  function surMiseAJour(cle) {
+    const h = (location.hash || '#' + ROUTE_DEFAUT).slice(1).split('/');
+    const concerne = { evenements: ['aujourdhui'], infos: ['infos'], restos: ['manger'], petanque: ['petanque', 'aujourdhui'], messages: ['ecrire'] }[cle] || [];
+    if (concerne.indexOf(h[0]) < 0 || (cle === 'messages' && h[1] !== 'mes')) return;
+    const a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+    const y = window.scrollY; afficher(); window.scrollTo(0, y);
+  }
+
   // ---------- navigation ----------
   function afficher() {
     $('#feuille-menu').hidden = true;
-    const h = (location.hash || '#aujourdhui').slice(1).split('/');
+    const h = (location.hash || '#' + ROUTE_DEFAUT).slice(1).split('/');
+    // <personnel>
     document.body.classList.toggle('gerant', h[0] === 'gerant');
+    // </personnel>
     document.body.classList.remove('en-jeu');
     if (h[0] === 'plan') { location.replace('plan.html'); return; }
-    CAISSE.nettoyer(); PETANQUE.nettoyer();
+    // <personnel>
+    CAISSE.nettoyer(); PERSONNEL.nettoyer(); PERSONNEL.bandeau();
+    // </personnel>
+    COMMANDE.nettoyer(); PETANQUE.nettoyer();
     document.querySelectorAll('.menu-large a').forEach((a) => a.classList.toggle('actif', a.getAttribute('href') === '#' + h[0]));
+    // <personnel>
     if (h[0] === 'gerant') {
       if (!role() || !DROITS[role()]) return ecranConnexion();
       if (h[1] === 'evenements') return ecranEvenements(h[2]);
@@ -1247,14 +1343,21 @@
       if (h[1] === 'reseaux') return ecranMesReseaux();
       if (h[1] === 'accueil') return ecranDonnerAppli();
       if (h[1] === 'social') return ecranSocialGerant();
+      if (h[1] === 'messages') return PERSONNEL.messages(h[2]);
+      if (h[1] === 'relais') return PERSONNEL.relais();
+      if (h[1] === 'infos') return PERSONNEL.infosRestos();
+      if (h[1] === 'voir-campeur') return PERSONNEL.voirCampeur();
+      if (h[1] === 'voir-comme') return PERSONNEL.voirCommeRole(h[2]);
       return ecranGerantAccueil();
     }
     if (h[0] === 'ecran-commandes') return CAISSE.publicCommandes(h[1]);
-    if (h[0] === 'commande') return CAISSE.client(h[1], h[2]);
-    if (h[0] === 'macommande') return CAISSE.maCommande();
     if (h[0] === 'ecran-petanque') return PETANQUE.ecranGeant(h[1]);
+    // </personnel>
+    if (h[0] === 'commande') return COMMANDE.client(h[1], h[2]);
+    if (h[0] === 'macommande') return COMMANDE.maCommande();
     if (h[0] === 'petanque') return PETANQUE.campeur(h[1]);
     if (h[0] === 'mouette' && window.MouetteJeu) return window.MouetteJeu.afficher(h.slice(1));
+    if (h[0] === 'ecrire') return MESSAGES.ecrire(h[1]);
     verifierFinSejour();
     ({ 'mises-a-jour': ecranMisesAJour, reseaux: ecranSocialCampeur, bienvenue: ecranBienvenue, plan: ecranPlan, balades: ecranBalades, manger: ecranManger, infos: ecranInfos, contact: ecranContact, reserver: ecranReserver }[h[0]] || ecranAujourdhui)();
   }
@@ -1270,7 +1373,12 @@
   $('#fermer-menu').onclick = () => { $('#feuille-menu').hidden = true; };
   $('#feuille-menu').onclick = (e) => { if (e.target.id === 'feuille-menu') e.currentTarget.hidden = true; };
   afficher();
+  // liaison Wi-Fi de l'accueil : les campeurs reçoivent réponses et mises à jour ; le personnel reçoit les messages
+  if (!EST_PERSONNEL) MESSAGES.demarrer();
+  // <personnel>
+  PERSONNEL.demarrer();
+  // </personnel>
 
   // Fonctionnement sans réseau (seulement servi en http/https)
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register(EST_PERSONNEL ? 'sw-personnel.js' : 'sw.js', EST_PERSONNEL ? { scope: './personnel.html' } : undefined).catch(() => {});
 })();

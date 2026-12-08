@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Camping Amitié &amp; Nature — Personnel</title>
+<meta name="theme-color" content="#17407e">
+<link rel="manifest" href="manifest-personnel.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-192.png">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="mouette/mouette.css">
+</head>
+<body>
+<header class="entete">
+  <a href="#aujourdhui" class="nom-camping"><img class="logo" src="images/camping/logo.png" alt="" width="44" height="37">Camping Amitié &amp; Nature</a>
+  <nav class="menu-large" aria-label="Menu">
+    <a href="#gerant">Accueil du personnel</a><a href="#gerant/messages">Messages</a><a href="#aujourdhui">Aujourd'hui</a><a href="plan.html">Plan</a><a href="#petanque">Pétanque</a><a href="#infos">Infos</a><a href="#mises-a-jour">Mises à jour</a>
+  </nav>
+</header>
+
+<main id="ecran" tabindex="-1"></main>
+
+<div id="feuille-menu" class="feuille" hidden>
+  <div class="feuille-dedans" role="dialog" aria-label="Menu">
+    <a class="bouton large violet" href="#gerant">Accueil du personnel</a>
+    <a class="bouton large" href="#gerant/messages">Messages des campeurs</a>
+    <a class="bouton large" href="#aujourdhui">Aujourd'hui (côté campeurs)</a>
+    <a class="bouton large" href="plan.html">Plan</a>
+    <a class="bouton large" href="#petanque">Pétanque</a>
+    <a class="bouton large" href="#balades">Balades</a>
+    <a class="bouton large" href="#infos">Infos pratiques</a>
+    <a class="bouton large orange" href="#reseaux">Réseaux sociaux</a>
+    <a class="bouton large" href="#mises-a-jour">Mises à jour</a>
+    <button class="bouton large clair" id="fermer-menu">Fermer</button>
+  </div>
+</div>
+
+<nav class="barre-basse" aria-label="Navigation">
+  <button id="bouton-menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2.5H3zm0 5h18v2.5H3zm0 5h18v2.5H3z"/></svg>Menu</button>
+  <a href="#gerant/messages">Messages</a>
+  <a href="#gerant" class="reserver">Accueil</a>
+</nav>
+
+<div id="loupe" class="loupe" hidden role="dialog" aria-label="Photo agrandie"><img alt=""><button class="bouton clair" id="fermer-loupe">Fermer</button></div>
+
+<script src="vendor/qrcode.js"></script>
+<script src="donnees-demo.js"></script>
+<script src="donnees-personnel.js"></script>
+<script src="autour.js"></script>
+<script src="equipements.js"></script>
+<script src="restos.js"></script>
+<script src="caisse.js"></script>
+<script src="commande.js"></script>
+<script src="petanque.js"></script>
+<script src="personnel.js"></script>
+<script src="mouette/assistant.js"></script>
+<script src="mouette/jeu.js"></script>
+<script src="relais.js"></script>
+<script src="messages.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

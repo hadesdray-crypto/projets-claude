@@ -28,6 +28,7 @@
 
   // ---------- données de départ : rien d'inventé ----------
   function vide() { return { concours: [], parties: [], palmares: [], marquoir: null, exemplesNettoyes: true }; }
+  // <personnel>
   // exemples pour essayer : chargés seulement par le gérant (Codes et sauvegarde), jamais créés d'office
   function donneesExemple() {
     const d = new Date(); d.setDate(d.getDate() + 7);
@@ -44,6 +45,7 @@
     retirer(E) { const P = E.petanque; if (!P) return; P.concours = P.concours.filter((c) => !c.exemple); P.palmares = P.palmares.filter((p) => !p.exemple); },
     present(E) { const P = E.petanque; return !!P && (P.concours.some((c) => c.exemple) || P.palmares.some((p) => p.exemple)); },
   };
+  // </personnel>
   window.PetanqueMigrer = function (E) {
     if (!E.petanque || typeof E.petanque !== 'object') E.petanque = vide();
     const P = E.petanque;
@@ -549,6 +551,7 @@
         while (td.scrollWidth > td.clientWidth + 1 && k < 14) { k++; td.style.fontSize = (base * Math.pow(0.92, k)) + 'px'; }
       });
     }
+    // <personnel>
     function ecranGeant(idc) {
       nettoyer(); document.body.classList.add('plein');
       const choisir = () => { const p = lire(); return idc ? p.concours.find((c) => c.id === idc) : enDirect(p); };
@@ -795,6 +798,11 @@
       dessiner();
     }
 
-    return { nettoyer, campeur, gerant, ecranGeant, blocAccueil };
+    // </personnel>
+    const API = { nettoyer, campeur, blocAccueil };
+    // <personnel>
+    API.gerant = gerant; API.ecranGeant = ecranGeant;
+    // </personnel>
+    return API;
   };
 })();

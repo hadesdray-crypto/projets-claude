@@ -524,6 +524,7 @@
     let t0 = 0, minuteur = 0, dx = 0, dy = 0, x0 = 0, y0 = 0, actif = false, bouge = false;
     oiseau.addEventListener('pointerdown', (e) => {
       if (etat !== 'sortie') return;
+      if (e.pointerType === 'mouse') e.preventDefault();
       actif = true; bouge = false; x0 = e.clientX; y0 = e.clientY; t0 = performance.now();
       try { oiseau.setPointerCapture(e.pointerId); } catch (x) { /* rien */ }
       minuteur = setTimeout(() => { if (!actif) return; tenue = true; oiseau.classList.add('prise'); bulle.hidden = true; taire(); try { navigator.vibrate && navigator.vibrate(30); } catch (x) { /* rien */ } manuel = true; dx = x0 - (pos.x + 88); dy = y0 - (pos.y + 74.5); repos = null; }, 450);
@@ -542,6 +543,7 @@
     };
     oiseau.addEventListener('pointerup', fin); oiseau.addEventListener('pointercancel', fin);
     oiseau.addEventListener('contextmenu', (e) => e.preventDefault());
+    oiseau.addEventListener('dragstart', (e) => e.preventDefault());
     oiseau.addEventListener('keydown', (e) => { if (e.key === 'Enter') accueil(); });
   }
 

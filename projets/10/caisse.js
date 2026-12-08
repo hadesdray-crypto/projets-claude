@@ -140,6 +140,8 @@
       const m = R().prevenir, msg = { num: c.num, etat: c.etat, jour: c.jour };
       if (m === 'appli') publier(c.sujet, msg);
       if (m !== 'sms') publier('camping-an-' + R().idAppareil + '-ecran', msg);
+      // liaison Wi-Fi de l'accueil, en plus de ntfy : les téléphones du camping reçoivent aussi l'état sans internet
+      if (window.Relais && window.Relais.disponible() && m !== 'sms') { try { window.Relais.envoyer({ type: 'commande-prete', num: c.num, etat: c.etat, jour: c.jour, sujet: c.sujet }); } catch (e) { /* rien */ } }
     }
     function ecouter(sujet, surMsg, surEtat) {
       try {
@@ -634,39 +636,6 @@
     }
     const ecran = () => A.ecran;
 
-    // ================= CLIENT =================
-    const LIBELLES = { prepa: ['En préparation', 'Nous préparons votre commande.'], bientot: ['Bientôt prête', 'Encore un petit instant.'], prete: ['Prête !', 'Venez la chercher au comptoir.'], remise: ['Remise', 'Bon appétit !'], annulee: ['Annulée', 'Cette commande est annulée.'] };
-    function ecranClientCommande(sujet, num) {
-      nettoyer();
-      const m = /^camping-an-([a-z0-9]+)-(\d{4}-\d\d-\d\d)-(\d+)$/.exec(sujet || '');
-      if (!m || String(m[3]) !== String(num)) { A.page('<h1>Ma commande</h1><p class="carte">Ce lien ne marche pas. Scannez de nouveau le code de votre ticket.</p><a class="bouton large" href="#macommande">Taper mon numéro</a>'); return; }
-      try { localStorage.setItem('camping10_vendeur', m[1]); } catch (e) { /* rien */ }
-      let etat = '', dernier = '';
-      A.page(`<h1>Commande n° ${echap(num)}</h1><div class="carte etat-client" id="etat-client" aria-live="assertive"><p class="etat-gros" id="etat-gros">Recherche...</p><p id="etat-detail"></p></div>
-        <div class="carte"><button class="bouton large orange" id="notif">Me prévenir sur ce téléphone (son et notification)</button><p class="petit" id="notif-r" role="status"></p><p class="petit">${MENTION_NTFY}</p><p class="petit" id="hors"></p></div>
-        <a class="bouton large clair" href="#aujourdhui">Retour à l'accueil</a>`);
-      const poser = (e, signaler) => {
-        if (!e || e === dernier) return; const avant = dernier; dernier = e; const l = LIBELLES[e] || [e, ''];
-        $('#etat-gros').textContent = l[0]; $('#etat-detail').textContent = l[1]; const z = $('#etat-client'); z.className = 'carte etat-client ' + e;
-        if (avant && (e === 'prete' || e === 'bientot')) {
-          if (navigator.vibrate) navigator.vibrate([300, 150, 300]); bip(e === 'prete' ? 3 : 1);
-          if ('Notification' in window && Notification.permission === 'granted') { try { navigator.serviceWorker && navigator.serviceWorker.getRegistration().then((r) => r ? r.showNotification('Commande n° ' + num, { body: l[0] }) : new Notification('Commande n° ' + num, { body: l[0] })).catch(() => new Notification('Commande n° ' + num, { body: l[0] })); } catch (x) { try { new Notification('Commande n° ' + num, { body: l[0] }); } catch (y) { /* rien */ } } }
-        }
-      };
-      $('#notif').onclick = async () => { bip(1); if (navigator.vibrate) navigator.vibrate(100); if (!('Notification' in window)) { $('#notif-r').textContent = 'Les notifications ne marchent pas sur ce téléphone. Le son et la vibration restent actifs.'; return; } const p = await Notification.requestPermission(); $('#notif-r').textContent = p === 'granted' ? 'C\'est activé.' : 'Notifications refusées. Gardez cette page ouverte : le son et la vibration marchent.'; };
-      const local = () => { const L = lireLocal(); if (L.reglCaisse && L.reglCaisse.idAppareil === m[1]) { const c = (L.commandes || []).find((x) => x.jour === m[2] && x.num === Number(num)); if (c) poser(c.etat); } };
-      local(); minuteurs.push(setInterval(local, 1500));
-      ecouter(sujet, (x) => { if (Number(x.num) === Number(num)) poser(x.etat); }, (ok) => { $('#hors').textContent = ok ? '' : 'Pas de connexion internet : demandez au comptoir.'; });
-    }
-    function ecranMaCommande() {
-      nettoyer();
-      const v = localStorage.getItem('camping10_vendeur');
-      A.page(`<h1>Ma commande</h1><form class="carte" id="form-mc"><label for="mc-num">Numéro de ma commande (sur le ticket)</label><input id="mc-num" type="number" inputmode="numeric" min="1" required>
-        <button class="bouton large orange gros-bouton" type="submit">Suivre ma commande</button><p class="erreur" id="mc-err" role="alert"></p></form>
-        <p class="petit carte">${v ? 'Taper le numéro suffit.' : 'La première fois, scannez le code (QR) de votre ticket avec l\'appareil photo.'}</p>`);
-      $('#form-mc').onsubmit = (e) => { e.preventDefault(); const n = parseInt($('#mc-num').value, 10); if (!v) { $('#mc-err').textContent = 'Scannez d\'abord le code de votre ticket.'; return; } location.hash = '#commande/camping-an-' + v + '-' + aujourdhui() + '-' + n + '/' + n; };
-    }
-
     // ================= PRODUIT (réglage) =================
     function ecranReglerBouton(idB) {
       nettoyer();
@@ -782,7 +751,7 @@
 
     return {
       nettoyer, caisse: ecranCaisse, bouton: ecranReglerBouton, ticket: ecranTicket, tickets: ecranTickets, notes: ecranNotes, cloture: ecranCloture, chiffres: ecranChiffres,
-      commandes: ecranCommandes, publicCommandes: ecranPublicCommandes, client: ecranClientCommande, maCommande: ecranMaCommande, reglages: ecranReglagesCaisse, affichePrix: ecranAffichePrix,
+      commandes: ecranCommandes, publicCommandes: ecranPublicCommandes, reglages: ecranReglagesCaisse, affichePrix: ecranAffichePrix,
     };
   };
 })();

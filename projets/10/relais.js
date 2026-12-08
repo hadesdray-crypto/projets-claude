@@ -32,6 +32,9 @@
     return a;
   }
 
+  // identifiant anonyme de cet appareil (sert de destinataire pour les réponses du camping)
+  Relais.appareil = appareil;
+
   function fileAttente() {
     try {
       var t = JSON.parse(lire(CLE_ATTENTE) || '[]');
