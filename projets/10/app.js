@@ -3,16 +3,16 @@
 (function () {
   'use strict';
   const CLE = 'camping10';
-  const VERSION_APPLI = '2026.12.08-5'; // doit être identique à « version » dans version.json
+  const VERSION_APPLI = '2026.12.08-6'; // doit être identique à « version » dans version.json
   const ROLES = {
     gerant: 'Gérant', reception: 'Réception', animateur: 'Animateur', vendeur: 'Vendeur',
   };
   // Autorisations de chaque rôle
   const DROITS = {
-    gerant:    { evenements: true,  caisse: true,  boutons: true,  arrivees: true,  plan: true,  reglages: true,  commandes: true,  chiffres: true },
-    reception: { evenements: true,  caisse: true,  boutons: false, arrivees: true,  plan: true,  reglages: false, commandes: true,  chiffres: true },
-    animateur: { evenements: true,  caisse: false, boutons: false, arrivees: false, plan: false, reglages: false, commandes: false, chiffres: false },
-    vendeur:   { evenements: false, caisse: true,  boutons: false, arrivees: false, plan: false, reglages: false, commandes: true,  chiffres: true },
+    gerant:    { evenements: true,  caisse: true,  boutons: true,  arrivees: true,  plan: true,  reglages: true,  commandes: true,  chiffres: true, petanque: true },
+    reception: { evenements: true,  caisse: true,  boutons: false, arrivees: true,  plan: true,  reglages: false, commandes: true,  chiffres: true, petanque: false },
+    animateur: { evenements: true,  caisse: false, boutons: false, arrivees: false, plan: false, reglages: false, commandes: false, chiffres: false, petanque: true },
+    vendeur:   { evenements: false, caisse: true,  boutons: false, arrivees: false, plan: false, reglages: false, commandes: true,  chiffres: true, petanque: false },
   };
   const TYPES = ['Soirée', 'Spectacle', 'Animation', 'Intervenant'];
   const COULEURS = ['#8fd0f0', '#1d3f9e', '#f6a21a', '#E6E6E6', '#C02B0A', '#17407e', '#607382', '#E6DB55', '#2f9e44', '#ffffff'];
@@ -54,7 +54,7 @@
   let etat;
   try { etat = JSON.parse(localStorage.getItem(CLE)); } catch (e) { etat = null; }
   if (!etat || etat.version !== 1) etat = etatDeDepart();
-  window.CaisseMigrer(etat);
+  window.CaisseMigrer(etat); window.PetanqueMigrer(etat);
   function enregistrer() {
     try { localStorage.setItem(CLE, JSON.stringify(etat)); return true; }
     catch (e) { alert("Mémoire de l'appareil pleine : la dernière modification n'est pas enregistrée. Utilisez des photos plus petites ou supprimez d'anciens événements."); return false; }
@@ -157,6 +157,7 @@
       <div class="affiches" id="affiches-jour"></div>
       ${aVenir.length ? '<h2>Les prochains jours</h2><div class="affiches petites" id="affiches-avenir"></div>' : ''}
       <a class="bouton large orange" href="#macommande">Ma commande</a>
+      ${PETANQUE.blocAccueil()}
       ${blocOffresDispos()}
       ${blocSuivre()}
       ${boutonPartagerAppli()}
@@ -294,6 +295,8 @@
       ['evenements', '#gerant/evenements', 'Publier un événement', 'violet'],
       ['evenements', '#gerant/offres', 'Offres et places libres', ''],
       ['caisse', '#gerant/caisse', 'Caisse', ''],
+      ['petanque', '#gerant/petanque', 'Pétanque (concours)', 'orange'],
+      ['petanque', '#ecran-petanque', 'Écran géant de la pétanque', 'clair'],
       ['commandes', '#gerant/commandes', 'Commandes', 'orange'],
       ['chiffres', '#gerant/chiffres', 'Chiffres', 'violet'],
       ['commandes', '#ecran-commandes', "Écran des commandes (comptoir)", 'clair'],
@@ -428,7 +431,7 @@
           const d = JSON.parse(r.result);
           if (d.version !== 1 || !Array.isArray(d.evenements) || !Array.isArray(d.boutons) || !Array.isArray(d.ventes) || !d.codes) throw new Error('format');
           if (!confirm('Remplacer toutes les données de cet appareil par ce fichier ?')) return;
-          etat = d; window.CaisseMigrer(etat); enregistrer(); $('#import-ok').textContent = 'Import terminé.';
+          etat = d; window.CaisseMigrer(etat); window.PetanqueMigrer(etat); enregistrer(); $('#import-ok').textContent = 'Import terminé.';
         } catch (err) { $('#import-ok').textContent = "Ce fichier n'est pas une sauvegarde de l'application."; }
       };
       r.readAsText(fi);
@@ -811,6 +814,11 @@
     get etat() { return etat; }, get ecran() { return ecran; }, $, echap, euros, id, page, barreGerant, brancherQuitter, refus, peut, telecharger, lienAppli, couleurTexte, reduirePhoto, COULEURS, enregistrer,
   });
 
+  // ---------- pétanque (module petanque.js) ----------
+  const PETANQUE = window.PetanqueModule({
+    get etat() { return etat; }, get ecran() { return ecran; }, $, echap, id, page, barreGerant, brancherQuitter, refus, peut, enregistrer,
+  });
+
   // ---------- mises à jour (dans l'appli, sans rien retélécharger) ----------
   // Clés localStorage UTILISÉES (ne jamais effacer) : 'camping10' (toutes les données), 'camping10_depart', 'camping10_vendeur', 'camping10_maj_plus_tard'.
   // Clés OBSOLÈTES : seules celles listées ici sont effacées. Ajouter ici les clés d'anciennes versions quand on en abandonne une.
@@ -965,7 +973,7 @@
     $('#feuille-menu').hidden = true;
     const h = (location.hash || '#aujourdhui').slice(1).split('/');
     document.body.classList.toggle('gerant', h[0] === 'gerant');
-    CAISSE.nettoyer();
+    CAISSE.nettoyer(); PETANQUE.nettoyer();
     document.querySelectorAll('.menu-large a').forEach((a) => a.classList.toggle('actif', a.getAttribute('href') === '#' + h[0]));
     if (h[0] === 'gerant') {
       if (!role() || !DROITS[role()]) return ecranConnexion();
@@ -981,6 +989,7 @@
       if (h[1] === 'caisse-reglages') return CAISSE.reglages();
       if (h[1] === 'affiche-prix') return CAISSE.affichePrix();
       if (h[1] === 'arrivees') return ecranArrivees();
+      if (h[1] === 'petanque') return PETANQUE.gerant(h.slice(2));
       if (h[1] === 'plan') return ecranPlanGerant();
       if (h[1] === 'reglages') return ecranReglages();
       if (h[1] === 'diffuser') return ecranDiffuser(h[2], h[3]);
@@ -993,6 +1002,8 @@
     if (h[0] === 'ecran-commandes') return CAISSE.publicCommandes(h[1]);
     if (h[0] === 'commande') return CAISSE.client(h[1], h[2]);
     if (h[0] === 'macommande') return CAISSE.maCommande();
+    if (h[0] === 'ecran-petanque') return PETANQUE.ecranGeant(h[1]);
+    if (h[0] === 'petanque') return PETANQUE.campeur(h[1]);
     verifierFinSejour();
     ({ 'mises-a-jour': ecranMisesAJour, reseaux: ecranSocialCampeur, bienvenue: ecranBienvenue, plan: ecranPlan, balades: ecranBalades, infos: ecranInfos, contact: ecranContact, reserver: ecranReserver }[h[0]] || ecranAujourdhui)();
   }
