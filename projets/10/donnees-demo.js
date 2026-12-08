@@ -3,7 +3,7 @@
 // Les événements et la caisse se modifient dans l'application (mode gérant).
 window.DEMO = {
   // Lien du bouton « Réserver » : à renseigner (laisser vide tant qu'il n'est pas connu).
-  lienReserver: '',
+  lienReserver: 'https://premium-camplive.com/fr/campingamitieetnature',   // lien « Réserver » du site officiel
   contact: {
     texte: "Accueil du camping, aux heures d'ouverture.",
     telephone: '',   // à renseigner
@@ -17,13 +17,16 @@ window.DEMO = {
   ],
   infos: [
     { titre: "Ouvert toute l'année", texte: "Le camping est ouvert toute l'année (site officiel, 2026). 137 emplacements numérotés sur le plan officiel 2026. 11 mobil-homes à louer (site officiel)." },
-    { titre: 'Piscine couverte et chauffée', texte: 'Ouverte du 1er avril au 30 septembre, tous les jours, du matin au soir. Pataugeoire pour les petits.' },
-    { titre: 'Pain le matin', texte: "Dépôt de pain le matin : encore annoncé sur le site du camping, à confirmer pour cette saison." },
+    { titre: 'Piscine couverte et chauffée', texte: 'Ouverte du 1er avril au 30 septembre, tous les jours, du matin au soir. Verrière qui s\'ouvre aux beaux jours, pataugeoire sécurisée pour les petits, transats (site officiel du camping).' },
+    { titre: 'Pain le matin', texte: "Dépôt de pain le matin (site officiel du camping, lu le 8/12/2026). Commande et heures : à l'accueil." },
     { titre: 'Pizza', texte: 'Food-truck pizza. Jours et horaires : mardi et vendredi, 18 h – 21 h (fictif).' },
-    { titre: 'Laverie', texte: "Machine à laver sur place. Jetons et tarifs à l'accueil." },
+    { titre: 'Laverie et espace bébé', texte: "Laverie avec machine à laver, sanitaires accessibles aux personnes handicapées et espace bébé (site officiel du camping). Tarifs de la laverie à l'accueil." },
     { titre: 'Wi-Fi', texte: "Wi-Fi payant. Tarifs et code à l'accueil." },
     { titre: 'Animaux', texte: 'Les animaux sont acceptés (office de tourisme du Pays de Saint-Gilles).' },
-    { titre: 'Plage', texte: 'Plage des Dunes à environ 600 m à pied (plan officiel du camping). Écoles de surf sur la plage.' },
+    { titre: 'Plage', texte: 'Plage des Dunes à 500 m (site officiel du camping ; 600 m sur le plan officiel). Écoles de surf sur la plage.' },
+    { titre: 'Le camping', texte: 'Camping associatif depuis 1955, classé 2 étoiles, environ 80 emplacements semi-ombragés sur 2 hectares, 11 mobil-homes de 2 ou 3 chambres (site officiel du camping).' },
+    { titre: 'Paiements acceptés', texte: 'Carte bancaire, espèces, chèques vacances, virement ; camping agréé Vacaf (site officiel du camping).' },
+    { titre: 'Accessibilité', texte: 'Camping accessible aux personnes à mobilité réduite, sauf les locations (site officiel du camping).' },
     { titre: 'Pétanque', texte: "Terrain de pétanque du camping : la Place des Boulistes. Concours de pétanque en saison (site du camping) : dates et inscriptions à l'accueil." },
     { titre: 'Parc des Dunes', texte: "Parc d'attractions juste à côté du camping : environ 630 m à pied par la route." },
   ],

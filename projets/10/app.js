@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const CLE = 'camping10';
-  const VERSION_APPLI = '2026.12.08-4'; // doit être identique à « version » dans version.json
+  const VERSION_APPLI = '2026.12.08-5'; // doit être identique à « version » dans version.json
   const ROLES = {
     gerant: 'Gérant', reception: 'Réception', animateur: 'Animateur', vendeur: 'Vendeur',
   };
@@ -249,7 +249,7 @@
   function ecranContact() { page(`<h1>Contact</h1><div class="carte">${blocContact()}</div>`); }
   function ecranReserver() {
     const l = window.DEMO.lienReserver;
-    page(`<h1>Réserver</h1><div class="carte">${l ? `<a class="bouton large orange" href="${echap(l)}">Réserver un séjour</a>` : "<p>Réservation à l'accueil du camping.</p><p class=\"petit\">Lien de réservation en ligne : à renseigner.</p>"}</div>`);
+    page(`<h1>Réserver</h1><div class="carte">${l ? `<a class="bouton large orange" href="${echap(l)}" target="_blank" rel="noopener">Réserver un séjour</a><p class="petit">Réservation en ligne sur le site de réservation du camping.</p>` : "<p>Réservation à l'accueil du camping.</p><p class=\"petit\">Lien de réservation en ligne : à renseigner.</p>"}</div>`);
   }
 
   // ---------- mode gérant ----------

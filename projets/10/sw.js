@@ -1,6 +1,6 @@
 // Fonctionnement sans réseau : tous les fichiers de l'application sont mis en cache à l'installation.
 // Changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'camping10-v9';
+const VERSION = 'camping10-v10';
 const FICHIERS = [
   './', './index.html', './theme.css', './app.css', './app.js', './caisse.js', './vendor/qrcode.js', './donnees-demo.js', './manifest.webmanifest', './plan.html', './autour.js', './equipements.js', './plan-donnees.js',
   './polices/changa-one.woff2', './polices/open-sans.woff2',
@@ -22,7 +22,9 @@ self.addEventListener('install', (e) => {
       await cache.put(f, rep);
       fait++; await prevenir({ type: 'progression', fait, total, version: VERSION });
     }
-    if (!self.registration.active) self.skipWaiting();
+    // anciennes versions (avant la v8) : elles ne savent pas demander la mise à jour, on la passe directement
+    const anciennes = (await caches.keys()).some((k) => /^camping10-v[1-7]$/.test(k));
+    if (!self.registration.active || anciennes) self.skipWaiting();
   })());
 });
 self.addEventListener('message', (e) => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); });
