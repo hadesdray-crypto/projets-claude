@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const CLE = 'camping10';
-  const VERSION_APPLI = '2026.12.08-3'; // doit être identique à « version » dans version.json
+  const VERSION_APPLI = '2026.12.08-4'; // doit être identique à « version » dans version.json
   const ROLES = {
     gerant: 'Gérant', reception: 'Réception', animateur: 'Animateur', vendeur: 'Vendeur',
   };
@@ -371,8 +371,28 @@
     if (!peut('plan')) return refus();
     page(barreGerant('Plan') + `<div class="carte"><p>Dans la maquette 3D, touchez <b>Modifier</b> pour ajouter des douches, poteaux, jeux, mobil-homes (bouton « Ajouter », puis « Changer le type »).</p>
       <a class="bouton large orange" href="${PLAN}">Ouvrir l'éditeur du plan</a>
-      <p class="petit">Les modifications du plan sont enregistrées sur cet appareil (Exporter / Importer dans la maquette).</p></div>`);
+      <p class="petit">Les modifications du plan sont enregistrées sur cet appareil (Exporter / Importer dans la maquette).</p></div>
+      <div class="carte"><h2>Équipements des bâtiments</h2>
+      <p>Pour chaque bloc, choisissez « Oui », « Non » ou « Je ne sais pas ». Les campeurs le voient sur le plan.</p>
+      <form id="form-equip">${equipForm()}<button class="bouton large" type="submit">Enregistrer</button><p class="ok" id="equip-ok" role="status"></p></form>
+      <p class="petit">Enregistré sur cet appareil. Pour que tous les téléphones l'affichent, envoyez le fichier « Exporter » à la personne qui met l'appli à jour.</p>
+      <button class="bouton large clair" id="equip-export">Exporter les équipements</button></div>`);
     brancherQuitter();
+    const f = $('#form-equip');
+    f.onsubmit = (ev) => {
+      ev.preventDefault(); const e = {};
+      const ancien = etat.equipements || {};
+      f.querySelectorAll('select').forEach((s) => { const [l, k] = s.name.split('.'); e[l] = e[l] || {}; if (s.value !== s.dataset.init || (ancien[l] && ancien[l][k] !== undefined)) e[l][k] = s.value; });
+      etat.equipements = e; if (enregistrer()) { $('#equip-ok').textContent = 'Enregistré. Rouvrez le plan pour voir les changements.'; }
+    };
+    $('#equip-export').onclick = () => telecharger('equipements-camping.json', JSON.stringify(etat.equipements || {}, null, 1), 'application/json');
+  }
+  function equipForm() {
+    const E = window.EQUIP; if (!E) return '<p>Liste des équipements indisponible.</p>';
+    const perso = etat.equipements || {};
+    return Object.entries(E.lieux).filter(([l]) => l !== 'poubelles').map(([l, L]) => `<details class="equip-bloc"><summary>${echap(L.nom)}</summary>
+      ${E.liste.map(([k, lib]) => { const it = L.items[k], v = (perso[l] && perso[l][k]) || (it ? it[0] : '?');
+        return `<label class="equip-ligne"><span>${echap(lib)}${it && it[1] !== 'vérifié' && !(perso[l] && perso[l][k]) ? ' <small class="fictif">à confirmer</small>' : ''}</span><select name="${l}.${k}" data-init="${v}"><option value="oui"${v === 'oui' ? ' selected' : ''}>Oui</option><option value="non"${v === 'non' ? ' selected' : ''}>Non</option><option value="?"${v === '?' ? ' selected' : ''}>Je ne sais pas</option></select></label>`; }).join('')}</details>`).join('');
   }
 
   // --- codes et sauvegarde ---

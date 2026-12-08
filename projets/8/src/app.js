@@ -393,10 +393,11 @@ if (window.PLAN_OFFICIEL) {
   const NOMS_BAT = { sanitaires: ['S', '#1f78d1'], animation: ['A', '#d9731a'], remise: ['R', '#7a4a1a'], poubelles: ['P', '#2f9e44'], petanque: ['B', '#d9731a'] };
   for (const b of PO.batiments) {
     if (b.type === 'piscine' || b.type === 'accueil') continue;
-    if (b.type !== 'petanque') { const m = aplat(b.pts, 0x8a5520, 0.6, 0.14); m.userData.fiche = () => `<b>${b.nom}</b><br><small>${A_PLAN}</small>`; calques.emplacements.add(m, contour(b.pts, 0.15, 0x5a3510)); pickables.push(m); }
+    const ficheBat = () => { const E = window.EQUIP, k = E && E.cle(b.nom); return `<b>${b.nom}</b>${k ? E.fiche(k, (t) => String(t ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])), true) : ''}<small>${A_PLAN}</small>`; };
+    if (b.type !== 'petanque') { const m = aplat(b.pts, 0x8a5520, 0.6, 0.14); m.userData.fiche = ficheBat; calques.emplacements.add(m, contour(b.pts, 0.15, 0x5a3510)); pickables.push(m); }
     else { const m = aplat(b.pts, 0xdedede, 0.8, 0.14); m.userData.fiche = () => `<b>${b.nom}</b><br><small>${A_PLAN}</small>`; calques.emplacements.add(m, contour(b.pts, 0.15, 0x888888)); pickables.push(m); }
     const [lt, cl] = NOMS_BAT[b.type] || ['?', '#555555'];
-    ajouterRepere(b.nom.split(',')[0].replace(' (sanitaires)', ''), 'plan officiel', 'lettre:' + lt, cl, b.c[0], b.c[1], 7, () => `<b>${b.nom}</b><br><small>${A_PLAN}</small>`, [0.5, 0]);
+    ajouterRepere(b.nom.split(',')[0].replace(' (sanitaires)', ''), 'plan officiel', 'lettre:' + lt, cl, b.c[0], b.c[1], 7, ficheBat, [0.5, 0]);
   }
   for (const o of PO.autres) if (o.type === 'jeux') ajouterRepere(o.nom, 'plan officiel', 'lettre:J', '#d9731a', o.c[0], o.c[1], 7, () => `<b>${o.nom}</b><br><small>${A_PLAN}</small>`, [0.5, 0]);
   for (const a of PO.allees) { const s = sprite(a.nom, '#2f6b1a'); s.position.copy(W3(a.c[0], a.c[1], 3)); calques.emplacements.add(s); SPR_ALLEES.push(s); }

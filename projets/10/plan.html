@@ -34,11 +34,12 @@
   .astuce { position: absolute; left: 10px; right: 76px; top: 10px; text-align: center; background: rgba(255,255,255,.95); border-radius: 999px; padding: 6px 14px; font-size: .85rem; box-shadow: 0 2px 8px rgba(0,0,0,.12); pointer-events: none; }
   .bas { display: flex; gap: 8px; padding: 8px calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left)); background: #fff; box-shadow: 0 -2px 10px rgba(0,0,0,.08); z-index: 3; flex-wrap: wrap; }
   .bas .rond { flex: 1 1 0; font-size: .92rem; padding: 0 6px; white-space: nowrap; }
-  #fiche { position: absolute; left: 10px; right: 10px; bottom: 10px; background: #fff; border-radius: 18px; box-shadow: 0 6px 24px rgba(0,0,0,.25); padding: 14px 16px; z-index: 4; max-width: 520px; margin: 0 auto; }
+  #fiche { position: absolute; left: 10px; right: 10px; bottom: 10px; max-height: calc(100% - 20px); overflow-y: auto; background: #fff; border-radius: 18px; box-shadow: 0 6px 24px rgba(0,0,0,.25); padding: 14px 16px; z-index: 4; max-width: 520px; margin: 0 auto; }
   #fiche h2 { margin: 0 0 4px; font-size: 1.35rem; color: var(--bleu-fonce); padding-right: 52px; }
   #fiche p { margin: 4px 0; }
   #fiche .petit { font-size: .82rem; color: #5b6470; }
-  #fiche .fermer { position: absolute; top: 8px; right: 8px; }
+  #fiche .fermer { position: sticky; top: 0; float: right; margin: -4px -6px 0 0; }
+  ul.equip { margin: 4px 0 8px; padding-left: 20px; } ul.equip li { margin: 3px 0; } ul.equip small { color: #5b6470; }
   #legende { position: absolute; left: 10px; top: 10px; background: #fff; border-radius: 16px; box-shadow: 0 4px 18px rgba(0,0,0,.2); padding: 10px 14px; z-index: 4; font-size: .95rem; max-height: calc(100% - 20px); overflow: auto; }
   #legende div { display: flex; align-items: center; gap: 10px; min-height: 30px; }
   #legende b { width: 20px; height: 20px; border-radius: 6px; display: inline-block; flex: none; }
@@ -74,6 +75,7 @@
   <a class="rond clair" href="../8/index.html">Vue 3D</a>
 </nav>
 <script src="plan-donnees.js"></script>
+<script src="equipements.js"></script>
 <script>
 (function () {
   'use strict';
@@ -221,7 +223,8 @@
   function ficheLieu(nom, type, c) {
     centrer(c, Math.max(vue.k, 5));
     const d = distAcc(c), sous = { piscine: 'Ouverte du 1er avril au 30 septembre, tous les jours.', petanque: 'Terrain de pétanque du camping : concours en saison, renseignez-vous à l\'accueil.', entree: 'Entrée du camping, 15 rue du Gournail.' }[type] || '';
-    montrer(`<h2>${nom.replace(/ \(.*\)/, '').replace(/, 15 rue.*/, '')}</h2>${sous ? `<p>${sous}</p>` : ''}${d && type !== 'accueil' ? `<p>À environ ${d} m de l'accueil</p>` : ''}<p class="petit">${SOURCE}</p>`);
+    const E = window.EQUIP, cle = E && E.cle(nom), eq = cle ? E.fiche(cle, esc) : '';
+    montrer(`<h2>${nom.replace(/ \(.*\)/, '').replace(/, 15 rue.*/, '')}</h2>${sous ? `<p>${sous}</p>` : ''}${d && type !== 'accueil' ? `<p>À environ ${d} m de l'accueil</p>` : ''}${eq}<p class="petit">${SOURCE}</p>`);
   }
 
   // recherche
@@ -230,12 +233,15 @@
   $('#cherche').addEventListener('change', () => { if (EMP[$('#cherche').value.trim().toUpperCase()]) $('#form').requestSubmit(); });
 
   // puces
-  const PUCES = ['accueil', 'sanitaires', 'piscine', 'petanque', 'jeux', 'animation', 'poubelles', 'entree'];
-  const COURT = { accueil: 'Accueil', sanitaires: 'Sanitaires', piscine: 'Piscine', petanque: 'Pétanque', jeux: 'Jeux', animation: 'Animation', poubelles: 'Poubelles', entree: 'Entrée' };
+  const PUCES = ['accueil', 'sanitaires', 'laverie', 'services', 'piscine', 'petanque', 'jeux', 'animation', 'poubelles', 'entree'];
+  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const COURT = { laverie: 'Laverie', services: 'Services', accueil: 'Accueil', sanitaires: 'Sanitaires', piscine: 'Piscine', petanque: 'Pétanque', jeux: 'Jeux', animation: 'Animation', poubelles: 'Poubelles', entree: 'Entrée' };
   const ordreSan = {};
-  $('#puces').innerHTML = PUCES.map((t) => `<button class="puce" data-t="${t}"><i style="background:${PICTOS[t][0]}"></i>${COURT[t]}</button>`).join('');
+  $('#puces').innerHTML = PUCES.map((t) => `<button class="puce" data-t="${t}"><i style="background:${(PICTOS[t] || [t === 'laverie' ? '#1f78d1' : '#2f9e44'])[0]}"></i>${COURT[t]}</button>`).join('');
   $('#puces').onclick = (ev) => {
     const b = ev.target.closest('.puce'); if (!b) return; const t = b.dataset.t;
+    if (t === 'laverie') { const l = ICONES.find((i) => /laverie/i.test(i[2])); if (l) ficheLieu(l[2], 'sanitaires', l[1]); return; }
+    if (t === 'services') { const E = window.EQUIP; montrer(`<h2>Services du camping</h2>${E ? E.fiche('camping', esc) + E.autres.map((a) => `<p><b>${esc(a[0])}</b> : ${esc(a[1])}<br><small>${esc(a[2] === 'vérifié' ? a[3] : 'À confirmer : ' + a[3])}</small></p>`).join('') : ''}<p class="petit">Mise à jour : ${E ? E.maj : ''}.</p>`); return; }
     const l = ICONES.filter((i) => i[0] === t); if (!l.length) return;
     ordreSan[t] = ((ordreSan[t] ?? -1) + 1) % l.length; const [, c, nom] = l[ordreSan[t]];
     ficheLieu(nom, t, c);

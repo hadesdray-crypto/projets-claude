@@ -1,7 +1,8 @@
 {
-  "version": "2026.12.08-3",
+  "version": "2026.12.08-4",
   "date": "8 décembre 2026",
   "changements": [
+    "Plan : équipements de chaque bloc sanitaire (laverie, accès handicapés, douches, bacs à vaisselle, vidange camping-car…) avec ce qui est vérifié et ce qui reste à confirmer ; le gérant peut tout compléter.",
     "Nouveau plan du camping, simple et rapide, avec « Vous êtes ici ».",
     "Caisse complète : TVA, tickets, clôtures de caisse et chiffres.",
     "Commandes prêtes avec un numéro et une notification pour le client.",

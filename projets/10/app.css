@@ -229,3 +229,9 @@ body.plein .entete, body.plein .barre-basse { display: none; } body.plein { padd
 .maj-boutons { flex: 0 0 auto; display: grid; gap: 10px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--blanc); border-top: 1px solid var(--gris); }
 .maj-barre { height: 22px; background: var(--gris); border-radius: 999px; overflow: hidden; }
 .maj-barre #maj-rempli { height: 100%; width: 0; background: var(--orange); transition: width .25s; }
+
+/* Équipements des bâtiments (gérant) */
+.equip-bloc { border: 2px solid var(--gris); border-radius: 14px; padding: 6px 12px; margin: 0 0 10px; }
+.equip-bloc summary { font-family: var(--titres); font-size: 1.1rem; min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.equip-ligne { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--gris); font-weight: 400; }
+.equip-ligne select { min-height: 44px; max-width: 48%; }
