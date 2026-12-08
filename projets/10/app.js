@@ -215,9 +215,13 @@
 
   // ---------- mode gérant ----------
   function ecranConnexion() {
-    page(`<h1>Mode gérant</h1><p>Qui êtes-vous ?</p>
+    page(`<h1>Mode gérant</h1><p>Qui êtes-vous ?</p>${etat.codesActifs ? '' : '<p class="petit">Essai : pas de code pour l\'instant.</p>'}
       <div class="grille-roles">${Object.keys(ROLES).map((r) => `<button class="bouton violet role" data-role="${r}">${ROLES[r]}</button>`).join('')}</div>`);
-    ecran.querySelectorAll('.role').forEach((b) => b.onclick = () => ecranCode(b.dataset.role));
+    // codes pas encore actifs (phase d'essai) : un appui suffit. Activer dans « Codes et sauvegarde ».
+    ecran.querySelectorAll('.role').forEach((b) => b.onclick = () => {
+      if (etat.codesActifs) return ecranCode(b.dataset.role);
+      sessionStorage.setItem('camping10_role', b.dataset.role); location.hash = '#gerant'; afficher();
+    });
   }
   function ecranCode(r) {
     let saisie = '';
@@ -246,11 +250,10 @@
 
   function ecranGerantAccueil() {
     const tuiles = [
-      ['evenements', '#gerant/diffuser', 'Diffuser partout', 'orange'],
+      ['evenements', '#gerant/social', 'Réseaux sociaux', 'orange'],
       ['evenements', '#gerant/accueil', "Donner l'appli (code à scanner)", ''],
       ['evenements', '#gerant/evenements', 'Publier un événement', 'violet'],
       ['evenements', '#gerant/offres', 'Offres et places libres', ''],
-      ['reglages', '#gerant/reseaux', 'Mes réseaux', 'clair'],
       ['caisse', '#gerant/caisse', 'Caisse', ''],
       ['arrivees', '#gerant/arrivees', 'Arrivées du jour', 'violet'],
       ['plan', '#gerant/plan', 'Plan (modifier)', ''],
@@ -450,6 +453,7 @@
     page(barreGerant('Codes et sauvegarde') + `
       <form class="carte" id="form-codes"><h2>Codes (4 chiffres)</h2>
         ${Object.keys(ROLES).map((r) => `<label for="code-${r}">${ROLES[r]}</label><input id="code-${r}" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required value="${etat.codes[r]}">`).join('')}
+        <label class="interrupteur"><input type="checkbox" id="codes-actifs" ${etat.codesActifs ? 'checked' : ''}> Demander le code (à activer au lancement réel)</label>
         <button class="bouton large" type="submit">Enregistrer les codes</button><p class="ok" id="codes-ok" role="status"></p></form>
       <div class="carte"><h2>Sauvegarde</h2>
         <p>Les données restent sur cet appareil. <b>Pas de synchronisation entre appareils pour l'instant.</b> Pour passer à un autre appareil : Exporter ici, puis Importer là-bas.</p>
@@ -460,7 +464,7 @@
     $('#form-codes').onsubmit = (e) => {
       e.preventDefault();
       const n = {}; for (const r of Object.keys(ROLES)) { const v = $('#code-' + r).value; if (!/^\d{4}$/.test(v)) { $('#codes-ok').textContent = 'Il faut 4 chiffres pour ' + ROLES[r] + '.'; return; } n[r] = v; }
-      etat.codes = n; if (enregistrer()) $('#codes-ok').textContent = 'Codes enregistrés.';
+      etat.codes = n; etat.codesActifs = $('#codes-actifs').checked; if (enregistrer()) $('#codes-ok').textContent = etat.codesActifs ? 'Codes enregistrés et activés.' : 'Codes enregistrés (pas encore demandés).';
     };
     $('#exporter').onclick = () => telecharger('camping-sauvegarde-' + aujourdhui() + '.json', JSON.stringify(etat, null, 1), 'application/json');
     $('#importer').onchange = (e) => {
@@ -745,6 +749,50 @@
   }
 
 
+
+  // ================= RUBRIQUE « RÉSEAUX SOCIAUX » =================
+  function ecranSocialGerant() {
+    if (!peut('evenements')) return refus();
+    const der = etat.diffusions.slice(-15).reverse();
+    const nomOu = (ou) => { if (ou === 'partout') return 'au choix'; const r = etat.reseaux.find((x) => x.id === ou); return r ? (r.nom || (RESEAUX[r.type] || RESEAUX.autre).nom) : 'réseau retiré'; };
+    page(barreGerant('Réseaux sociaux') + `
+      <div class="tuiles">
+        <a class="bouton tuile orange" href="#gerant/diffuser">Publier partout</a>
+        <a class="bouton tuile" href="#gerant/diffuser/jour">Message du jour</a>
+        <a class="bouton tuile violet" href="#gerant/offres">Offres et places libres</a>
+        ${peut('reglages') ? '<a class="bouton tuile clair" href="#gerant/reseaux">Mes réseaux (ajouter, retirer)</a>' : ''}
+      </div>
+      ${blocSuivre() || '<p class="carte">Aucun réseau ajouté : touchez « Mes réseaux ».</p>'}
+      <h2>Dernières publications</h2>
+      <div class="carte">${der.length ? `<table class="tableau"><tr><th>Quand</th><th>Quoi</th><th>Où</th></tr>${der.map((d) => `<tr><td>${echap(dateLongue(d.date.slice(0, 10)))} ${echap(d.date.slice(11, 16).replace(':', ' h '))}</td><td>${echap(d.titre || '—')}</td><td>${echap(nomOu(d.ou))}</td></tr>`).join('')}</table>` : '<p>Rien de publié pour l\'instant.</p>'}</div>`);
+    brancherQuitter();
+  }
+  function ecranSocialCampeur() {
+    page(`<h1>Réseaux sociaux</h1>
+      ${blocSuivre() || '<p class="carte">Les réseaux du camping arrivent bientôt.</p>'}
+      <div class="carte"><h2>Partagez vos vacances</h2>
+        <p>Prenez une photo : l'appli ajoute le cadre du camping, puis vous la partagez où vous voulez.</p>
+        <div class="rangee"><label class="bouton orange fichier">Prendre une photo<input type="file" accept="image/*" capture="environment" id="c-cam"></label>
+        <label class="bouton clair fichier">Choisir une photo<input type="file" accept="image/*" id="c-photo"></label></div>
+        <canvas class="affiche" id="c-apercu" hidden></canvas>
+        <button class="bouton large orange" id="c-partager" hidden>Partager</button><p class="ok" id="c-ok" role="status"></p></div>
+      ${boutonPartagerAppli()}`);
+    brancherPartagerAppli();
+    let photo = '';
+    const surPhoto = async (inp) => {
+      if (!inp.files[0]) return; try { photo = await reduirePhoto(inp.files[0]); } catch (e) { return alert('Photo illisible.'); }
+      const c = $('#c-apercu'); c.hidden = false; c.style.aspectRatio = '1 / 1';
+      await dessinerVisuel(c, 'carre', { titre: 'Mes vacances', ligne2: 'Brétignolles-sur-Mer', texte: '', photo, etiquette: '' });
+      $('#c-partager').hidden = false;
+    };
+    $('#c-cam').onchange = (e) => surPhoto(e.target); $('#c-photo').onchange = (e) => surPhoto(e.target);
+    $('#c-partager').onclick = async () => {
+      const f = await versFichier($('#c-apercu'), 'vacances-camping.jpg'), t = 'Mes vacances au camping Amitié & Nature, Brétignolles-sur-Mer';
+      if (window.AppCamping) { const b64 = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.readAsDataURL(f); }); return window.AppCamping.partager(b64, f.type, f.name, t); }
+      try { if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], text: t }); else { telecharger(f.name, f, f.type); $('#c-ok').textContent = 'Photo enregistrée.'; } } catch (e) { /* annulé */ }
+    };
+  }
+
   // ================= DONNER L'APPLI À L'ACCUEIL, SÉJOUR =================
   function qrSvg(texte) {
     if (!window.qrcode) return '';
@@ -822,10 +870,11 @@
       if (h[1] === 'offres') return ecranOffres();
       if (h[1] === 'reseaux') return ecranMesReseaux();
       if (h[1] === 'accueil') return ecranDonnerAppli();
+      if (h[1] === 'social') return ecranSocialGerant();
       return ecranGerantAccueil();
     }
     verifierFinSejour();
-    ({ bienvenue: ecranBienvenue, plan: ecranPlan, balades: ecranBalades, infos: ecranInfos, contact: ecranContact, reserver: ecranReserver }[h[0]] || ecranAujourdhui)();
+    ({ reseaux: ecranSocialCampeur, bienvenue: ecranBienvenue, plan: ecranPlan, balades: ecranBalades, infos: ecranInfos, contact: ecranContact, reserver: ecranReserver }[h[0]] || ecranAujourdhui)();
   }
   window.addEventListener('hashchange', afficher);
   // photo agrandie : toucher une image marquée « zoom »

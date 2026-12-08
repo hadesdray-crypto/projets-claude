@@ -9,18 +9,21 @@ window.DEMO = {
     telephone: '',   // à renseigner
     courriel: '',    // à renseigner
   },
-  // Horaires affichés dans « Aujourd'hui » (fictifs, à vérifier).
+  // Horaires affichés dans « Aujourd'hui ». Source : site officiel du camping (vérifié le 8/12/2026), sauf « fictif ».
   horaires: [
-    { nom: 'Pain', quand: '8 h – 10 h', ou: "à l'accueil", fictif: true },
-    { nom: 'Piscine couverte', quand: '10 h – 19 h', ou: 'ouverte du 1er avril au 30 septembre', fictif: true },
+    { nom: 'Camping', quand: "Ouvert toute l'année", ou: 'nouvelle équipe 2026' },
+    { nom: 'Piscine couverte et chauffée', quand: 'Tous les jours, du matin au soir', ou: 'du 1er avril au 30 septembre' },
     { nom: 'Pizza', quand: '18 h – 21 h', ou: 'food-truck, mardi et vendredi', fictif: true },
   ],
   infos: [
-    { titre: 'Piscine couverte', texte: 'Ouverte du 1er avril au 30 septembre. Horaires : 10 h – 19 h (fictif).' },
-    { titre: 'Pain le matin', texte: "Pain et viennoiseries à l'accueil, 8 h – 10 h (fictif). Commande la veille (fictif)." },
-    { titre: 'Pizza', texte: 'Food-truck pizza le mardi et le vendredi, 18 h – 21 h (fictif).' },
-    { titre: 'Laverie', texte: 'Lave-linge et sèche-linge près des sanitaires (fictif). Jetons à l\'accueil (fictif).' },
-    { titre: 'Wi-Fi', texte: "Wi-Fi payant. Tarifs et code à l'accueil (tarifs à renseigner)." },
+    { titre: "Ouvert toute l'année", texte: "Le camping est ouvert toute l'année (site officiel, 2026). 137 emplacements numérotés sur le plan officiel 2026. 11 mobil-homes à louer (site officiel)." },
+    { titre: 'Piscine couverte et chauffée', texte: 'Ouverte du 1er avril au 30 septembre, tous les jours, du matin au soir. Pataugeoire pour les petits.' },
+    { titre: 'Pain le matin', texte: "Dépôt de pain le matin : encore annoncé sur le site du camping, à confirmer pour cette saison." },
+    { titre: 'Pizza', texte: 'Food-truck pizza. Jours et horaires : mardi et vendredi, 18 h – 21 h (fictif).' },
+    { titre: 'Laverie', texte: "Machine à laver sur place. Jetons et tarifs à l'accueil." },
+    { titre: 'Wi-Fi', texte: "Wi-Fi payant. Tarifs et code à l'accueil." },
+    { titre: 'Animaux', texte: 'Les animaux sont acceptés (office de tourisme du Pays de Saint-Gilles).' },
+    { titre: 'Plage', texte: 'Plage des Dunes à environ 600 m à pied (plan officiel du camping).' },
   ],
   // Balades à pied. « source » : calculé, sinon fictif.
   balades: [
