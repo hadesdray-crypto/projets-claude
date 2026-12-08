@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const CLE = 'camping10';
-  const VERSION_APPLI = '2026.12.08-6'; // doit être identique à « version » dans version.json
+  const VERSION_APPLI = '2026.12.08-8'; // doit être identique à « version » dans version.json
   const ROLES = {
     gerant: 'Gérant', reception: 'Réception', animateur: 'Animateur', vendeur: 'Vendeur',
   };
@@ -152,6 +152,7 @@
       <h1>Aujourd'hui</h1>
       <p class="date-du-jour">${echap(dateLongue(auj))}</p>
       <div class="horaires">${h.map((x) => `<div class="carte horaire"><h3>${echap(x.nom)}</h3><p class="grand">${echap(x.quand)}</p><p>${echap(x.ou)}${x.fictif ? ' <span class="fictif">fictif</span>' : ''}</p></div>`).join('')}</div>
+      ${window.MouetteJeu ? window.MouetteJeu.blocAccueil() : ''}
       <h2>Programme</h2>
       ${duJour.length ? `<ol class="programme carte">${duJour.map((e) => `<li><b>${echap(heureTexte(e.heure))}</b> ${echap(e.titre)} <span class="type">${echap(e.type)}</span></li>`).join('')}</ol>` : '<p class="carte">Rien de prévu aujourd\'hui.</p>'}
       <div class="affiches" id="affiches-jour"></div>
@@ -211,6 +212,7 @@
         <h2>${echap(b.nom)}</h2>
         <p class="chiffres"><span>${(b.metres / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km</span><span>${b.minutes} min</span></p>
         <p>Départ : ${echap(b.depart)}</p>
+        ${b.image ? `<img class="emplacement-image zoom" src="${b.image}" alt="Chemin à pied du camping à la plage des Dunes, sur la photo aérienne" loading="lazy">` : ''}
         <ul>${b.etapes.map((t) => `<li>${echap(t)}</li>`).join('')}</ul>
         <p class="petit">${echap(b.source)}</p>
         <a class="bouton clair" href="plan.html">Voir sur le plan</a>
@@ -820,7 +822,7 @@
   });
 
   // ---------- mises à jour (dans l'appli, sans rien retélécharger) ----------
-  // Clés localStorage UTILISÉES (ne jamais effacer) : 'camping10' (toutes les données), 'camping10_depart', 'camping10_vendeur', 'camping10_maj_plus_tard'.
+  // Clés localStorage UTILISÉES (ne jamais effacer) : 'camping10' (toutes les données), 'camping10_depart', 'camping10_vendeur', 'camping10_maj_plus_tard', 'camping10_mouette' (jeu de la mouette : une partie par enfant), 'camping10_mouette_assistant' (réglages et position de la mouette).
   // Clés OBSOLÈTES : seules celles listées ici sont effacées. Ajouter ici les clés d'anciennes versions quand on en abandonne une.
   const CLES_OBSOLETES = [];
   // Champs OBSOLÈTES de l'objet de données principal (aucun pour l'instant : ventes, tickets, clôtures, événements, réglages, réseaux sont tous utilisés).
@@ -1004,6 +1006,7 @@
     if (h[0] === 'macommande') return CAISSE.maCommande();
     if (h[0] === 'ecran-petanque') return PETANQUE.ecranGeant(h[1]);
     if (h[0] === 'petanque') return PETANQUE.campeur(h[1]);
+    if (h[0] === 'mouette' && window.MouetteJeu) return window.MouetteJeu.afficher(h.slice(1));
     verifierFinSejour();
     ({ 'mises-a-jour': ecranMisesAJour, reseaux: ecranSocialCampeur, bienvenue: ecranBienvenue, plan: ecranPlan, balades: ecranBalades, infos: ecranInfos, contact: ecranContact, reserver: ecranReserver }[h[0]] || ecranAujourdhui)();
   }

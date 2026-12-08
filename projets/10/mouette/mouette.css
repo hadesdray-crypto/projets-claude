@@ -1,0 +1,68 @@
+/* La mouette du camping : assistant et jeu. Couleurs du logo (bleu, orange, jaune). */
+#mouette-couche { position: fixed; inset: 0; z-index: 25; pointer-events: none; }
+body.plein #mouette-couche { display: none; }
+#mouette-oiseau { position: absolute; left: 0; top: 0; width: 176px; height: 149px; transform-origin: 50% 50%; pointer-events: auto; cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; filter: drop-shadow(0 6px 6px rgba(23, 64, 126, .25)); will-change: transform; }
+#mouette-oiseau.prise { cursor: grabbing; filter: drop-shadow(0 12px 10px rgba(23, 64, 126, .35)); }
+#mouette-oiseau[hidden], #mouette-bulle[hidden] { display: none; }
+img.logo.mouette-logo { cursor: pointer; }
+#mouette-bulle { pointer-events: auto; position: fixed; display: flex; flex-direction: column; gap: 8px; background: #fff; border-radius: 20px; padding: 12px 14px; box-shadow: 0 8px 26px rgba(23, 64, 126, .32); border: 3px solid var(--bleu); color: var(--texte); font-size: 1.02rem; line-height: 1.35; overflow: hidden; }
+#mouette-bulle .mb-texte { overflow-y: auto; overscroll-behavior: contain; flex: 0 1 auto; min-height: 0; }
+#mouette-bulle > * { flex: none; }
+#mouette-bulle > .mb-texte { flex: 0 1 auto; }
+#mouette-bulle .mb-texte p { margin: 0 0 6px; }
+#mouette-bulle .mb-texte ul { margin: 4px 0 6px; padding-left: 20px; }
+#mouette-bulle .mb-texte li { margin-bottom: 4px; }
+#mouette-bulle .mb-texte small, #mouette-bulle .petit { color: #4a5568; font-size: .88rem; }
+#mouette-bulle .mb-rangee { display: flex; flex-wrap: wrap; gap: 6px; }
+#mouette-bulle button, #mouette-bulle a.mb-lien { min-height: 44px; border: 0; border-radius: 999px; padding: 0 14px; background: var(--bleu-fonce); color: #fff; font: 1rem var(--titres); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+#mouette-bulle a.mb-lien.orange { background: var(--orange); color: var(--violet); }
+#mouette-bulle button.clair { background: #e8eef6; color: var(--violet); }
+#mouette-bulle .mb-puces button { min-height: 38px; font-size: .92rem; padding: 0 11px; background: #e8eef6; color: var(--violet); }
+#mouette-bulle form { display: flex; flex-wrap: wrap; gap: 6px; }
+#mouette-bulle input[type=text] { flex: 1 1 100%; min-width: 0; min-height: 44px; border: 2px solid var(--bleu); border-radius: 999px; padding: 0 14px; font: 1rem var(--corps); }
+#mouette-bulle .mb-regl { background: #f2f7fc; border-radius: 14px; padding: 8px 10px; }
+#mouette-bulle .mb-regl label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; }
+#mouette-bulle .mb-regl input { width: 26px; height: 26px; }
+#mouette-bulle .mb-micro.ecoute { background: var(--rouge); }
+#mouette-bulle[hidden] { display: none; }
+
+/* ----- jeu ----- */
+.mj { max-width: 560px; margin: 0 auto; padding-bottom: 96px; }
+.mj h1 { text-align: center; }
+.mj .gros { width: 100%; min-height: 72px; font-size: 1.4rem; margin: 6px 0; }
+.mj .rangee-b { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 10px 0; }
+.mj .rangee-b .bouton { flex: 1 1 140px; }
+.mj-scene { position: relative; width: 100%; border-radius: 22px; overflow: hidden; box-shadow: var(--ombre); background: #bfe7fb; touch-action: none; }
+.mj-scene canvas { display: block; width: 100%; height: auto; touch-action: none; -webkit-user-select: none; user-select: none; }
+.mj-dit { background: #fff; border: 3px solid var(--bleu); border-radius: 18px; padding: 10px 14px; margin: 10px 0; font-size: 1.12rem; min-height: 3.2em; }
+.mj-dit.grand { font-size: 1.3rem; }
+.mj-barre { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.mj-barre .jauge { flex: 1; height: 18px; background: #e3e9f2; border-radius: 999px; overflow: hidden; }
+.mj-barre .jauge i { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--vert); transition: width .2s; }
+.mj-barre .jauge.chaud i { background: var(--orange); }
+.mj-barre .jauge.faim i { background: #3fa7d6; }
+.mj-barre .jauge.energie i { background: #8a63d2; }
+.mj-barre b { min-width: 5.4em; font-family: var(--titres); font-weight: 400; color: var(--violet); }
+.mj-etapes { display: flex; gap: 4px; justify-content: center; margin: 6px 0 10px; }
+.mj-etapes span { width: 22px; height: 10px; border-radius: 6px; background: #d5dde8; }
+.mj-etapes span.fait { background: var(--vert); }
+.mj-etapes span.ici { background: var(--orange); }
+.mj .carte label { display: block; font-weight: 700; margin: 10px 0 4px; }
+.mj .carte input[type=text] { width: 100%; min-height: 52px; font: 1.1rem var(--corps); border: 2px solid var(--bleu); border-radius: 14px; padding: 0 12px; }
+.mj .age-choix { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mj .age-choix button { min-height: 64px; border: 3px solid #cfd9e6; border-radius: 16px; background: #fff; font: 1.2rem var(--titres); color: var(--violet); cursor: pointer; }
+.mj .age-choix button.actif { border-color: var(--orange); background: #fff4de; }
+.mj .jours { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.mj .jours button { width: 64px; height: 64px; border-radius: 50%; border: 0; background: var(--bleu-fonce); color: #fff; font: 2rem var(--titres); cursor: pointer; }
+.mj .jours output { font: 2.4rem var(--titres); color: var(--violet); min-width: 2.4em; text-align: center; }
+.mj .enfant { display: flex; align-items: center; gap: 10px; }
+.mj .enfant .bouton { flex: 1; justify-content: flex-start; }
+.mj .parent { margin-top: 18px; padding-top: 10px; border-top: 2px dashed #cfd9e6; }
+.mj .parent summary { cursor: pointer; font-weight: 700; color: var(--violet); min-height: 44px; display: flex; align-items: center; }
+.mj .petit { font-size: .9rem; color: #4a5568; }
+.mj .carnet li { margin-bottom: 8px; }
+.mj .souvenir { width: 100%; height: auto; border-radius: 18px; box-shadow: var(--ombre); }
+.bloc-mouette { display: flex; align-items: center; gap: 12px; background: linear-gradient(135deg, #bfe7fb, #fff4de); border-radius: 22px; box-shadow: var(--ombre); padding: 12px 14px; margin: 0 0 16px; text-decoration: none; color: var(--violet); }
+.bloc-mouette img { width: 84px; height: auto; flex: none; }
+.bloc-mouette b { display: block; font: 1.35rem/1.15 var(--titres); }
+.bloc-mouette span { font-size: 1rem; color: var(--texte); }

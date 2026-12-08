@@ -1,0 +1,464 @@
+// La mouette du camping : assistante sur toutes les pages. Elle habite dans le logo de l'en-tête.
+// Réponses uniquement avec les vraies données de l'appli (autour.js, restos.js, equipements.js, donnees-demo.js, événements).
+(function () {
+  'use strict';
+  const BASE = (document.currentScript && document.currentScript.src) ? document.currentScript.src : location.href;
+  const CLE = 'camping10_mouette_assistant';
+  const $ = (s, r = document) => r.querySelector(s);
+  const echap = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // ---------- images de la vraie mouette du logo ----------
+  const charger = (n) => { const i = new Image(); i.src = new URL(n + '.webp', BASE).href; return i; };
+  const CORPS = charger('corps'), LOIN = charger('aile-loin'), PRES = charger('aile-pres');
+  const FOND = new URL('logo-fond.webp', BASE).href;
+  const PIV_LOIN = [352, 268], PIV_PRES = [488, 268];
+  // dessine la mouette (repère 704 × 596) ; t = phase du battement, force = amplitude 0..1
+  function dessin(ctx, t, force) {
+    if (!CORPS.complete || !CORPS.naturalWidth) return;
+    const a = Math.sin(t) * (force == null ? 1 : force);
+    ctx.save(); ctx.translate(PIV_LOIN[0], PIV_LOIN[1]); ctx.rotate(a * 0.28); ctx.scale(1, 1 - Math.max(0, -a) * 0.35); ctx.translate(-PIV_LOIN[0], -PIV_LOIN[1]); ctx.drawImage(LOIN, 0, 0); ctx.restore();
+    ctx.drawImage(CORPS, 0, 0);
+    ctx.save(); ctx.translate(PIV_PRES[0], PIV_PRES[1]); ctx.rotate(-a * 0.32); ctx.scale(1, 1 - Math.max(0, a) * 0.3); ctx.translate(-PIV_PRES[0], -PIV_PRES[1]); ctx.drawImage(PRES, 0, 0); ctx.restore();
+  }
+
+  // ---------- réglages mémorisés ----------
+  let reg = { voix: true, explications: true, presentee: false, fx: 0.8, fy: 0.72, vus: {} };
+  try { Object.assign(reg, JSON.parse(localStorage.getItem(CLE)) || {}); } catch (e) { /* rien */ }
+  if (!reg.vus || typeof reg.vus !== 'object') reg.vus = {};
+  const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(reg)); } catch (e) { /* rien */ } };
+
+  // ---------- voix ----------
+  let voixFr = null;
+  function parler(txt, force) {
+    if (!reg.voix && !force) return;
+    try {
+      if (!window.speechSynthesis) return;
+      const u = new SpeechSynthesisUtterance(String(txt).replace(/\s+/g, ' ')); u.lang = 'fr-FR'; u.rate = 0.98; u.pitch = 1.15;
+      voixFr = voixFr || speechSynthesis.getVoices().find((x) => /^fr/i.test(x.lang)); if (voixFr) u.voice = voixFr;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) { /* pas de voix */ }
+  }
+  const taire = () => { try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { /* rien */ } };
+
+  // ---------- données de l'appli ----------
+  const lireEtat = () => { try { return JSON.parse(localStorage.getItem('camping10')) || {}; } catch (e) { return {}; } };
+  const deux = (n) => String(n).padStart(2, '0');
+  const aujourdhui = () => { const d = new Date(); return d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate()); };
+  const heureTexte = (h) => h ? h.replace(':', ' h ').replace(/ h 00$/, ' h') : '';
+  const metres = (m) => m < 1000 ? (Math.round(m / 10) * 10) + ' m' : (m / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' km';
+  const sansFictif = (t) => String(t).replace(/\(fictif\)/g, '(information d\'exemple, à confirmer à l\'accueil)');
+  const info = (re) => { const I = (window.DEMO && window.DEMO.infos) || []; return I.find((i) => re.test(i.titre)); };
+
+  // ---------- compréhension : mots-clés tolérants ----------
+  const norm = (s) => String(s).toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  function lev(a, b) {
+    if (Math.abs(a.length - b.length) > 2) return 9;
+    const d = []; for (let i = 0; i <= a.length; i++) { d[i] = [i]; } for (let j = 0; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+  }
+  function motTouche(tokens, texte, kw) {
+    if (kw.indexOf(' ') >= 0) return (' ' + texte + ' ').indexOf(' ' + kw + ' ') >= 0 || texte.indexOf(kw) >= 0;
+    return tokens.some((t) => t === kw || (kw.length >= 4 && t.length >= 4 && (t.startsWith(kw) || kw.startsWith(t) && t.length >= kw.length - 1)) || (kw.length >= 5 && t.length >= 4 && lev(t, kw) <= (kw.length >= 8 ? 2 : 1)));
+  }
+  const INTENTIONS = [
+    ['salut', ['bonjour', 'salut', 'coucou', 'bonsoir', 'hello'], []],
+    ['merci', ['merci'], ['super', 'genial']],
+    ['qui', ['qui es tu', 'tu es qui', 'comment tu t appelles', 'ton nom', 'tu fais quoi'], ['aide', 'aider']],
+    ['meteo', ['meteo', 'quel temps', 'pluie', 'pleuvoir', 'parapluie', 'soleil', 'nuageux', 'orage', 'temperature'], ['temps', 'chaud', 'froid', 'ciel', 'degres', 'vent']],
+    ['programme', ['programme', 'ce soir', 'soiree', 'spectacle', 'animation', 'evenement', 'prevu', 'aujourd hui', 'aujourdhui', 'quoi de neuf'], ['demain', 'musique']],
+    ['autour', ['balade', 'visite', 'sortie', 'activite', 'promenade', 'autour', 'que faire', 'quoi faire', 'a faire', 'ennuie', 'surf', 'plage', 'parc', 'marche', 'velo'], ['faire', 'voir', 'decouvrir', 'proche', 'pres']],
+    ['boulangerie', ['boulangerie', 'baguette', 'croissant', 'viennoiserie', 'pain', 'boulanger'], ['gouter']],
+    ['courses', ['courses', 'supermarche', 'epicerie', 'magasin', 'boucherie', 'lidl', 'super u', 'vival', 'biocoop', 'acheter'], ['manque']],
+    ['pharmacie', ['pharmacie', 'medicament', 'pharmacien', 'doliprane'], ['malade', 'mal']],
+    ['manger', ['manger', 'restaurant', 'resto', 'pizza', 'pizzas', 'creperie', 'crepe', 'crepes', 'dejeuner', 'diner', 'glace', 'glacier', 'burger', 'camion', 'bar', 'cafe', 'boire', 'apero'], ['faim', 'repas', 'midi', 'gouter']],
+    ['laverie', ['laverie', 'lessive', 'laver', 'linge', 'seche linge', 'machine a laver'], ['machine', 'seche']],
+    ['bebe', ['bebe', 'biberon', 'couche', 'couches', 'change', 'poussette'], ['nourrisson']],
+    ['campingcar', ['camping car', 'camping cars', 'campingcar', 'vidange', 'caravane', 'van', 'fourgon'], ['eaux usees', 'eau potable']],
+    ['sanitaires', ['sanitaire', 'sanitaires', 'toilette', 'toilettes', 'wc', 'douche', 'douches', 'lavabo', 'pmr', 'handicape', 'accessible'], ['salle de bain']],
+    ['piscine', ['piscine', 'baignade', 'nager', 'pataugeoire', 'transat'], ['bain']],
+    ['petanque', ['petanque', 'boule', 'boules', 'boulistes', 'concours', 'cochonnet'], []],
+    ['wifi', ['wifi', 'wi fi', 'internet', 'connexion'], ['reseau']],
+    ['animaux', ['chien', 'chat', 'animaux', 'animal'], []],
+    ['paiement', ['payer', 'paiement', 'carte bancaire', 'cheque', 'cheques vacances', 'vacaf', 'especes'], ['argent']],
+    ['plan', ['plan', 'emplacement', 'ou est', 'ou se trouve', 'trouver', 'chemin', 'se reperer', 'carte du camping', 'mon emplacement'], ['accueil', 'entree']],
+    ['reserver', ['reserver', 'reservation', 'louer', 'location', 'mobil home', 'mobilhome', 'disponibilite', 'sejour'], ['tarif', 'prix', 'combien']],
+    ['contact', ['contact', 'telephone', 'appeler', 'mail', 'courriel', 'joindre', 'parler a quelqu un', 'accueil'], ['numero', 'ouvert', 'horaires']],
+    ['maj', ['mise a jour', 'mises a jour', 'mettre a jour', 'version', 'nouveaute', 'nouveautes'], ['actualiser']],
+    ['jeu', ['jeu', 'jouer', 'petit de la mouette', 'sauver', 'sauve', 'ton petit', 'oeuf'], ['enfant', 'amuser']],
+    ['rentre', ['rentre', 'rentrer', 'au revoir', 'va dormir', 'dispara', 'ferme'], ['chut']],
+  ];
+  function comprendre(q) {
+    const texte = norm(q), tokens = texte.split(' ').filter(Boolean);
+    const m = texte.match(/(?:^|\s)([a-z]{1,2}) ?(\d{1,3})(?:\s|$)/);
+    if (m && !/^(a|y|en|au|de|le|la|un|ou|il|je|tu|on) /.test(m[1] + ' ')) return { id: 'emp', code: (m[1] + m[2]).toUpperCase() };
+    let best = null, bs = 0;
+    for (const [id, forts, faibles] of INTENTIONS) {
+      let s = 0;
+      forts.forEach((k) => { if (motTouche(tokens, texte, k)) s += 2; });
+      faibles.forEach((k) => { if (motTouche(tokens, texte, k)) s += 1; });
+      if (s > bs) { bs = s; best = id; }
+    }
+    // précisions : mêmes lieux, selon le mot dit
+    return { id: bs ? best : 'inconnu', texte, tokens };
+  }
+
+  // ---------- réponses ----------
+  const lien = (t, href, orange, externe) => ({ t, href, orange, externe });
+  const ligne = (h) => `<p>${h}</p>`;
+  const LIENS_PETANQUE = () => (window.PetanqueModule ? [lien('Ouvrir la pétanque', '#petanque')] : []);
+  const textePlain = (h) => h.replace(/<li>/g, ' ').replace(/<\/(p|li)>/g, '. ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, 'et').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
+
+  const CIEL = (c) => c === 0 ? 'grand soleil' : c <= 2 ? 'soleil avec quelques nuages' : c === 3 ? 'ciel couvert' : c <= 48 ? 'du brouillard' : c <= 57 ? 'de la bruine' : c <= 67 ? 'de la pluie' : c <= 77 ? 'de la neige' : c <= 82 ? 'des averses' : 'de l\'orage';
+  async function repMeteo() {
+    try {
+      const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 6000);
+      const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=46.6055&longitude=-1.8465&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=Europe%2FParis&forecast_days=2', { signal: ctl.signal });
+      clearTimeout(to);
+      const j = await r.json(), cu = j.current, d = j.daily;
+      const t = Math.round(cu.temperature_2m), mx = Math.round(d.temperature_2m_max[0]), p = d.precipitation_probability_max[0];
+      let h = ligne(`Maintenant : <b>${echap(CIEL(cu.weather_code))}</b>, ${t} °C. Aujourd'hui, jusqu'à ${mx} °C.`);
+      if (p >= 50) h += ligne('Prends un parapluie : il risque de pleuvoir.'); else if (p != null) h += ligne(`Risque de pluie : ${p} sur 100.`);
+      h += `<p class="petit">Demain : ${echap(CIEL(d.weather_code[1]))}, de ${Math.round(d.temperature_2m_min[1])} à ${Math.round(d.temperature_2m_max[1])} °C. Météo du camping (Open-Meteo).</p>`;
+      return { html: h, dire: `Maintenant, il y a ${CIEL(cu.weather_code)}, ${t} degrés. Aujourd'hui, jusqu'à ${mx} degrés.${p >= 50 ? ' Prends un parapluie.' : ''}`, liens: [] };
+    } catch (e) {
+      return { html: ligne('La météo n\'est pas disponible sans internet. Regarde le ciel par la fenêtre !'), dire: 'La météo n\'est pas disponible sans internet. Regarde le ciel par la fenêtre !', liens: [] };
+    }
+  }
+  function repProgramme() {
+    const E = lireEtat(), auj = aujourdhui();
+    const tri = (a, b) => ((a.date || '') + (a.heure || '')).localeCompare((b.date || '') + (b.heure || ''));
+    const jour = (E.evenements || []).filter((e) => e.date === auj).sort(tri);
+    const suite = (E.evenements || []).filter((e) => e.date > auj).sort(tri).slice(0, 3);
+    let h, d;
+    if (jour.length) { h = ligne('<b>Aujourd\'hui</b>') + '<ul>' + jour.map((e) => `<li>${echap(heureTexte(e.heure))} : ${echap(e.titre)}</li>`).join('') + '</ul>'; d = 'Aujourd\'hui : ' + jour.map((e) => heureTexte(e.heure) + ', ' + e.titre).join('. '); }
+    else { h = ligne('Rien de prévu aujourd\'hui. Profite de la piscine et de la plage !'); d = 'Rien de prévu aujourd\'hui. Profite de la piscine et de la plage !'; }
+    if (suite.length) h += '<p class="petit">Bientôt : ' + suite.map((e) => echap(e.titre)).join(', ') + '.</p>';
+    return { html: h, dire: d, liens: [lien('Voir le programme', '#aujourdhui', true)] };
+  }
+  function repAutour(q) {
+    const A = window.AUTOUR; if (!A || !A.lieux) return { html: ligne('Je n\'ai pas la liste des sorties sur cet appareil.'), dire: 'Je n\'ai pas la liste des sorties.', liens: [] };
+    const t = q.texte || '';
+    const cat = /surf/.test(t) ? 'surf' : /plage|mer|baigner/.test(t) ? 'plage' : /marche/.test(t) ? 'marche' : /parc|jeux|attraction/.test(t) ? 'loisirs' : /nature|velo|rando/.test(t) ? 'nature' : /visite|patrimoine|histoire/.test(t) ? 'culture' : '';
+    const dist = (l) => l.pied || l.auto || l.vol || 0;
+    let L = A.lieux.slice().sort((a, b) => dist(a) - dist(b));
+    if (cat) { const f = L.filter((l) => l.cat === cat); if (f.length) L = f; }
+    L = L.slice(0, 4);
+    const txt = (l) => l.pied ? `à ${metres(l.pied)} à pied` : l.auto ? `à ${metres(l.auto)} en voiture` : `à ${metres(l.vol)} à vol d'oiseau`;
+    return { html: ligne('<b>Du plus près au plus loin</b>') + '<ul>' + L.map((l) => `<li><b>${echap(l.nom)}</b>, ${txt(l)}</li>`).join('') + '</ul>', dire: 'Du plus près au plus loin : ' + L.map((l) => l.nom + ', ' + txt(l)).join('. '), liens: [lien('Voir toutes les balades', '#balades', true)] };
+  }
+  const TYPES = {
+    manger: { types: ['Restaurant', 'Restauration rapide'], nom: 'pour manger' },
+    pizza: { types: ['Restaurant', 'Restauration rapide'], filtre: (r) => r.cuisine === 'pizzas' || /pizz/i.test(r.nom), nom: 'pour une pizza' },
+    creperie: { types: ['Restaurant', 'Restauration rapide'], filtre: (r) => /cr[êe]perie/i.test(r.cuisine + ' ' + r.nom), nom: 'pour une crêpe' },
+    glace: { types: ['Glacier'], nom: 'pour une glace' },
+    bar: { types: ['Bar', 'Café'], nom: 'pour boire un verre' },
+    boulangerie: { types: ['Boulangerie'], nom: 'pour le pain' },
+    courses: { types: ['Supermarché', 'Épicerie', 'Boucherie'], nom: 'pour les courses' },
+    pharmacie: { types: ['Pharmacie'], nom: 'pharmacie' },
+  };
+  function repLieux(genre, q) {
+    const R = window.RESTOS; if (!R) return { html: ligne('Je n\'ai pas la liste des adresses sur cet appareil. Demande à l\'accueil.'), dire: 'Je n\'ai pas la liste des adresses. Demande à l\'accueil.', liens: [] };
+    const t = q.texte || '';
+    let g = genre;
+    if (genre === 'manger') g = /pizz/.test(t) ? 'pizza' : /crep/.test(t) ? 'creperie' : /glac/.test(t) ? 'glace' : /\bbar\b|cafe|boire|apero/.test(t) ? 'bar' : 'manger';
+    const def = TYPES[g];
+    let L = R.filter((r) => def.types.includes(r.type) && (!def.filtre || def.filtre(r))).sort((a, b) => a.vol - b.vol);
+    const vus = new Set(); L = L.filter((r) => { const k = r.nom + r.type; if (vus.has(k)) return false; vus.add(k); return true; }).slice(0, 3);
+    let h = '', d = '';
+    if (L.length) {
+      h += ligne(`<b>Les 3 plus proches (${def.nom})</b>`) + '<ul>' + L.map((r) => `<li><b>${echap(r.nom)}</b>, ${echap(r.type.toLowerCase())}, à ${metres(r.vol)} à vol d'oiseau</li>`).join('') + '</ul><p class="petit">Horaires à vérifier.</p>';
+      d = 'Les plus proches : ' + L.map((r) => r.nom + ', à ' + metres(r.vol)).join('. ') + '. Horaires à vérifier.';
+    } else { h = ligne('Je n\'ai pas trouvé d\'adresse de ce genre dans l\'appli. Demande à l\'accueil.'); d = 'Je n\'ai pas trouvé d\'adresse. Demande à l\'accueil.'; }
+    const pain = info(/pain/i), pizza = info(/pizza/i);
+    if (g === 'boulangerie' || g === 'manger' || g === 'courses') { if (pain) { h += `<p>Au camping : dépôt de pain le matin. <small>Commande et heures à l'accueil.</small></p>`; d += ' Au camping, il y a un dépôt de pain le matin.'; } }
+    if (g === 'pizza' || g === 'manger') { if (pizza) { h += `<p>Au camping : le camion à pizzas. <small>${echap(sansFictif(pizza.texte.replace(/^Food-truck pizza\. ?/, '')))}</small></p>`; d += ' Et le camion à pizzas passe au camping.'; } }
+    const A = window.AUTOUR, liens = [];
+    if (L[0] && A && A.depart) liens.push(lien('Itinéraire vers ' + L[0].nom, `https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&route=${A.depart[0]}%2C${A.depart[1]}%3B${L[0].lat}%2C${L[0].lon}`, true, true));
+    liens.push(lien('Voir le plan', 'plan.html'));
+    return { html: h, dire: d, liens };
+  }
+  // équipements : ce qui est vérifié et ce qui est à confirmer
+  function repEquip(cles, titre, plus) {
+    const E = window.EQUIP; if (!E) return { html: ligne('Je n\'ai pas cette information. Demande à l\'accueil.'), dire: 'Je n\'ai pas cette information. Demande à l\'accueil.', liens: [] };
+    const g = {};
+    for (const k in E.lieux) {
+      const L = E.lieux[k];
+      for (const [cle, lib] of E.liste) {
+        if (!cles.includes(cle) || !L.items[cle]) continue;
+        const it = L.items[cle], c = lib + '|' + it[0] + '|' + (it[1] === 'vérifié');
+        (g[c] = g[c] || { lib, v: it[0], ok: it[1] === 'vérifié', lieux: [] }).lieux.push(L.nom);
+      }
+    }
+    const ok = [], conf = [];
+    Object.values(g).forEach((x) => (x.ok ? ok : conf).push(`${x.lib} : ${x.v === 'oui' ? 'oui' : 'non'} (${x.lieux.length > 2 ? x.lieux.length + ' endroits' : x.lieux.join(' et ')})`));
+    let h = '', d = '';
+    if (ok.length) { h += ligne('<b>Vérifié</b>') + '<ul>' + ok.map((x) => `<li>${echap(x)}</li>`).join('') + '</ul>'; d += 'Vérifié : ' + ok.join('. ') + '. '; }
+    if (conf.length) { h += ligne('<b>À confirmer sur place</b>') + '<ul>' + conf.map((x) => `<li>${echap(x)}</li>`).join('') + '</ul>'; d += 'À confirmer sur place : ' + conf.join('. ') + '. '; }
+    if (plus) { h += plus.html; d += plus.dire; }
+    if (!ok.length && !conf.length && !plus) { h = ligne(`Pour ${titre}, je ne sais pas encore. Demande à l'accueil.`); d = h.replace(/<[^>]+>/g, ''); }
+    return { html: h, dire: d, liens: [lien('Voir sur le plan', 'plan.html', true)] };
+  }
+  function repInfo(re, texteSecours, liens) {
+    const i = info(re);
+    if (!i) return { html: ligne(texteSecours || 'Je ne sais pas encore répondre à ça. Demande à l\'accueil.'), dire: texteSecours || 'Je ne sais pas encore répondre à ça. Demande à l\'accueil.', liens: liens || [] };
+    const t = sansFictif(i.texte);
+    return { html: `<p><b>${echap(i.titre)}</b></p><p>${echap(t)}</p>`, dire: i.titre + '. ' + t, liens: liens || [lien('Toutes les infos', '#infos', true)] };
+  }
+  const INCONNU = { html: '<p>Je ne sais pas encore répondre à ça. Demande à l\'accueil.</p>', dire: 'Je ne sais pas encore répondre à ça. Demande à l\'accueil.', liens: [lien('Contact de l\'accueil', '#contact', true)] };
+  async function repondre(q) {
+    const c = comprendre(q);
+    switch (c.id) {
+      case 'salut': return { html: ligne('Bonjour ! Je suis la mouette du camping. Pose-moi une question.'), dire: 'Bonjour ! Je suis la mouette du camping. Pose-moi une question.', liens: [] };
+      case 'merci': return { html: ligne('Avec plaisir !'), dire: 'Avec plaisir !', liens: [] };
+      case 'qui': return { html: ligne('Je suis la mouette du logo du camping. Je connais la météo, le programme, les balades, où manger, les sanitaires et plus encore.'), dire: 'Je suis la mouette du logo du camping. Je connais la météo, le programme, les balades, où manger, les sanitaires et plus encore.', liens: [] };
+      case 'rentre': return { rentrer: true };
+      case 'meteo': return repMeteo();
+      case 'programme': return repProgramme();
+      case 'autour': return repAutour(c);
+      case 'boulangerie': case 'courses': case 'pharmacie': case 'manger': return repLieux(c.id, c);
+      case 'sanitaires': return repEquip(['wc', 'douches', 'lavabos', 'pmr', 'chauffage', 'points_eau'], 'les sanitaires');
+      case 'laverie': return repEquip(['laverie', 'sechage', 'linge', 'vaisselle'], 'la laverie');
+      case 'bebe': return repEquip(['bebe'], 'le bébé');
+      case 'campingcar': {
+        const au = ((window.EQUIP || {}).autres || []).find((x) => /Camping-cars/i.test(x[0]));
+        return repEquip(['vidange', 'eaux_usees', 'eau_cc'], 'les camping-cars', au ? { html: `<p>${echap(au[1])} <small>(${echap(au[2])})</small></p>`, dire: au[1] } : null);
+      }
+      case 'piscine': return repInfo(/piscine/i, null, [lien('Voir la piscine en photo', '#infos', true)]);
+      case 'wifi': return repInfo(/wi-?fi/i);
+      case 'animaux': return repInfo(/animaux/i);
+      case 'paiement': return repInfo(/paiement/i);
+      case 'petanque': {
+        const i = info(/p[ée]tanque/i), liens = LIENS_PETANQUE();
+        return { html: `<p>${echap(i ? i.texte : 'Terrain de pétanque : demande à l\'accueil.')}</p>`, dire: i ? i.texte : 'Demande à l\'accueil pour la pétanque.', liens: liens.length ? liens : [lien('Toutes les infos', '#infos')] };
+      }
+      case 'emp': return { html: ligne(`Voici l'emplacement <b>${echap(c.code)}</b> sur le plan, avec ton point bleu « Vous êtes ici ».`), dire: `Voici l'emplacement ${c.code.replace(/(\D+)(\d+)/, '$1 $2')} sur le plan.`, liens: [lien('Voir ' + c.code + ' sur le plan', 'plan.html?emp=' + encodeURIComponent(c.code), true)] };
+      case 'plan': return { html: ligne('Sur le plan, tu trouves ton emplacement, l\'accueil, les sanitaires et la piscine. Dis-moi ton numéro (par exemple P38) et je te le montre.'), dire: 'Sur le plan, tu trouves ton emplacement, l\'accueil, les sanitaires et la piscine. Dis-moi ton numéro, par exemple P 38, et je te le montre.', liens: [lien('Ouvrir le plan', 'plan.html', true)] };
+      case 'reserver': {
+        const l = window.DEMO && window.DEMO.lienReserver;
+        return { html: ligne(l ? 'Tu peux réserver un séjour en ligne, ou à l\'accueil.' : 'Réservation à l\'accueil du camping.'), dire: l ? 'Tu peux réserver un séjour en ligne, ou à l\'accueil.' : 'Réservation à l\'accueil du camping.', liens: [lien('Réserver', '#reserver', true)] };
+      }
+      case 'contact': return { html: ligne('Pour joindre l\'accueil du camping, ouvre la page Contact.'), dire: 'Pour joindre l\'accueil du camping, ouvre la page Contact.', liens: [lien('Contact', '#contact', true)] };
+      case 'maj': return { html: ligne('Tu peux vérifier si l\'appli est à jour, directement dedans.'), dire: 'Tu peux vérifier si l\'appli est à jour, directement dedans.', liens: [lien('Mises à jour', '#mises-a-jour', true)] };
+      case 'jeu': return { html: ligne('J\'ai perdu mon petit ! Tu veux m\'aider à le retrouver ? C\'est un jeu pour les enfants.'), dire: 'J\'ai perdu mon petit ! Tu veux m\'aider à le retrouver ?', liens: [lien('Sauver le petit de la mouette', '#mouette', true)] };
+      default: return INCONNU;
+    }
+  }
+
+  // ---------- explications des écrans (une seule fois par écran) ----------
+  const EXPLIC = {
+    aujourdhui: 'Ici, tu vois ce qui se passe aujourd\'hui au camping : les horaires et le programme.',
+    plan: 'Ici, le plan du camping. Tu peux y trouver ton emplacement.',
+    petanque: 'Ici, la pétanque : les concours, les équipes et les scores.',
+    balades: 'Ici, ce qu\'il y a à faire autour du camping, du plus près au plus loin.',
+    infos: 'Ici, toutes les infos pratiques : piscine, pain, laverie, Wi-Fi, paiements.',
+    reseaux: 'Ici, tu retrouves le camping sur les réseaux sociaux.',
+    'mises-a-jour': 'Ici, tu peux mettre l\'appli à jour.',
+    contact: 'Ici, pour joindre l\'accueil du camping.',
+    reserver: 'Ici, pour réserver un séjour au camping.',
+    macommande: 'Ici, tu suis ta commande.',
+    gerant: 'Ici, c\'est la partie réservée au gérant du camping.',
+    bienvenue: 'Bienvenue ! Ici, on t\'explique l\'appli.',
+  };
+  const route = () => (location.hash || '#aujourdhui').slice(1).split('/')[0];
+  const ROUTES_SILENCE = ['ecran-commandes', 'ecran-petanque', 'commande', 'mouette'];
+
+  // ---------- la mouette à l'écran ----------
+  let couche, oiseau, ctx, bulle, logo, etat = 'logo', anim = null, phase = 0, pos = { x: 0, y: 0, s: 1, r: 0 }, bulleMode = null, derniereReponse = null;
+  let rafId = 0, logoSrc = '';
+  const echelle = () => Math.max(0.5, Math.min(0.72, innerWidth / 600));
+  function logoRect() {
+    logo = $('.nom-camping img.logo') || $('img.logo');
+    if (!logo) return null;
+    const r = logo.getBoundingClientRect(); return r.width ? r : null;
+  }
+  function posLogo() {
+    const r = logoRect();
+    if (!r) return { x: 12, y: 8, s: 0.25, r: 0 };
+    const s = (r.width - 4) / 176, cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    return { x: cx - 88, y: cy - 74.5, s, r: 0 };
+  }
+  function posRepos() {
+    const s = echelle(), W = innerWidth, H = innerHeight;
+    const cx = Math.max(88 * s + 6, Math.min(W - 88 * s - 6, reg.fx * W)), cy = Math.max(75 * s + 70, Math.min(H - 75 * s - 80, reg.fy * H));
+    return { x: cx - 88, y: cy - 74.5, s, r: 0 };
+  }
+  const lisse = (u) => u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+  function placerOiseau() { oiseau.style.transform = `translate(${pos.x}px, ${pos.y}px) rotate(${pos.r}rad) scale(${pos.s})`; }
+  function voler(de, versF, duree, fin) {
+    const t0 = performance.now();
+    anim = (t) => {
+      const v = versF(), u = Math.min(1, (t - t0) / duree), e = lisse(u);
+      pos = { x: de.x + (v.x - de.x) * e, y: de.y + (v.y - de.y) * e - Math.sin(u * Math.PI) * 50, s: de.s + (v.s - de.s) * e, r: (v.x > de.x ? -0.12 : 0.12) * Math.sin(u * Math.PI) };
+      placerOiseau();
+      if (u >= 1) { anim = null; fin && fin(); }
+    };
+  }
+  function boucle(t) {
+    rafId = requestAnimationFrame(boucle);
+    if (etat === 'logo' || document.hidden) return;
+    phase += etat === 'vol' ? 0.3 : 0.07;
+    if (anim) anim(t);
+    else if (etat === 'sortie' && !tenue) {
+      const r = posRepos(); pos = { x: r.x + Math.sin(t / 1300) * 6, y: r.y + Math.sin(t / 900) * 5, s: r.s, r: Math.sin(t / 1100) * 0.04 }; placerOiseau();
+    }
+    ctx.setTransform(0.5, 0, 0, 0.5, 0, 0); ctx.clearRect(0, 0, 704, 596);
+    dessin(ctx, phase, etat === 'vol' ? 1 : 0.3);
+  }
+
+  function placerBulle() {
+    if (!bulle || bulle.hidden) return;
+    const W = innerWidth, H = innerHeight, bw = Math.min(340, W - 24), r = posRepos();
+    const hautO = r.y + 74.5 * (1 - r.s), basO = r.y + 74.5 * (1 + r.s), cx = r.x + 88;
+    bulle.style.width = bw + 'px';
+    bulle.style.left = Math.max(12, Math.min(W - bw - 12, cx - bw / 2)) + 'px';
+    const hautBarre = 70, basBarre = 76;
+    if ((hautO + basO) / 2 > H / 2) { bulle.style.top = 'auto'; bulle.style.bottom = (H - hautO + 6) + 'px'; bulle.style.maxHeight = Math.max(160, hautO - 6 - hautBarre) + 'px'; }
+    else { bulle.style.bottom = 'auto'; bulle.style.top = (basO + 6) + 'px'; bulle.style.maxHeight = Math.max(160, H - basO - 6 - basBarre) + 'px'; }
+  }
+  const puces = () => `<div class="mb-rangee mb-puces">${[['meteo', 'Météo'], ['que faire', 'Que faire ?'], ['où manger', 'Où manger ?'], ['sanitaires', 'Sanitaires'], ['programme', 'Programme']].map(([q, t]) => `<button type="button" data-q="${q}">${t}</button>`).join('')}</div>`;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function montrer(html, liens, dire, opts) {
+    opts = opts || {};
+    bulleMode = opts.mode || 'rep';
+    const L = (liens || []).map((l) => `<a class="mb-lien${l.orange ? ' orange' : ''}" href="${echap(l.href)}"${l.externe ? ' target="_blank" rel="noopener"' : ''}>${echap(l.t)}</a>`).join('');
+    bulle.innerHTML = `<div class="mb-texte" aria-live="polite">${html}</div>${L ? `<div class="mb-rangee">${L}</div>` : ''}` +
+      (opts.court ? `<div class="mb-rangee"><button type="button" id="mb-ok">Compris</button><button type="button" class="clair" id="mb-poser">Poser une question</button></div>` :
+        `<form id="mb-form" autocomplete="off"><input type="text" id="mb-q" placeholder="Pose ta question" aria-label="Ta question" enterkeyhint="send"><button type="submit">Demander</button>${SR ? '<button type="button" class="clair mb-micro" id="mb-micro" aria-label="Parler à la mouette">Parler</button>' : ''}</form>${opts.puces ? puces() : ''}
+        <div class="mb-rangee"><button type="button" class="clair" id="mb-regl">Réglages</button><button type="button" class="clair" id="mb-jeu">Mon petit</button><button type="button" id="mb-rentre">Rentre</button></div>`);
+    bulle.hidden = false; placerBulle();
+    brancherBulle();
+    if (dire) parler(dire);
+    bulle.scrollTop = 0;
+  }
+  function brancherBulle() {
+    bulle.querySelectorAll('a.mb-lien').forEach((a) => a.addEventListener('click', () => { if (!a.target) { bulle.hidden = true; taire(); } }));
+    const ok = $('#mb-ok', bulle); if (ok) ok.onclick = () => { bulle.hidden = true; taire(); };
+    const po = $('#mb-poser', bulle); if (po) po.onclick = () => accueil();
+    const f = $('#mb-form', bulle);
+    if (f) {
+      f.onsubmit = (e) => { e.preventDefault(); const q = $('#mb-q', bulle).value.trim(); if (q) poser(q); };
+      bulle.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => poser(b.dataset.q));
+      $('#mb-regl', bulle).onclick = reglages; $('#mb-rentre', bulle).onclick = rentrer; $('#mb-jeu', bulle).onclick = () => { location.hash = '#mouette'; bulle.hidden = true; taire(); };
+      const mi = $('#mb-micro', bulle); if (mi) mi.onclick = () => ecouter(mi);
+    }
+  }
+  function accueil() {
+    const t = 'Bonjour ! Je suis la mouette du camping. Pose-moi une question : la météo, que faire, où manger, les sanitaires…';
+    montrer(ligne(t), [], t, { puces: true });
+  }
+  async function poser(q) {
+    montrer(ligne('<i>Je cherche…</i>'), [], null);
+    let r;
+    try { r = await repondre(q); } catch (e) { r = INCONNU; }
+    if (r.rentrer) return rentrer();
+    derniereReponse = r;
+    montrer(r.html, r.liens, r.dire);
+    const i = $('#mb-q', bulle); if (i) { i.value = ''; }
+  }
+  function ecouter(b) {
+    try {
+      const rec = new SR(); rec.lang = 'fr-FR'; rec.interimResults = false; rec.maxAlternatives = 1;
+      b.classList.add('ecoute'); b.textContent = 'J\'écoute…';
+      const fin = () => { b.classList.remove('ecoute'); b.textContent = 'Parler'; };
+      rec.onresult = (e) => { const q = e.results[0][0].transcript; fin(); poser(q); };
+      rec.onerror = () => { fin(); montrer(ligne('Je n\'ai pas bien entendu. Tu peux écrire ta question.'), [], 'Je n\'ai pas bien entendu. Tu peux écrire ta question.'); };
+      rec.onend = fin; rec.start();
+    } catch (e) { montrer(ligne('Le micro ne marche pas ici. Écris ta question.'), [], null); }
+  }
+  function reglages() {
+    bulleMode = 'regl';
+    bulle.innerHTML = `<div class="mb-texte"><p><b>Réglages de la mouette</b></p></div><div class="mb-regl">
+      <label><input type="checkbox" id="r-voix" ${reg.voix ? 'checked' : ''}> La mouette parle à voix haute</label>
+      <label><input type="checkbox" id="r-expl" ${reg.explications ? 'checked' : ''}> La mouette m'explique les écrans</label></div>
+      <div class="mb-rangee"><button type="button" id="r-ok">Fermer les réglages</button></div>`;
+    $('#r-voix', bulle).onchange = (e) => { reg.voix = e.target.checked; if (!reg.voix) taire(); sauver(); };
+    $('#r-expl', bulle).onchange = (e) => { reg.explications = e.target.checked; sauver(); };
+    $('#r-ok', bulle).onclick = () => accueil();
+    placerBulle();
+  }
+
+  // ---------- sortie / retour ----------
+  function monter() {
+    if (couche) return;
+    couche = document.createElement('div'); couche.id = 'mouette-couche';
+    oiseau = document.createElement('canvas'); oiseau.id = 'mouette-oiseau'; oiseau.width = 352; oiseau.height = 298; oiseau.hidden = true; oiseau.setAttribute('role', 'button'); oiseau.setAttribute('aria-label', 'La mouette. Touche-la pour lui parler, garde le doigt appuyé pour la déplacer.');
+    bulle = document.createElement('div'); bulle.id = 'mouette-bulle'; bulle.hidden = true; bulle.setAttribute('role', 'dialog'); bulle.setAttribute('aria-label', 'La mouette parle');
+    couche.appendChild(oiseau); couche.appendChild(bulle); document.body.appendChild(couche);
+    ctx = oiseau.getContext('2d');
+    brancherDeplacement();
+    window.addEventListener('resize', () => { if (etat === 'sortie') placerBulle(); });
+    rafId = requestAnimationFrame(boucle);
+  }
+  function sortir(cb) {
+    if (etat !== 'logo') return;
+    monter();
+    const L = $('.nom-camping img.logo'); if (L) { logoSrc = logoSrc || L.getAttribute('src'); L.src = FOND; }
+    etat = 'vol'; oiseau.hidden = false; pos = posLogo(); placerOiseau();
+    voler(posLogo(), posRepos, 1300, () => { etat = 'sortie'; cb ? cb() : accueil(); });
+  }
+  function rentrer() {
+    if (etat !== 'sortie') return;
+    bulle.hidden = true; taire(); etat = 'vol';
+    voler({ ...pos }, posLogo, 1100, () => {
+      etat = 'logo'; oiseau.hidden = true;
+      const L = $('.nom-camping img.logo'); if (L && logoSrc) L.src = logoSrc;
+    });
+  }
+  // appui long : déplacer ; appui court : parler
+  let tenue = false;
+  function brancherDeplacement() {
+    let t0 = 0, minuteur = 0, dx = 0, dy = 0, x0 = 0, y0 = 0, actif = false, bouge = false;
+    oiseau.addEventListener('pointerdown', (e) => {
+      if (etat !== 'sortie') return;
+      actif = true; bouge = false; x0 = e.clientX; y0 = e.clientY; t0 = performance.now();
+      try { oiseau.setPointerCapture(e.pointerId); } catch (x) { /* rien */ }
+      minuteur = setTimeout(() => { if (!actif) return; tenue = true; oiseau.classList.add('prise'); bulle.hidden = true; taire(); try { navigator.vibrate && navigator.vibrate(30); } catch (x) { /* rien */ } const r = posRepos(); dx = x0 - (r.x + 88); dy = y0 - (r.y + 74.5); }, 450);
+    });
+    oiseau.addEventListener('pointermove', (e) => {
+      if (!actif) return;
+      if (!tenue) { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 12) { bouge = true; clearTimeout(minuteur); } return; }
+      const s = echelle(), cx = e.clientX - dx, cy = e.clientY - dy;
+      reg.fx = Math.max(88 * s / innerWidth, Math.min(1 - 88 * s / innerWidth, cx / innerWidth)); reg.fy = Math.max(0.12, Math.min(0.88, cy / innerHeight));
+      const r = posRepos(); pos = { x: r.x, y: r.y, s: r.s, r: 0 }; placerOiseau();
+    });
+    const fin = () => {
+      if (!actif) return; actif = false; clearTimeout(minuteur);
+      if (tenue) { tenue = false; oiseau.classList.remove('prise'); sauver(); parler('Je reste ici.'); montrer(ligne('Je reste ici ! Tu peux me déplacer quand tu veux, en gardant le doigt appuyé sur moi.'), [], null, { court: true }); }
+      else if (!bouge && performance.now() - t0 < 450 && etat === 'sortie') { if (!bulle.hidden && bulleMode !== 'rep') { bulle.hidden = true; } else accueil(); }
+    };
+    oiseau.addEventListener('pointerup', fin); oiseau.addEventListener('pointercancel', fin);
+    oiseau.addEventListener('contextmenu', (e) => e.preventDefault());
+    oiseau.addEventListener('keydown', (e) => { if (e.key === 'Enter') accueil(); });
+  }
+
+  // explication de l'écran, une seule fois par écran
+  function expliquer() {
+    const r = route();
+    if (etat !== 'sortie' || !reg.explications || reg.vus[r] || !EXPLIC[r] || ROUTES_SILENCE.includes(r)) return;
+    reg.vus[r] = 1; sauver();
+    montrer(ligne(echap(EXPLIC[r])), [], EXPLIC[r], { court: true, mode: 'expl' });
+  }
+  function expliquerCetEcran() { const r = route(); const t = EXPLIC[r] || 'Je ne sais pas encore expliquer cet écran. Demande à l\'accueil.'; montrer(ligne(echap(t)), [], t); }
+
+  function demarrer() {
+    const L = $('.nom-camping img.logo') || $('img.logo');
+    if (L) {
+      L.classList.add('mouette-logo'); L.setAttribute('role', 'button'); L.setAttribute('tabindex', '0'); L.setAttribute('aria-label', 'Appeler la mouette');
+      document.addEventListener('click', (e) => { if (e.target === L || (e.target.closest && e.target.closest('img.logo') === L)) { e.preventDefault(); e.stopPropagation(); if (etat === 'logo') sortir(); else if (etat === 'sortie') { accueil(); } } }, true);
+      L.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (etat === 'logo') sortir(); } });
+    }
+    window.addEventListener('hashchange', () => setTimeout(expliquer, 350));
+    // toute première ouverture : elle sort une fois pour se présenter
+    if (!reg.presentee && !ROUTES_SILENCE.includes(route()) && !/^(gerant)/.test(route())) {
+      setTimeout(() => {
+        if (etat !== 'logo') return;
+        reg.presentee = true; reg.vus[route()] = 1; sauver();
+        const t = 'Bonjour ! Je suis la mouette du camping. Je réponds à tes questions. Pour me faire rentrer, appuie sur Rentre. Pour me déplacer, garde le doigt appuyé sur moi.';
+        sortir(() => montrer(ligne(t) + (EXPLIC[route()] ? ligne(echap(EXPLIC[route()])) : '') + ligne('Les enfants peuvent m\'aider : j\'ai perdu mon petit !'), [lien('Sauver le petit de la mouette', '#mouette', true)], t + ' ' + (EXPLIC[route()] || '') + ' Les enfants peuvent m\'aider : j\'ai perdu mon petit !'));
+      }, 1800);
+    }
+  }
+  window.Mouette = { dessin, parler, taire, reglages: () => reg, sauverReglages: sauver, sortir, rentrer, etat: () => etat, poser, charge: () => CORPS.complete, FOND, expliquerCetEcran };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer); else demarrer();
+})();

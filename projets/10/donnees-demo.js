@@ -32,9 +32,9 @@ window.DEMO = {
   ],
   // Balades à pied. Distance calculée sur la maquette 3D (données IGN et OpenStreetMap).
   balades: [
-    { nom: 'La plage des Dunes', depart: 'Accueil', metres: 1416, minutes: 18,
-      source: "Distance calculée sur la maquette 3D (données IGN et OpenStreetMap), à 1,3 m/s, jusqu'au milieu de la plage. Accès le plus proche à environ 600 m (plan officiel du camping).",
-      etapes: ["Sortir par l'entrée, rue du Gournail", 'Suivre la route puis le chemin de dune', 'Arrivée sur la plage des Dunes'] },
+    { nom: 'La plage des Dunes', depart: 'Entrée du camping', metres: 810, minutes: 11, image: 'images/chemin-plage.webp',
+      source: "Tracé calculé sur les chemins IGN et OpenStreetMap jusqu'à l'arrivée sur le sable, à 4,5 km/h. Photo aérienne IGN.",
+      etapes: ["Sortir par l'entrée, rue du Gournail", 'Suivre la rue jusqu\'au parking de la plage', 'Prendre le chemin dans la dune : la plage des Dunes est au bout'] },
   ],
   // Événements de départ (dates : jours après aujourd'hui).
   evenements: [

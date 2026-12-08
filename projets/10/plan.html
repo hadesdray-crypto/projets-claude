@@ -197,12 +197,13 @@
   svg.addEventListener('click', (e) => { if (e.target === svg || e.target.closest('#monde') && !e.target.closest('.emp,.ico')) fermer(); });
 
   // flèche plage (toujours visible au bord gauche, dans sa direction réelle)
-  flecheP = el('g', { 'pointer-events': 'none' }, svg);
+  flecheP = el('g', { style: 'cursor:pointer' }, svg);
+  flecheP.addEventListener('click', (ev) => { ev.stopPropagation(); montrer('<h2>Aller à la plage à pied</h2><p>810 m depuis l\'entrée, environ 11 minutes : la rue jusqu\'au parking de la plage, puis le chemin dans la dune.</p><img src="images/chemin-plage.webp" alt="Chemin à pied du camping à la plage des Dunes" style="width:100%;border-radius:12px"><p class="petit">Photo aérienne IGN, tracé calculé sur les chemins IGN et OpenStreetMap.</p>'); });
   function majPlage() {
     const acc = (P.bat.find((b) => b[1] === 'accueil') || [0, 0, 0, [80, 120]])[3];
     const dx = P.plage[0] - acc[0], dy = P.plage[1] - acc[1], a = Math.atan2(dy, dx) * 180 / Math.PI;
     flecheP.setAttribute('transform', `translate(12 ${Math.max(70, H() - 80)})`);
-    flecheP.innerHTML = `<rect x="0" y="-16" width="140" height="32" rx="16" fill="rgba(255,255,255,.95)" stroke="#cfd8c6"/><g transform="translate(20 0) rotate(${a})"><path d="M-9 0H9M9 0l-6-5M9 0l-6 5" stroke="#1f4f9c" stroke-width="2.4" fill="none" stroke-linecap="round"/></g><text x="38" y="5" font-size="13" font-weight="700" fill="#1f4f9c">Plage à 600 m</text>`;
+    flecheP.innerHTML = `<rect x="0" y="-16" width="140" height="32" rx="16" fill="rgba(255,255,255,.95)" stroke="#cfd8c6"/><g transform="translate(20 0) rotate(${a})"><path d="M-9 0H9M9 0l-6-5M9 0l-6 5" stroke="#1f4f9c" stroke-width="2.4" fill="none" stroke-linecap="round"/></g><text x="38" y="5" font-size="13" font-weight="700" fill="#1f4f9c">Plage : 810 m</text>`;
   }
 
   // ---------- fiches ----------

@@ -31,11 +31,11 @@ window.AUTOUR = {
 "lat": 46.5975311,
 "lon": -1.8526062,
 "vol": 1083,
-"pied": 1272,
+"pied": 810,
 "velo": 1594,
 "auto": 620,
 "autoMin": 4,
-"planOfficiel": 600
+"planOfficiel": null
 },
 {
 "cat": "surf",
@@ -48,7 +48,7 @@ window.AUTOUR = {
 "lat": 46.5975311,
 "lon": -1.8526062,
 "vol": 1083,
-"pied": 1272,
+"pied": 810,
 "velo": 1594,
 "auto": 620,
 "autoMin": 4
