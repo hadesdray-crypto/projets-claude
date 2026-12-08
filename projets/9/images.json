@@ -1,9 +1,33 @@
 {
-  "_aide": "Pour mettre une photo : copiez-la dans le dossier images/ puis écrivez son nom dans « fichier » (ex. \"piscine.jpg\") et décrivez-la dans « alt ». Laissez « fichier » vide pour garder l'illustration.",
-  "accueil":    { "fichier": "", "illustration": "images/vagues.svg", "alt": "Photo de l'entrée du camping" },
-  "piscine":    { "fichier": "", "illustration": "images/vagues.svg", "alt": "Photo de la piscine couverte" },
-  "emplacements": { "fichier": "", "illustration": "images/tente.svg", "alt": "Photo d'emplacements arborés" },
-  "mobilhomes": { "fichier": "", "illustration": "images/soleil.svg", "alt": "Photo d'un mobil-home avec sa terrasse" },
-  "activites":  { "fichier": "", "illustration": "images/soleil.svg", "alt": "Photo d'une animation sur le camping" },
-  "alentours":  { "fichier": "", "illustration": "images/pin.svg", "alt": "Photo de la plage des Dunes" }
+ "_aide": "Pour mettre une photo : copiez-la dans le dossier images/ puis écrivez son nom dans « fichier » (ex. \"piscine.jpg\") et décrivez-la dans « alt ». Laissez « fichier » vide pour garder l'illustration.",
+ "accueil": {
+  "fichier": "../../10/images/camping/accueil.jpg",
+  "illustration": "images/vagues.svg",
+  "alt": "L'accueil du camping"
+ },
+ "piscine": {
+  "fichier": "../../10/images/camping/piscine.jpg",
+  "illustration": "images/vagues.svg",
+  "alt": "La piscine couverte vue du ciel"
+ },
+ "emplacements": {
+  "fichier": "../../10/images/camping/mobilhomes-allee.jpg",
+  "illustration": "images/tente.svg",
+  "alt": "Allée arborée du camping"
+ },
+ "mobilhomes": {
+  "fichier": "../../10/images/camping/mobilhome-terrasse.jpg",
+  "illustration": "images/soleil.svg",
+  "alt": "Mobil-home avec sa terrasse couverte"
+ },
+ "activites": {
+  "fichier": "../../10/images/camping/ping-pong.jpg",
+  "illustration": "images/soleil.svg",
+  "alt": "Les tables de ping-pong"
+ },
+ "alentours": {
+  "fichier": "../../10/images/camping/coucher-soleil.jpg",
+  "illustration": "images/pin.svg",
+  "alt": "Coucher de soleil sur la plage"
+ }
 }

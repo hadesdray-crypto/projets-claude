@@ -34,7 +34,7 @@ window.DEMO = {
   ],
   // Événements de départ (dates : jours après aujourd'hui).
   evenements: [
-    { jour: 0, heure: '21:00', type: 'Soirée', titre: 'Soirée guinguette', texte: 'Musique et lampions sur la place.', photo: 'images/demo-soiree.jpg' },
+    { jour: 0, heure: '21:00', type: 'Soirée', titre: 'Soirée guinguette', texte: 'Musique et lampions sur la place.', photo: 'images/camping/soiree.jpg' },
     { jour: 0, heure: '16:00', type: 'Spectacle', titre: 'Spectacle de magie', texte: 'Pour les enfants, devant la piscine.', photo: 'images/demo-spectacle.svg' },
     { jour: 1, heure: '18:30', type: 'Animation', titre: 'Pizza party', texte: 'Le food-truck vient au camping.', photo: 'images/demo-pizza.jpg' },
   ],

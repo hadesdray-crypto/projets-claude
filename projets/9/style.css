@@ -27,7 +27,8 @@ a{color:var(--bleu-fonce)}
 
 /* En-tête (grand écran) */
 .entete{display:none}
-.marque{font-family:var(--police-titre);font-size:1.5rem;color:#fff;text-decoration:none}
+.marque{font-family:var(--police-titre);font-size:1.5rem;color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:10px}
+.marque .logo{width:44px;height:auto;background:#fff;border-radius:50%;padding:2px}
 .marque span{color:var(--jaune)}
 .nav-large{display:flex;align-items:center;gap:22px}
 .nav-large a:not(.bouton){color:#fff;text-decoration:none;font-weight:600}

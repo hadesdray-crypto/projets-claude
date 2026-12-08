@@ -29,6 +29,7 @@ p.fictif { font-size: .9rem; padding: 4px 12px; }
 canvas.affiche { width: 100%; height: auto; aspect-ratio: 720 / 1020; border-radius: var(--rayon); box-shadow: var(--ombre); background: var(--violet); display: block; }
 
 .emplacement-image { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 14px; margin-bottom: 12px; }
+.emplacement-image.zoom { aspect-ratio: auto; object-fit: contain; background: #fff; }
 .balade .chiffres { display: flex; gap: 12px; }
 .balade .chiffres span { font-family: var(--titres); font-size: 1.5rem; background: var(--bleu); color: var(--texte); padding: 4px 16px; border-radius: 999px; }
 .carte .bouton + .bouton, .carte .bouton.large { margin-top: 10px; }
@@ -84,10 +85,27 @@ canvas.affiche { width: 100%; height: auto; aspect-ratio: 720 / 1020; border-rad
 .pastille-couleur:has(input:checked) { outline: 5px solid var(--violet); outline-offset: 2px; }
 .pastille-couleur:has(input:focus-visible) { outline: 5px solid var(--orange); }
 
+/* vraies photos du camping */
+.nom-camping { display: inline-flex; align-items: center; gap: 10px; }
+.logo { width: 44px; height: auto; background: #fff; border-radius: 50%; padding: 2px; }
+.bandeau { margin: 0 0 12px; position: relative; border-radius: 16px; overflow: hidden; box-shadow: var(--ombre); }
+.bandeau img { display: block; width: 100%; height: 190px; object-fit: cover; }
+.bandeau figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 14px; color: #fff; font-family: var(--titres); font-size: 1.2rem; background: linear-gradient(transparent, rgba(0,0,0,.6)); }
+.galerie { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+.galerie figure { margin: 0; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: var(--ombre); }
+.galerie img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.galerie figcaption { padding: 6px 10px; font-size: .9rem; }
+img.zoom { cursor: zoom-in; }
+.loupe { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.88); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px; }
+.loupe[hidden] { display: none; }
+.loupe img { max-width: 100%; max-height: calc(100% - 80px); object-fit: contain; border-radius: 8px; background: #fff; }
+
 /* tablette */
 @media (min-width: 768px) {
   .menu-large { display: flex; }
   .deux-colonnes { grid-template-columns: 1.2fr 1fr; align-items: start; }
   .deux-colonnes > div:last-child { position: sticky; top: 84px; }
   .grille-caisse { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .galerie { grid-template-columns: repeat(3, 1fr); }
+  .bandeau img { height: 280px; }
 }

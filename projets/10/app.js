@@ -146,6 +146,7 @@
     const aVenir = etat.evenements.filter((e) => e.date > auj).sort(tri).slice(0, 6);
     const h = window.DEMO.horaires;
     page(`
+      <figure class="bandeau"><img src="images/camping/accueil.jpg" alt="L'accueil du camping Amitié et Nature"><figcaption>Bienvenue au camping Amitié &amp; Nature</figcaption></figure>
       <h1>Aujourd'hui</h1>
       <p class="date-du-jour">${echap(dateLongue(auj))}</p>
       <div class="horaires">${h.map((x) => `<div class="carte horaire"><h3>${echap(x.nom)}</h3><p class="grand">${echap(x.quand)}</p><p>${echap(x.ou)}${x.fictif ? ' <span class="fictif">fictif</span>' : ''}</p></div>`).join('')}</div>
@@ -160,8 +161,9 @@
 
   function ecranPlan() {
     page(`<h1>Plan</h1>
-      <div class="carte"><img class="emplacement-image" src="images/emplacement-plan.svg" alt="">
-      <p>Le plan du camping en 3D : bâtiments, piscine, chemin de la plage.</p>
+      <div class="carte"><img class="emplacement-image zoom" src="images/camping/plan.jpg" alt="Plan du camping : emplacements, mobil-homes, accueil, sanitaires, piscine">
+      <p class="petit">Touchez le plan pour l'agrandir.</p></div>
+      <div class="carte"><p>Le plan du camping en 3D : bâtiments, piscine, chemin de la plage.</p>
       <a class="bouton large" href="${PLAN}">Ouvrir le plan 3D</a>
       <p class="petit">Le plan 3D demande une connexion internet.</p></div>`);
   }
@@ -187,8 +189,18 @@
   function ecranInfos() {
     page(`<h1>Infos pratiques</h1>
       ${window.DEMO.infos.map((i) => `<div class="carte"><h2>${echap(i.titre)}</h2><p>${echap(i.texte).replace(/\(fictif\)/g, '<span class="fictif">fictif</span>')}</p></div>`).join('')}
+      <h2>Le camping en photos</h2>
+      <div class="galerie">${PHOTOS.map((p) => `<figure><img class="zoom" src="images/camping/${p[0]}" alt="${echap(p[1])}" loading="lazy"><figcaption>${echap(p[1])}</figcaption></figure>`).join('')}</div>
+      <div class="carte"><h2>Tarifs</h2><img class="emplacement-image zoom" src="images/camping/tarifs.jpg" alt="Tableau des tarifs des emplacements et des mobil-homes" loading="lazy"><p class="petit">Touchez le tableau pour l'agrandir.</p></div>
       <div class="carte"><h2>Contact</h2>${blocContact()}</div>`);
   }
+  const PHOTOS = [
+    ['piscine.jpg', 'La piscine couverte'], ['mobilhomes-allee.jpg', 'Les mobil-homes sous les arbres'],
+    ['mobilhome-terrasse.jpg', 'Mobil-home et sa terrasse'], ['mobilhome-cuisine.jpg', 'La cuisine d\'un mobil-home'],
+    ['mobilhome-chambre.jpg', 'Une chambre de mobil-home'], ['mobilhome-douche.jpg', 'La salle d\'eau'],
+    ['ping-pong.jpg', 'Les tables de ping-pong'], ['jeux-enfants.jpg', 'L\'aire de jeux des enfants'],
+    ['coucher-soleil.jpg', 'Coucher de soleil sur la plage'], ['mer.jpg', 'Voile sur le lac et la mer'],
+  ];
   function ecranContact() { page(`<h1>Contact</h1><div class="carte">${blocContact()}</div>`); }
   function ecranReserver() {
     const l = window.DEMO.lienReserver;
@@ -475,6 +487,13 @@
     ({ plan: ecranPlan, balades: ecranBalades, infos: ecranInfos, contact: ecranContact, reserver: ecranReserver }[h[0]] || ecranAujourdhui)();
   }
   window.addEventListener('hashchange', afficher);
+  // photo agrandie : toucher une image marquée « zoom »
+  ecran.addEventListener('click', (e) => {
+    if (!e.target.classList || !e.target.classList.contains('zoom')) return;
+    const l = $('#loupe'); l.querySelector('img').src = e.target.src; l.querySelector('img').alt = e.target.alt; l.hidden = false; $('#fermer-loupe').focus();
+  });
+  $('#fermer-loupe').onclick = () => { $('#loupe').hidden = true; };
+  $('#loupe').onclick = (e) => { if (e.target.id === 'loupe') e.currentTarget.hidden = true; };
   $('#bouton-menu').onclick = () => { $('#feuille-menu').hidden = false; $('#feuille-menu a').focus(); };
   $('#fermer-menu').onclick = () => { $('#feuille-menu').hidden = true; };
   $('#feuille-menu').onclick = (e) => { if (e.target.id === 'feuille-menu') e.currentTarget.hidden = true; };
