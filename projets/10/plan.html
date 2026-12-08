@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4f9c">
+<title>Plan du camping — Amitié &amp; Nature</title>
+<link rel="icon" href="icones/icone-192.png">
+<link rel="stylesheet" href="theme.css">
+<style>
+  :root { --vert: #6eaa06; --jaune-l: #efb700; --bleu-r: #09a4bf; --brun: #70421a; --soleil: #f39a1e; }
+  html, body { height: 100%; overflow: hidden; }
+  body { display: flex; flex-direction: column; background: #eef4ea; -webkit-tap-highlight-color: transparent; }
+  header { display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left)); background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.08); z-index: 3; }
+  header img { width: 44px; height: 44px; }
+  header h1 { font-size: 1.25rem; margin: 0; flex: 1; color: var(--bleu-fonce); }
+  .rond { min-width: 48px; min-height: 48px; border-radius: 999px; border: 0; background: var(--bleu-fonce); color: #fff; font: 1.05rem var(--titres); padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; }
+  .rond.clair { background: #fff; color: var(--bleu-fonce); box-shadow: 0 2px 10px rgba(0,0,0,.18); }
+  .recherche { display: flex; gap: 8px; padding: 8px calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left)); background: #fff; z-index: 3; }
+  .recherche input { flex: 1; min-width: 0; min-height: 48px; font: 1.1rem var(--corps); border: 2px solid #c9d6c0; border-radius: 999px; padding: 0 18px; }
+  .puces { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0 calc(10px + env(safe-area-inset-right)) 10px calc(10px + env(safe-area-inset-left)); background: #fff; z-index: 3; scrollbar-width: none; }
+  .puces::-webkit-scrollbar { display: none; }
+  .puce { min-width: 0; min-height: 44px; padding: 0 6px; justify-content: center; border-radius: 999px; border: 2px solid #e3e8df; background: #fff; font: 600 .82rem var(--corps); color: var(--texte); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; cursor: pointer; }
+  .puce i { flex: none; width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  #carte { flex: 1; position: relative; overflow: hidden; touch-action: none; }
+  svg { width: 100%; height: 100%; display: block; user-select: none; }
+  .emp path { stroke: #fff; stroke-width: .7; stroke-linejoin: round; cursor: pointer; }
+  .emp.choisi path { stroke: #ff2f7d; stroke-width: 1.4; }
+  .num { font: 700 2.6px var(--corps); fill: #fff; text-anchor: middle; dominant-baseline: central; pointer-events: none; paint-order: stroke; stroke: rgba(0,0,0,.25); stroke-width: .25px; }
+  .allee { font: 700 2.3px var(--corps); fill: #2f5d0a; text-anchor: middle; dominant-baseline: central; pointer-events: none; paint-order: stroke; stroke: #eef4ea; stroke-width: .8px; }
+  .loin .num, .loin .allee { display: none; }
+  .ico { cursor: pointer; }
+  .outils { position: absolute; right: calc(10px + env(safe-area-inset-right)); top: 10px; display: flex; flex-direction: column; gap: 10px; }
+  .astuce { position: absolute; left: 10px; right: 76px; top: 10px; text-align: center; background: rgba(255,255,255,.95); border-radius: 999px; padding: 6px 14px; font-size: .85rem; box-shadow: 0 2px 8px rgba(0,0,0,.12); pointer-events: none; }
+  .bas { display: flex; gap: 8px; padding: 8px calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left)); background: #fff; box-shadow: 0 -2px 10px rgba(0,0,0,.08); z-index: 3; flex-wrap: wrap; }
+  .bas .rond { flex: 1 1 0; font-size: .92rem; padding: 0 6px; white-space: nowrap; }
+  #fiche { position: absolute; left: 10px; right: 10px; bottom: 10px; background: #fff; border-radius: 18px; box-shadow: 0 6px 24px rgba(0,0,0,.25); padding: 14px 16px; z-index: 4; max-width: 520px; margin: 0 auto; }
+  #fiche h2 { margin: 0 0 4px; font-size: 1.35rem; color: var(--bleu-fonce); padding-right: 52px; }
+  #fiche p { margin: 4px 0; }
+  #fiche .petit { font-size: .82rem; color: #5b6470; }
+  #fiche .fermer { position: absolute; top: 8px; right: 8px; }
+  #legende { position: absolute; left: 10px; top: 10px; background: #fff; border-radius: 16px; box-shadow: 0 4px 18px rgba(0,0,0,.2); padding: 10px 14px; z-index: 4; font-size: .95rem; max-height: calc(100% - 20px); overflow: auto; }
+  #legende div { display: flex; align-items: center; gap: 10px; min-height: 30px; }
+  #legende b { width: 20px; height: 20px; border-radius: 6px; display: inline-block; flex: none; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <img src="images/camping/logo.png" alt="">
+  <h1>Plan du camping</h1>
+  <a class="rond clair" id="retour" href="index.html#plan">Retour</a>
+</header>
+<form class="recherche" id="form" autocomplete="off">
+  <input id="cherche" list="liste" placeholder="Mon emplacement (ex. P38)" aria-label="Numéro d'emplacement" enterkeyhint="search">
+  <datalist id="liste"></datalist>
+  <button class="rond" type="submit">Trouver</button>
+</form>
+<div class="puces" id="puces"></div>
+<div id="carte">
+  <svg id="svg" role="img" aria-label="Plan du camping Amitié et Nature"><g id="monde"></g></svg>
+  <div class="astuce" id="astuce">Zoomez avec deux doigts pour voir les numéros</div>
+  <div class="outils">
+    <button class="rond clair" id="plus" aria-label="Agrandir">+</button>
+    <button class="rond clair" id="moins" aria-label="Réduire">−</button>
+  </div>
+  <div id="legende" hidden></div>
+  <div id="fiche" hidden role="dialog" aria-live="polite"><button class="rond clair fermer" id="fermer" aria-label="Fermer">×</button><div id="fiche-txt"></div></div>
+</div>
+<nav class="bas">
+  <button class="rond clair" id="tout">Tout voir</button>
+  <button class="rond" id="ici">Où suis-je ?</button>
+  <button class="rond clair" id="bLeg">Légende</button>
+  <a class="rond clair" href="../8/index.html">Vue 3D</a>
+</nav>
+<script src="plan-donnees.js"></script>
+<script>
+(function () {
+  'use strict';
+  const P = window.PLAN, NS = 'http://www.w3.org/2000/svg', $ = (s) => document.querySelector(s);
+  const TYPES = {
+    e: ['Emplacement', '#6eaa06', 'Emplacement (tente, caravane ou camping-car)'],
+    l: ['Locatif', '#efb700', 'Locatif : mobil-home à louer'],
+    r: ['Résidentiel', '#09a4bf', 'Résidentiel : mobil-home de propriétaire'],
+    u: ["En cas d'urgence", '#cf0000', "En cas d'urgence"],
+  };
+  // pictogrammes (dessinés dans un carré de 20 × 20, centre 10,10)
+  const PICTOS = {
+    accueil: ['#e03a2f', '<rect x="9" y="8.5" width="2.2" height="7" rx="1" fill="#fff"/><circle cx="10.1" cy="5.6" r="1.4" fill="#fff"/>'],
+    sanitaires: ['#1f78d1', '<circle cx="7" cy="5.5" r="1.5" fill="#fff"/><circle cx="13" cy="5.5" r="1.5" fill="#fff"/><path d="M5.3 8h3.4l.6 5H8.5v3.5h-2V13H4.7zM11.2 8h3.6v8.5h-1.6v-4h-.4v4h-1.6z" fill="#fff"/>'],
+    poubelles: ['#2f9e44', '<path d="M6 7h8l-.8 9.5H6.8zM5 5.5h10v1.2H5zM8.5 4h3v1.5h-3z" fill="#fff"/>'],
+    jeux: ['#f39a1e', '<path d="M5 16l3-11h4l3 11" stroke="#fff" stroke-width="1.4" fill="none"/><path d="M10 5v6" stroke="#fff" stroke-width="1.2"/><rect x="8.3" y="11" width="3.4" height="1.4" rx=".6" fill="#fff"/>'],
+    animation: ['#f39a1e', '<path d="M8 14.5a2 2 0 1 1-1-1.7V5l7-1.5v9a2 2 0 1 1-1-1.7V6.6L8 7.6z" fill="#fff"/>'],
+    piscine: ['#f39a1e', '<path d="M3.5 9.5c2 1.6 3.5-1.6 6.5 0s4.5-1.6 6.5 0M3.5 13.5c2 1.6 3.5-1.6 6.5 0s4.5-1.6 6.5 0" stroke="#fff" stroke-width="1.5" fill="none"/>'],
+    petanque: ['#f39a1e', '<circle cx="7" cy="12" r="3" fill="#fff"/><circle cx="13.3" cy="12" r="3" fill="#fff"/><circle cx="10.2" cy="6.2" r="1.3" fill="#fff"/>'],
+    remise: ['#8a5520', '<path d="M5 10l5-4.5 5 4.5v6H5z" fill="#fff"/><rect x="8.6" y="12" width="2.8" height="4" fill="#8a5520"/>'],
+    entree: ['#cf2a1f', '<path d="M6 4v13" stroke="#fff" stroke-width="1.5"/><path d="M6.8 4.5h8l-2.2 3 2.2 3h-8z" fill="#fff"/>'],
+  };
+  const NOMS_TYPES = { accueil: 'Accueil', sanitaires: 'Sanitaires', poubelles: 'Local poubelle', jeux: 'Jeux pour enfants', animation: "Salle d'animation", piscine: 'Piscine couverte', petanque: 'Pétanque', remise: 'Remise', entree: 'Entrée' };
+  const SOURCE = 'Plan officiel du camping 2026, calé sur la photo aérienne IGN : position à quelques mètres près.';
+
+  const svg = $('#svg'), monde = $('#monde'), carte = $('#carte');
+  const el = (n, a = {}, p = monde) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+  const chemin = (pts) => 'M' + pts.map((p) => p[0] + ' ' + p[1]).join('L') + 'Z';
+
+  // ---------- dessin ----------
+  el('path', { d: chemin(P.contour), fill: '#f7fbf2', stroke: '#9cc46b', 'stroke-width': 1.2, 'stroke-linejoin': 'round' });
+  const gR = el('g', { 'stroke-linecap': 'round', fill: 'none' });
+  for (const [a, b, t] of P.routes) {
+    const route = /Route|residential|service/.test(t);
+    el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: route ? '#fff' : '#efe3c4', 'stroke-width': route ? 5 : 2 }, gR);
+  }
+  // bâtiments
+  const ICONES = [];
+  for (const [nom, type, pts, c] of P.bat) {
+    const piscine = type === 'piscine', pet = type === 'petanque';
+    const f = el('path', { d: chemin(pts), fill: piscine ? '#bfe6ff' : pet ? '#e3e3e3' : '#70421a', stroke: piscine ? '#3a8fd8' : pet ? '#9a9a9a' : '#5a3410', 'stroke-width': .5, 'stroke-linejoin': 'round', class: 'ico' });
+    f.onclick = (ev) => { ev.stopPropagation(); ficheLieu(nom, type, c); };
+    ICONES.push([type, c, nom]);
+  }
+  for (const [nom, type, c] of P.autres) ICONES.push([type, c, nom]);
+  // emplacements
+  const EMP = {};
+  const gE = el('g');
+  for (const [nom, t, pts, c, aire] of P.emp) {
+    const g = el('g', { class: 'emp' }, gE);
+    el('path', { d: chemin(pts), fill: TYPES[t][1] }, g);
+    const tx = el('text', { x: c[0], y: c[1], class: 'num' }, g); tx.textContent = nom;
+    g.onclick = (ev) => { ev.stopPropagation(); choisir(nom); };
+    EMP[nom.toUpperCase()] = { nom, t, c, aire, g };
+  }
+  for (const [nom, c] of P.allees) { const t = el('text', { x: c[0], y: c[1], class: 'allee' }); t.textContent = nom.replace('Allée ', 'Allée '); }
+  // pictogrammes (taille fixe à l'écran)
+  const gI = el('g');
+  const icoEls = ICONES.map(([type, c, nom]) => {
+    const [coul, dessin] = PICTOS[type] || ['#555', ''];
+    const g = el('g', { class: 'ico', 'data-x': c[0], 'data-y': c[1] }, gI);
+    el('circle', { cx: 10, cy: 10, r: 10.5, fill: '#fff' }, g); el('circle', { cx: 10, cy: 10, r: 9, fill: coul }, g);
+    g.insertAdjacentHTML('beforeend', dessin);
+    g.onclick = (ev) => { ev.stopPropagation(); ficheLieu(nom, type, c); };
+    return g;
+  });
+  // plage
+  const gP = el('g'); let flecheP;
+  // boussole
+  const nordEcran = [Math.sin(P.transf[0]), -Math.cos(P.transf[0])];
+  const boussole = el('g', { 'pointer-events': 'none' }, svg);
+  el('circle', { cx: 0, cy: 0, r: 20, fill: 'rgba(255,255,255,.95)', stroke: '#cfd8c6' }, boussole);
+  const ang = Math.atan2(nordEcran[0], -nordEcran[1]) * 180 / Math.PI;
+  const aig = el('g', { transform: `rotate(${ang})` }, boussole);
+  el('path', { d: 'M0 -15 L6 3 L0 0 L-6 3Z', fill: '#cf2a1f' }, aig);
+  const N = el('text', { x: nordEcran[0] * 11, y: nordEcran[1] * 11 + 4, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#1f4f9c' }, boussole); N.textContent = 'N'; aig.querySelector('path').setAttribute('d', 'M0 -16 L4 -4 L-4 -4Z'); el('circle', { r: 2, fill: '#1f4f9c' }, boussole);
+
+  // ---------- vue (déplacer, zoomer) ----------
+  let vue = { x: 0, y: 0, k: 1 };
+  const W = () => carte.clientWidth, H = () => carte.clientHeight;
+  function appliquer() {
+    monde.setAttribute('transform', `translate(${vue.x} ${vue.y}) scale(${vue.k})`);
+    const s = 1 / vue.k * 1.6;
+    icoEls.forEach((g) => g.setAttribute('transform', `translate(${+g.dataset.x} ${+g.dataset.y}) scale(${s}) translate(-10 -10)`));
+    monde.classList.toggle('loin', vue.k < 3.4);
+    $('#astuce').hidden = vue.k >= 3.4;
+    boussole.setAttribute('transform', `translate(32 ${H() - 32})`);
+    if (flecheP) majPlage();
+  }
+  function cadrer(x0, y0, x1, y1, marge = 16) {
+    const k = Math.min((W() - 2 * marge) / (x1 - x0), (H() - 2 * marge) / (y1 - y0));
+    vue.k = Math.max(0.8, Math.min(40, k)); vue.x = (W() - (x1 + x0) * vue.k) / 2; vue.y = (H() - (y1 + y0) * vue.k) / 2; appliquer();
+  }
+  const toutVoir = () => { const c = P.cadre; cadrer(c[0] - 4, c[1] - 4, c[2] + 4, c[3] + 4); };
+  function centrer(c, k) { vue.k = k; vue.x = W() / 2 - c[0] * k; vue.y = H() * 0.42 - c[1] * k; appliquer(); }
+  function zoom(f, cx = W() / 2, cy = H() / 2) {
+    const k = Math.max(0.8, Math.min(40, vue.k * f)); f = k / vue.k;
+    vue.x = cx - (cx - vue.x) * f; vue.y = cy - (cy - vue.y) * f; vue.k = k; appliquer();
+  }
+  const pts = new Map(); let dep = null, bouge = false;
+  carte.addEventListener('pointerdown', (e) => { if (e.target.closest('.outils,#fiche,#legende')) return; pts.set(e.pointerId, [e.clientX, e.clientY]); bouge = false; if (pts.size === 1) dep = null; carte.setPointerCapture(e.pointerId); });
+  carte.addEventListener('pointermove', (e) => {
+    if (!pts.has(e.pointerId)) return;
+    const av = pts.get(e.pointerId), r = carte.getBoundingClientRect();
+    if (pts.size === 1) { const dx = e.clientX - av[0], dy = e.clientY - av[1]; if (Math.abs(dx) + Math.abs(dy) > 2) bouge = true; vue.x += dx; vue.y += dy; pts.set(e.pointerId, [e.clientX, e.clientY]); appliquer(); return; }
+    const autres = [...pts].filter(([i]) => i !== e.pointerId)[0][1];
+    const d0 = Math.hypot(av[0] - autres[0], av[1] - autres[1]), d1 = Math.hypot(e.clientX - autres[0], e.clientY - autres[1]);
+    pts.set(e.pointerId, [e.clientX, e.clientY]); bouge = true;
+    if (d0 > 0) zoom(d1 / d0, (e.clientX + autres[0]) / 2 - r.left, (e.clientY + autres[1]) / 2 - r.top);
+  });
+  const fin = (e) => { pts.delete(e.pointerId); };
+  carte.addEventListener('pointerup', fin); carte.addEventListener('pointercancel', fin);
+  carte.addEventListener('click', (e) => { if (bouge) { e.stopPropagation(); e.preventDefault(); bouge = false; } }, true);
+  carte.addEventListener('wheel', (e) => { e.preventDefault(); const r = carte.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  let dernierTap = 0;
+  svg.addEventListener('click', (e) => { const t = Date.now(); if (t - dernierTap < 300) { const r = carte.getBoundingClientRect(); zoom(2, e.clientX - r.left, e.clientY - r.top); } dernierTap = t; });
+  $('#plus').onclick = () => zoom(1.5); $('#moins').onclick = () => zoom(1 / 1.5);
+  $('#tout').onclick = () => { fermer(); toutVoir(); };
+  svg.addEventListener('click', (e) => { if (e.target === svg || e.target.closest('#monde') && !e.target.closest('.emp,.ico')) fermer(); });
+
+  // flèche plage (toujours visible au bord gauche, dans sa direction réelle)
+  flecheP = el('g', { 'pointer-events': 'none' }, svg);
+  function majPlage() {
+    const acc = (P.bat.find((b) => b[1] === 'accueil') || [0, 0, 0, [80, 120]])[3];
+    const dx = P.plage[0] - acc[0], dy = P.plage[1] - acc[1], a = Math.atan2(dy, dx) * 180 / Math.PI;
+    flecheP.setAttribute('transform', `translate(12 ${Math.max(70, H() - 80)})`);
+    flecheP.innerHTML = `<rect x="0" y="-16" width="140" height="32" rx="16" fill="rgba(255,255,255,.95)" stroke="#cfd8c6"/><g transform="translate(20 0) rotate(${a})"><path d="M-9 0H9M9 0l-6-5M9 0l-6 5" stroke="#1f4f9c" stroke-width="2.4" fill="none" stroke-linecap="round"/></g><text x="38" y="5" font-size="13" font-weight="700" fill="#1f4f9c">Plage à 600 m</text>`;
+  }
+
+  // ---------- fiches ----------
+  const acc = (P.bat.find((b) => b[1] === 'accueil') || [])[3];
+  const distAcc = (c) => acc ? Math.round(Math.hypot(c[0] - acc[0], c[1] - acc[1]) / 10) * 10 : null;
+  function montrer(html) { $('#fiche-txt').innerHTML = html; $('#fiche').hidden = false; $('#legende').hidden = true; }
+  function fermer() { $('#fiche').hidden = true; document.querySelectorAll('.emp.choisi').forEach((g) => g.classList.remove('choisi')); }
+  $('#fermer').onclick = fermer;
+  function choisir(nom) {
+    const e = EMP[String(nom).toUpperCase().replace(/\s+/g, '')]; if (!e) return false;
+    document.querySelectorAll('.emp.choisi').forEach((g) => g.classList.remove('choisi'));
+    e.g.classList.add('choisi'); e.g.parentNode.appendChild(e.g);
+    centrer(e.c, Math.max(vue.k, 7));
+    const d = distAcc(e.c);
+    montrer(`<h2>Emplacement ${e.nom}</h2><p>${TYPES[e.t][2]}</p><p>Environ ${e.aire} m²${d ? ` · à environ ${d} m de l'accueil` : ''}</p><p class="petit">${SOURCE}</p>`);
+    return true;
+  }
+  function ficheLieu(nom, type, c) {
+    centrer(c, Math.max(vue.k, 5));
+    const d = distAcc(c), sous = { piscine: 'Ouverte du 1er avril au 30 septembre, tous les jours.', petanque: 'Terrain de pétanque du camping : concours en saison, renseignez-vous à l\'accueil.', entree: 'Entrée du camping, 15 rue du Gournail.' }[type] || '';
+    montrer(`<h2>${nom.replace(/ \(.*\)/, '').replace(/, 15 rue.*/, '')}</h2>${sous ? `<p>${sous}</p>` : ''}${d && type !== 'accueil' ? `<p>À environ ${d} m de l'accueil</p>` : ''}<p class="petit">${SOURCE}</p>`);
+  }
+
+  // recherche
+  $('#liste').innerHTML = Object.values(EMP).map((e) => e.nom).sort((a, b) => a.localeCompare(b, 'fr', { numeric: true })).map((n) => `<option value="${n}">`).join('');
+  $('#form').onsubmit = (ev) => { ev.preventDefault(); const v = $('#cherche').value.trim(); if (!v) return; if (!choisir(v)) montrer(`<h2>Introuvable</h2><p>Aucun emplacement « ${v.replace(/[<>&"]/g, '')} ». Exemple : P38, A16, B01.</p>`); $('#cherche').blur(); };
+  $('#cherche').addEventListener('change', () => { if (EMP[$('#cherche').value.trim().toUpperCase()]) $('#form').requestSubmit(); });
+
+  // puces
+  const PUCES = ['accueil', 'sanitaires', 'piscine', 'petanque', 'jeux', 'animation', 'poubelles', 'entree'];
+  const COURT = { accueil: 'Accueil', sanitaires: 'Sanitaires', piscine: 'Piscine', petanque: 'Pétanque', jeux: 'Jeux', animation: 'Animation', poubelles: 'Poubelles', entree: 'Entrée' };
+  const ordreSan = {};
+  $('#puces').innerHTML = PUCES.map((t) => `<button class="puce" data-t="${t}"><i style="background:${PICTOS[t][0]}"></i>${COURT[t]}</button>`).join('');
+  $('#puces').onclick = (ev) => {
+    const b = ev.target.closest('.puce'); if (!b) return; const t = b.dataset.t;
+    const l = ICONES.filter((i) => i[0] === t); if (!l.length) return;
+    ordreSan[t] = ((ordreSan[t] ?? -1) + 1) % l.length; const [, c, nom] = l[ordreSan[t]];
+    ficheLieu(nom, t, c);
+    if (l.length > 1) $('#fiche-txt').insertAdjacentHTML('beforeend', `<p class="petit">${l.length} sur le plan : touchez encore « ${NOMS_TYPES[t]} » pour le suivant.</p>`);
+  };
+
+  // légende
+  $('#legende').innerHTML = Object.values(TYPES).map(([n, c]) => `<div><b style="background:${c}"></b>${n}</div>`).join('') + '<div><b style="background:#70421a"></b>Bâtiment</div><div><b style="background:#bfe6ff;border:1px solid #3a8fd8"></b>Piscine couverte</div><div><b style="background:#fff;border:1px solid #ccc"></b>Route</div>';
+  $('#bLeg').onclick = () => { const l = $('#legende'); l.hidden = !l.hidden; if (!l.hidden) $('#fiche').hidden = true; };
+
+  // ---------- où suis-je (GPS → Lambert-93 → plan) ----------
+  function lambert93(lon, lat) {
+    const n = 0.7256077650532670, C = 11754255.426096, xs = 700000, ys = 12655612.049876, e = 0.0818191910428158, l0 = 3 * Math.PI / 180;
+    const p = lat * Math.PI / 180, l = lon * Math.PI / 180, es = e * Math.sin(p);
+    const L = Math.log(Math.tan(Math.PI / 4 + p / 2) * Math.pow((1 - es) / (1 + es), e / 2));
+    const R = C * Math.exp(-n * L), g = n * (l - l0);
+    return [xs + R * Math.sin(g), ys - R * Math.cos(g)];
+  }
+  function versPlan(lon, lat) {
+    const [E, Nn] = lambert93(lon, lat), X = E - P.origineL93[0], Y = Nn - P.origineL93[1];
+    const [th, tx, ty] = P.transf, c = Math.cos(th), s = Math.sin(th), dx = X - tx, dy = Y - ty;
+    return [c * dx + s * dy, -(-s * dx + c * dy)];
+  }
+  window.__versPlan = versPlan;
+  let moi = null, suivi = null;
+  $('#ici').onclick = () => {
+    if (!navigator.geolocation) return montrer('<h2>Position indisponible</h2><p>Ce téléphone ne donne pas sa position.</p>');
+    montrer('<h2>Recherche de votre position…</h2><p>Autorisez la position si le téléphone le demande.</p>');
+    if (suivi !== null) navigator.geolocation.clearWatch(suivi);
+    let premier = true;
+    suivi = navigator.geolocation.watchPosition((p) => {
+      const c = versPlan(p.coords.longitude, p.coords.latitude), cd = P.cadre;
+      const loin = c[0] < cd[0] - 150 || c[0] > cd[2] + 150 || c[1] < cd[1] - 150 || c[1] > cd[3] + 150;
+      if (loin) { navigator.geolocation.clearWatch(suivi); suivi = null; return montrer('<h2>Vous n\'êtes pas au camping</h2><p>Le point bleu s\'affiche quand vous êtes au camping ou juste à côté.</p>'); }
+      if (!moi) { moi = el('g', { 'pointer-events': 'none' }); el('circle', { r: 1, fill: 'rgba(31,120,209,.18)', class: 'halo' }, moi); el('circle', { r: 1.8, fill: '#1f78d1', stroke: '#fff', 'stroke-width': .7 }, moi); }
+      moi.setAttribute('transform', `translate(${c[0]} ${c[1]})`); moi.querySelector('.halo').setAttribute('r', Math.min(40, p.coords.accuracy || 10));
+      if (premier) { premier = false; centrer(c, Math.max(vue.k, 6)); montrer(`<h2>Vous êtes ici</h2><p>Point bleu, précision d'environ ${Math.round(p.coords.accuracy)} m.</p>`); }
+    }, (err) => { suivi = null; montrer(`<h2>Position refusée</h2><p>${err.code === 1 ? 'Autorisez la position pour ce site dans les réglages du téléphone.' : 'Position introuvable pour le moment. Réessayez dehors.'}</p>`); }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+  };
+
+  // ---------- départ ----------
+  if (document.referrer === '' && history.length <= 1) $('#retour').href = 'index.html';
+  $('#retour').onclick = (e) => { if (history.length > 1 && document.referrer.includes('/10/')) { e.preventDefault(); history.back(); } };
+  window.addEventListener('resize', toutVoir);
+  toutVoir();
+  const q = new URLSearchParams(location.search).get('emp') || location.hash.slice(1);
+  if (q) choisir(decodeURIComponent(q));
+})();
+</script>
+</body>
+</html>

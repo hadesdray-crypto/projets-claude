@@ -1,15 +1,17 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Maquette 3D — Camping Amitié &amp; Nature</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,Arial,sans-serif;background:#b9caf7;touch-action:none}
+html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,Arial,sans-serif;background:#eef4ea;touch-action:none}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button,select{font:inherit;font-size:16px;border:0;border-radius:12px;padding:12px 14px;background:#fff;color:#1d3f9e;box-shadow:0 1px 4px #0004;min-height:46px}
 button.actif{background:#FE8D4F;color:#fff}
 button:disabled{opacity:.4}
-#barre{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:8px;flex-wrap:wrap;justify-content:center;background:#789CF2cc}
-#haut{position:fixed;left:8px;top:8px;background:#fffd;padding:6px 10px;border-radius:10px;font-weight:700;color:#1d3f9e;font-size:15px}
+#barre{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:8px calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));flex-wrap:wrap;justify-content:center;background:#ffffffee;box-shadow:0 -2px 10px #0002}
+#plusBoutons{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;flex:1 1 100%}
+#barre a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:16px;border-radius:12px;padding:12px 14px;background:#1f4f9c;color:#fff;min-height:46px;font-weight:700}
+#haut{position:fixed;left:calc(8px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));background:#fffd;padding:6px 10px;border-radius:10px;font-weight:700;color:#1d3f9e;font-size:15px}
 .panneau{position:fixed;background:#fffe;border-radius:14px;padding:10px;box-shadow:0 2px 8px #0005;color:#1d3f9e;font-size:15px}
 #calques{right:8px;top:8px;display:flex;flex-direction:column;gap:10px}
 #calques label{font-size:17px;display:flex;align-items:center;gap:8px}
@@ -26,12 +28,12 @@ button:disabled{opacity:.4}
 #mesureTxt{position:fixed;transform:translateX(-50%);background:#FE8D4F;color:#fff;font-weight:700;padding:6px 10px;border-radius:10px;pointer-events:none}
 #regle{position:fixed;left:10px;bottom:84px;color:#1d3f9e;font-weight:700;font-size:14px}
 #regleBarre{height:8px;border:3px solid #1d3f9e;border-top:0;margin-top:3px}
-#bPhoto{flex:1 1 100%;min-height:52px;font-size:19px;font-weight:700;border:3px solid #1d3f9e}
-@media (max-width:520px){#barre button{padding:6px 9px;min-height:40px;font-size:15px}#barre{gap:6px}#bPhoto{min-height:46px;font-size:17px}}
+
+@media (max-width:520px){#barre button{padding:6px 9px;min-height:40px;font-size:15px}#barre{gap:6px}}
 [hidden]{display:none!important}
 </style></head><body>
 <canvas id="cv"></canvas>
-<div id="haut">Camping Amitié &amp; Nature — maquette</div>
+<div id="haut">Camping Amitié &amp; Nature — vue 3D</div>
 <div id="regle"><span id="regleTxt"></span><div id="regleBarre"></div></div>
 <div id="mesureTxt" hidden></div>
 <div class="panneau" id="aideMesure" hidden style="left:8px;top:48px">Touchez deux points au sol : la distance s'affiche.</div>
@@ -56,10 +58,8 @@ button:disabled{opacity:.4}
   <small>Enregistré automatiquement sur cet appareil.</small>
 </div>
 <div id="barre">
-  <button id="bPhoto">Photo / Maquette</button>
-  <button id="bEnsemble">Ensemble</button><button id="bCamping">Camping</button><select id="selEmp" aria-label="Trouver un emplacement"></select><button id="bReperes">Repères</button>
-  <button id="bTrajet">Trajet</button><button id="bVitesse" title="Vitesse du pion">×10</button>
-  <button id="bMesure">Mesurer</button><button id="bModifier">Modifier</button><button id="bListe">Liste</button><button id="bLegende">Légende</button><button id="bCalques">Calques</button>
+  <a class="btn" href="../10/plan.html">Plan simple</a><button id="bCamping">Camping</button><select id="selEmp" aria-label="Trouver un emplacement"></select><button id="bPhoto">Photo</button><button id="bPlus">Plus</button>
+  <div id="plusBoutons" hidden><button id="bEnsemble">Alentours</button><button id="bReperes">Repères</button><button id="bTrajet">Trajet</button><button id="bVitesse" title="Vitesse du pion">×10</button><button id="bMesure">Mesurer</button><button id="bModifier">Modifier</button><button id="bListe">Liste</button><button id="bLegende">Légende</button><button id="bCalques">Calques</button></div>
 </div>
 <script src="donnees/donnees.js"></script>
 <script src="donnees/obstacles.js"></script>

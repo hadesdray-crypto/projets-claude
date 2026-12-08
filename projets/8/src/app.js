@@ -374,7 +374,7 @@ if (R) {
 
 // ---------- plan officiel 2026 : 137 emplacements numérotés, bâtiments, allées
 const TYPES_EMP = { emplacement: ['Emplacement', 0x6eaa06], locatif: ['Locatif (mobil-home à louer)', 0xefb700], residentiel: ['Résidentiel', 0x09a4bf], urgence: ["En cas d'urgence", 0xcf0000] };
-const EMPS = [];
+const EMPS = [], SPR_ALLEES = [];
 function etiquetteSol(texte, larg) {
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 128; c.height = 64;
   x.font = 'bold 40px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 7; x.strokeStyle = 'rgba(255,255,255,0.95)'; x.strokeText(texte, 64, 34); x.fillStyle = '#14246b'; x.fillText(texte, 64, 34);
@@ -399,7 +399,7 @@ if (window.PLAN_OFFICIEL) {
     ajouterRepere(b.nom.split(',')[0].replace(' (sanitaires)', ''), 'plan officiel', 'lettre:' + lt, cl, b.c[0], b.c[1], 7, () => `<b>${b.nom}</b><br><small>${A_PLAN}</small>`, [0.5, 0]);
   }
   for (const o of PO.autres) if (o.type === 'jeux') ajouterRepere(o.nom, 'plan officiel', 'lettre:J', '#d9731a', o.c[0], o.c[1], 7, () => `<b>${o.nom}</b><br><small>${A_PLAN}</small>`, [0.5, 0]);
-  for (const a of PO.allees) { const s = sprite(a.nom, '#2f6b1a'); s.position.copy(W3(a.c[0], a.c[1], 3)); calques.emplacements.add(s); }
+  for (const a of PO.allees) { const s = sprite(a.nom, '#2f6b1a'); s.position.copy(W3(a.c[0], a.c[1], 3)); calques.emplacements.add(s); SPR_ALLEES.push(s); }
   // trouver un emplacement
   const sel = document.getElementById('selEmp');
   if (sel) {
@@ -733,7 +733,7 @@ function setCalque(k, v) {
 let modePhoto = false;
 function basculerPhoto(on) {
   modePhoto = on; $('#bPhoto').classList.toggle('actif', on);
-  setCalque('photo', on); setCalque('routes', !on); setCalque('vegetation', !on);
+  setCalque('photo', on); setCalque('routes', !on); setCalque('vegetation', false);
   matBloc.opacity = on ? 0.2 : 0.5; matCime.opacity = on ? 0.1 : 0.28; matTronc.opacity = on ? 0.1 : 0.35;
   zonesRep.forEach(z => { z.mat.opacity = on ? z.opPhoto : z.op; });
 }
@@ -745,10 +745,13 @@ function creerCalques() {
     l.append(c, ' ' + nom); z.append(l);
   }
 }
+// par défaut : pas d'arbres ni de zones boisées ni de numéros de maisons voisines (plan clair, plus léger)
+calques.arbres.visible = false; calques.vegetation.visible = false; calques.etiquettes.visible = false;
 creerCalques();
 TYPES.forEach(t => { const o = document.createElement('option'); o.value = o.textContent = t; $('#selType').append(o); });
 $('#bPhoto').onclick = () => basculerPhoto(!modePhoto); $('#bReperes').onclick = () => { setCalque('reperes', !calques.reperes.visible); $('#bReperes').classList.toggle('actif', calques.reperes.visible); };
 $('#bReperes').classList.add('actif');
+$('#bPlus').onclick = () => { const o = $('#plusBoutons').hidden; $('#plusBoutons').hidden = !o; $('#bPlus').classList.toggle('actif', o); $('#bPlus').textContent = o ? 'Moins' : 'Plus'; };
 $('#bEnsemble').onclick = vueEnsemble; $('#bCamping').onclick = vueCamping;
 $('#bCalques').onclick = () => ouvrirDroite('#calques', '#bCalques'); $('#bLegende').onclick = () => ouvrirDroite('#legende', '#bLegende'); $('#bListe').onclick = () => ouvrirDroite('#liste', '#bListe'); $('#bFermerFiche').onclick = () => { $('#fiche').hidden = true; };
 $('#bToit').onclick = () => modif(b => { b.toit = TOITS[(TOITS.indexOf(b.toit) + 1) % TOITS.length]; });
@@ -800,6 +803,8 @@ renderer.setAnimationLoop((t) => {
       sp.center.x = q.ancre[0] = Math.min(Math.max(ax, 0), 1);
     }
   }
+  { const dcam = camera.position.distanceTo(controls.target); REPS.forEach(q => { q.sprite.visible = dcam < 330; }); SPR_ALLEES.forEach(a => { a.visible = dcam < 330; }); }
+  { const f = $('#fiche'); if (!f.hidden) f.style.bottom = ($('#barre').offsetHeight + 10) + 'px'; }
   etiqBlocs.forEach(e => { e.visible = camera.position.distanceTo(controls.target) < 650; }); controls.update(); majRegle(); majMarquesMesure();
   renderer.render(scene, camera);
 });
