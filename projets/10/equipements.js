@@ -20,7 +20,8 @@ window.EQUIP = {
       laverie: ['oui', 'vérifié', 'Site du camping (« une laverie avec machine à laver ») et plan officiel'] } },
     est: { nom: 'Sanitaires (près de l\'accueil)', items: {
       wc: ['oui', 'vérifié', 'Plan officiel du camping 2026 : bloc sanitaires près de l\'entrée'] } },
-    poubelles: { nom: 'Local poubelle', items: {} },
+    poubelles: { nom: 'Local poubelle', items: {
+      tri: ['oui', 'à confirmer', 'Document transmis au gérant, source non indiquée'] } },
     camping: { nom: 'Tout le camping', items: {
       chauffage: ['oui', 'à confirmer', 'Fiche toocamp (ancienne)'],
       vidange: ['oui', 'à confirmer', 'Fiche campercontact (2026) : endroit non précisé'],
@@ -33,6 +34,9 @@ window.EQUIP = {
   },
   autres: [
     ['Camping-cars', '10 emplacements camping-car, label « Stop Accueil Camping-Car » (office de tourisme, 2026). Longueur conseillée : 7 m maximum (campercontact).', 'vérifié', 'Office de tourisme du Pays de Saint-Gilles (2026) ; longueur : campercontact'],
+    ['Jeux et loisirs', 'Aire de jeux pour les enfants, tables de ping-pong, salle d\'animation, terrain de pétanque (Place des Boulistes).', 'vérifié', 'Site officiel du camping et plan officiel 2026'],
+    ['Horaires de l\'accueil', '9 h – 12 h et 14 h – 18 h.', 'à confirmer', 'Document transmis au gérant, source non indiquée ; absent du site officiel'],
+    ['Piscine', 'Bassin couvert et chauffé avec verrière ouvrable et pataugeoire, du 1er avril au 30 septembre. Pas de bassin extérieur ni de toboggan sur le site officiel.', 'vérifié', 'Site officiel du camping'],
     ['Prix de base 2026', 'Emplacement nu + 1 voiture + 2 personnes : de 26,50 € à 28,40 € la nuit ; mobil-home : de 311 € à 847 € la semaine (office de tourisme, 2026). Taxe de séjour : à l\'accueil.', 'vérifié', 'Office de tourisme du Pays de Saint-Gilles (2026)'],
     ['Capacité', '137 emplacements : 80 emplacements nus, 10 camping-cars, 13 mobil-homes à louer, 40 résidentiels.', 'vérifié', 'Office de tourisme du Pays de Saint-Gilles'],
   ],

@@ -222,7 +222,7 @@
   }
   function ficheLieu(nom, type, c) {
     centrer(c, Math.max(vue.k, 5));
-    const d = distAcc(c), sous = { piscine: 'Ouverte du 1er avril au 30 septembre, tous les jours.', petanque: 'Terrain de pétanque du camping : concours en saison, renseignez-vous à l\'accueil.', entree: 'Entrée du camping, 15 rue du Gournail.' }[type] || '';
+    const d = distAcc(c), sous = { piscine: 'Ouverte du 1er avril au 30 septembre, tous les jours.', petanque: 'Terrain de pétanque du camping : concours en saison, renseignez-vous à l\'accueil.', accueil: 'Horaires annoncés : 9 h – 12 h et 14 h – 18 h (à confirmer à l\'accueil).', entree: 'Entrée du camping, 15 rue du Gournail.' }[type] || '';
     const E = window.EQUIP, cle = E && E.cle(nom), eq = cle ? E.fiche(cle, esc) : '';
     montrer(`<h2>${nom.replace(/ \(.*\)/, '').replace(/, 15 rue.*/, '')}</h2>${sous ? `<p>${sous}</p>` : ''}${d && type !== 'accueil' ? `<p>À environ ${d} m de l'accueil</p>` : ''}${eq}<p class="petit">${SOURCE}</p>`);
   }
