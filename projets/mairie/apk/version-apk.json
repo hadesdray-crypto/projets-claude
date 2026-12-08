@@ -1,11 +1,13 @@
 {
-  "versionCode": 2,
-  "versionName": "1.1",
+  "versionCode": 3,
+  "versionName": "1.2",
   "apk": "Assistant-Mairie.apk",
   "date": "8 décembre 2026",
   "changements": [
-    "Calendrier du mois avec l'agenda du téléphone, les tâches, les projets et les échéances officielles.",
-    "Mon bâtiment : fiche complète d'un bâtiment de la commune (adresse, parcelle, urbanisme, risques, vue 3D), gardée hors connexion.",
-    "Rendez-vous du jour sur l'écran Ma journée."
+    "Créer un document : 11 modèles (convocation, délibération, procès-verbal, arrêtés de circulation, de stationnement, de délégation, décision par délégation, accusé de réception, refus motivé, réponse, pièces manquantes).",
+    "Chaque document montre ses textes officiels vérifiés (Légifrance + source de l'État) et contient déjà les lignes « Vu… ».",
+    "Champs à remplir un par un, nom de la commune, du maire et du tribunal remplis tout seuls (Ma mairie).",
+    "Depuis une fiche : les documents liés s'ouvrent en un geste.",
+    "Mon bâtiment plus rapide (sources interrogées en même temps, réponses gardées 3 jours) et carte ouverte sur cartes.gouv.fr (le Géoportail a fermé)."
   ]
 }
