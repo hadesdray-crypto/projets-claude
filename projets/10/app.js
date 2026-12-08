@@ -8,10 +8,10 @@
   };
   // Autorisations de chaque rôle
   const DROITS = {
-    gerant:    { evenements: true,  caisse: true,  boutons: true,  arrivees: true,  plan: true,  reglages: true },
-    reception: { evenements: true,  caisse: true,  boutons: false, arrivees: true,  plan: true,  reglages: false },
-    animateur: { evenements: true,  caisse: false, boutons: false, arrivees: false, plan: false, reglages: false },
-    vendeur:   { evenements: false, caisse: true,  boutons: false, arrivees: false, plan: false, reglages: false },
+    gerant:    { evenements: true,  caisse: true,  boutons: true,  arrivees: true,  plan: true,  reglages: true,  commandes: true,  chiffres: true },
+    reception: { evenements: true,  caisse: true,  boutons: false, arrivees: true,  plan: true,  reglages: false, commandes: true,  chiffres: true },
+    animateur: { evenements: true,  caisse: false, boutons: false, arrivees: false, plan: false, reglages: false, commandes: false, chiffres: false },
+    vendeur:   { evenements: false, caisse: true,  boutons: false, arrivees: false, plan: false, reglages: false, commandes: true,  chiffres: true },
   };
   const TYPES = ['Soirée', 'Spectacle', 'Animation', 'Intervenant'];
   const COULEURS = ['#789CF2', '#1d3f9e', '#FE8D4F', '#E6E6E6', '#C02B0A', '#3D2F81', '#607382', '#E6DB55', '#2f9e44', '#ffffff'];
@@ -53,6 +53,7 @@
   let etat;
   try { etat = JSON.parse(localStorage.getItem(CLE)); } catch (e) { etat = null; }
   if (!etat || etat.version !== 1) etat = etatDeDepart();
+  window.CaisseMigrer(etat);
   function enregistrer() {
     try { localStorage.setItem(CLE, JSON.stringify(etat)); return true; }
     catch (e) { alert("Mémoire de l'appareil pleine : la dernière modification n'est pas enregistrée. Utilisez des photos plus petites ou supprimez d'anciens événements."); return false; }
@@ -154,6 +155,7 @@
       ${duJour.length ? `<ol class="programme carte">${duJour.map((e) => `<li><b>${echap(heureTexte(e.heure))}</b> ${echap(e.titre)} <span class="type">${echap(e.type)}</span></li>`).join('')}</ol>` : '<p class="carte">Rien de prévu aujourd\'hui.</p>'}
       <div class="affiches" id="affiches-jour"></div>
       ${aVenir.length ? '<h2>Les prochains jours</h2><div class="affiches petites" id="affiches-avenir"></div>' : ''}
+      <a class="bouton large orange" href="#macommande">Ma commande</a>
       ${blocOffresDispos()}
       ${blocSuivre()}
       ${boutonPartagerAppli()}
@@ -165,11 +167,14 @@
 
   function ecranPlan() {
     page(`<h1>Plan</h1>
-      <div class="carte"><img class="emplacement-image zoom" src="images/camping/plan.jpg" alt="Plan du camping : emplacements, mobil-homes, accueil, sanitaires, piscine">
-      <p class="petit">Touchez le plan pour l'agrandir.</p></div>
-      <div class="carte"><p>Le plan du camping en 3D : bâtiments, piscine, chemin de la plage.</p>
-      <a class="bouton large" href="${PLAN}">Ouvrir le plan 3D</a>
-      <p class="petit">Le plan 3D demande une connexion internet.</p></div>`);
+      <div class="carte"><p>Trouvez votre emplacement, l'accueil, les sanitaires, la piscine, la pétanque… et le point bleu « Vous êtes ici ».</p>
+      <a class="bouton large" href="plan.html">Ouvrir le plan du camping</a>
+      <p class="petit">Fonctionne aussi sans internet.</p></div>
+      <div class="carte"><img class="emplacement-image zoom" src="images/camping/plan.jpg" alt="Plan officiel du camping : emplacements, mobil-homes, accueil, sanitaires, piscine">
+      <p class="petit">Plan officiel du camping. Touchez pour l'agrandir.</p></div>
+      <div class="carte"><p>Le camping et ses alentours en 3D.</p>
+      <a class="bouton large clair" href="${PLAN}">Ouvrir la vue 3D</a>
+      <p class="petit">La vue 3D demande une connexion internet.</p></div>`);
   }
 
   function ecranBalades() {
@@ -180,7 +185,7 @@
         <p>Départ : ${echap(b.depart)}</p>
         <ul>${b.etapes.map((t) => `<li>${echap(t)}</li>`).join('')}</ul>
         ${b.fictif ? '<p class="fictif">Données fictives (exemple), non vérifiées.</p>' : `<p class="petit">${echap(b.source)}</p>`}
-        <a class="bouton clair" href="${PLAN}">Voir sur le plan</a>
+        <a class="bouton clair" href="plan.html">Voir sur le plan</a>
       </div>`).join('')}`);
   }
 
@@ -255,6 +260,9 @@
       ['evenements', '#gerant/evenements', 'Publier un événement', 'violet'],
       ['evenements', '#gerant/offres', 'Offres et places libres', ''],
       ['caisse', '#gerant/caisse', 'Caisse', ''],
+      ['commandes', '#gerant/commandes', 'Commandes', 'orange'],
+      ['chiffres', '#gerant/chiffres', 'Chiffres', 'violet'],
+      ['commandes', '#ecran-commandes', "Écran des commandes (comptoir)", 'clair'],
       ['arrivees', '#gerant/arrivees', 'Arrivées du jour', 'violet'],
       ['plan', '#gerant/plan', 'Plan (modifier)', ''],
       ['reglages', '#gerant/reglages', 'Codes et sauvegarde', 'clair'],
@@ -313,117 +321,6 @@
     });
   }
 
-  // --- caisse ---
-  function elementBouton(b, balise = 'button') {
-    const el = document.createElement(balise);
-    el.className = 'bouton-caisse forme-' + (b.forme || 'arrondi') + ' police-' + (b.police || 'titres') + ' taille-' + (b.taille || 'grand');
-    el.style.background = b.couleur || '#789CF2'; el.style.color = couleurTexte(b.couleur || '#789CF2');
-    const avecPhoto = b.photo && b.affichage !== 'texte', avecTexte = !b.photo || b.affichage !== 'photo';
-    el.innerHTML = (avecPhoto ? `<img src="${echap(b.photo)}" alt="">` : '') + (avecTexte ? `<span class="nom">${echap(b.nom)}</span>` : '') + `<span class="prix">${euros(b.prix || 0)}</span>`;
-    el.setAttribute('aria-label', b.nom + ', ' + euros(b.prix || 0));
-    return el;
-  }
-  const ventesDuJour = () => etat.ventes.filter((v) => v.date.slice(0, 10) === aujourdhui());
-  function ecranCaisse() {
-    if (!peut('caisse')) return refus();
-    page(barreGerant('Caisse') + `
-      <div class="total carte" aria-live="polite"><span>Total du jour</span><b id="total">${euros(ventesDuJour().reduce((s, v) => s + v.prix, 0))}</b><span id="nb-ventes">${ventesDuJour().length} ventes</span></div>
-      <p class="flash" id="flash" role="status"></p>
-      <div class="grille-caisse" id="grille"></div>
-      <details class="carte plus"><summary>Plus d'options</summary>
-        <button class="bouton large rouge" id="annuler-vente">Annuler la dernière vente</button>
-        <div id="detail-jour"></div>
-        <button class="bouton large clair" id="export-csv">Exporter les ventes du jour (tableur)</button>
-        ${peut('boutons') ? '<button class="bouton large orange" id="ajout-bouton">Ajouter un bouton</button><p class="petit">Pour régler un bouton : « Régler » sous chaque bouton.</p><label class="interrupteur"><input type="checkbox" id="mode-reglage"> Afficher « Régler » sous les boutons</label>' : ''}
-      </details>`);
-    brancherQuitter();
-    const grille = $('#grille');
-    const maj = () => {
-      const vj = ventesDuJour();
-      $('#total').textContent = euros(vj.reduce((s, v) => s + v.prix, 0));
-      $('#nb-ventes').textContent = vj.length + (vj.length > 1 ? ' ventes' : ' vente');
-      const parCat = {}; vj.forEach((v) => { parCat[v.categorie] = parCat[v.categorie] || { n: 0, s: 0 }; parCat[v.categorie].n++; parCat[v.categorie].s += v.prix; });
-      $('#detail-jour').innerHTML = Object.keys(parCat).length ? '<table class="tableau"><tr><th>Catégorie</th><th>Nombre</th><th>Total</th></tr>' + Object.entries(parCat).map(([c, x]) => `<tr><td>${echap(c)}</td><td>${x.n}</td><td>${euros(x.s)}</td></tr>`).join('') + '</table>' : '<p>Aucune vente aujourd\'hui.</p>';
-    };
-    const dessinerGrille = () => {
-      grille.innerHTML = '';
-      const reglage = $('#mode-reglage') && $('#mode-reglage').checked;
-      etat.boutons.forEach((b) => {
-        const case_ = document.createElement('div'); case_.className = 'case-caisse';
-        const el = elementBouton(b);
-        el.onclick = () => {
-          const d = new Date();
-          etat.ventes.push({ id: id(), boutonId: b.id, nom: b.nom, prix: Number(b.prix) || 0, categorie: b.categorie || '', date: dateLocale(d) + 'T' + deux(d.getHours()) + ':' + deux(d.getMinutes()) + ':' + deux(d.getSeconds()) });
-          enregistrer(); maj();
-          const f = $('#flash'); f.textContent = '+ ' + b.nom + ' ' + euros(b.prix); f.classList.remove('vu'); void f.offsetWidth; f.classList.add('vu');
-          el.classList.remove('appui'); void el.offsetWidth; el.classList.add('appui');
-          if (navigator.vibrate) navigator.vibrate(30);
-        };
-        case_.appendChild(el);
-        if (reglage) { const r = document.createElement('button'); r.className = 'bouton clair regler'; r.textContent = 'Régler'; r.onclick = () => { location.hash = '#gerant/bouton/' + b.id; }; case_.appendChild(r); }
-        grille.appendChild(case_);
-      });
-    };
-    dessinerGrille(); maj();
-    $('#annuler-vente').onclick = () => {
-      const vj = ventesDuJour(); if (!vj.length) return;
-      const der = vj[vj.length - 1];
-      if (!confirm('Annuler : ' + der.nom + ' ' + euros(der.prix) + ' ?')) return;
-      etat.ventes = etat.ventes.filter((v) => v.id !== der.id); enregistrer(); maj();
-      $('#flash').textContent = 'Annulé : ' + der.nom;
-    };
-    $('#export-csv').onclick = () => {
-      const l = [['date', 'heure', 'produit', 'catégorie', 'prix']].concat(ventesDuJour().map((v) => [v.date.slice(0, 10), v.date.slice(11, 16), v.nom, v.categorie, String(v.prix).replace('.', ',')]));
-      telecharger('ventes-' + aujourdhui() + '.csv', '﻿' + l.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(';')).join('\r\n'), 'text/csv');
-    };
-    if ($('#ajout-bouton')) { $('#ajout-bouton').onclick = () => { location.hash = '#gerant/bouton/nouveau'; }; $('#mode-reglage').onchange = dessinerGrille; }
-  }
-
-  function ecranReglerBouton(idB) {
-    if (!peut('boutons')) return refus();
-    const nouveau = idB === 'nouveau';
-    const existant = etat.boutons.find((x) => x.id === idB);
-    if (!nouveau && !existant) { location.hash = '#gerant/caisse'; return; }
-    const b = nouveau ? { nom: 'Nouveau', prix: 1, categorie: 'Divers', couleur: '#789CF2', forme: 'arrondi', police: 'titres', taille: 'grand', affichage: 'texte', photo: '' } : Object.assign({}, existant);
-    const choix = (nom, valeurs, actuel) => `<div class="choix" role="radiogroup">${valeurs.map(([v, t]) => `<label class="option"><input type="radio" name="${nom}" value="${v}" ${v === actuel ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
-    page(barreGerant(nouveau ? 'Nouveau bouton' : 'Régler le bouton') + `
-      <div class="deux-colonnes">
-        <form class="carte" id="form-b">
-          <label for="b-nom">Nom</label><input id="b-nom" required maxlength="24" value="${echap(b.nom)}">
-          <div class="rangee"><div><label for="b-prix">Prix (€)</label><input id="b-prix" type="number" inputmode="decimal" min="0" step="0.1" required value="${b.prix}"></div>
-          <div><label for="b-cat">Catégorie</label><input id="b-cat" maxlength="24" value="${echap(b.categorie)}"></div></div>
-          <label>Couleur</label><div class="choix">${COULEURS.map((c) => `<label class="pastille-couleur" style="background:${c}"><input type="radio" name="couleur" value="${c}" ${c.toLowerCase() === (b.couleur || '').toLowerCase() ? 'checked' : ''} aria-label="couleur ${c}"></label>`).join('')}</div>
-          <label>Forme</label>${choix('forme', [['arrondi', 'Arrondi'], ['carre', 'Carré'], ['rond', 'Rond']], b.forme)}
-          <label>Police</label>${choix('police', [['titres', 'Titres'], ['texte', 'Texte']], b.police)}
-          <label>Taille du texte</label>${choix('taille', [['normal', 'Normal'], ['grand', 'Grand'], ['tres-grand', 'Très grand']], b.taille)}
-          <label>Afficher</label>${choix('affichage', [['texte', 'Texte'], ['photo', 'Photo'], ['photo-texte', 'Photo + texte']], b.affichage)}
-          <div class="rangee"><label class="bouton orange fichier">Prendre une photo<input type="file" accept="image/*" capture="environment" id="b-photo-cam"></label>
-          <label class="bouton clair fichier">Choisir une photo<input type="file" accept="image/*" id="b-photo"></label></div>
-          <button class="bouton large" type="submit" id="b-enregistrer">Enregistrer</button>
-          ${nouveau ? '' : '<button class="bouton large rouge" type="button" id="b-suppr">Supprimer ce bouton</button>'}
-          <a class="bouton large clair" href="#gerant/caisse">Retour à la caisse</a>
-        </form>
-        <div><h2>Aperçu</h2><div class="grille-caisse apercu-bouton" id="apercu-b"></div></div>
-      </div>`);
-    brancherQuitter();
-    const f = $('#form-b');
-    const lire = () => {
-      b.nom = $('#b-nom').value.trim() || 'Sans nom'; b.prix = Math.max(0, parseFloat(String($('#b-prix').value).replace(',', '.')) || 0); b.categorie = $('#b-cat').value.trim() || 'Divers';
-      ['couleur', 'forme', 'police', 'taille', 'affichage'].forEach((k) => { const r = f.querySelector(`input[name="${k}"]:checked`); if (r) b[k] = r.value; });
-    };
-    const apercu = () => { lire(); const a = $('#apercu-b'); a.innerHTML = ''; a.appendChild(elementBouton(b, 'div')); };
-    f.addEventListener('input', apercu); f.addEventListener('change', apercu);
-    const surPhoto = async (inp) => { if (!inp.files[0]) return; try { b.photo = await reduirePhoto(inp.files[0]); if (b.affichage === 'texte') { f.querySelector('input[name="affichage"][value="photo-texte"]').checked = true; } apercu(); } catch (e) { alert('Photo illisible.'); } };
-    $('#b-photo').onchange = (e) => surPhoto(e.target); $('#b-photo-cam').onchange = (e) => surPhoto(e.target);
-    apercu();
-    f.onsubmit = (e) => {
-      e.preventDefault(); lire();
-      if (nouveau) { b.id = id(); etat.boutons.push(b); } else etat.boutons[etat.boutons.findIndex((x) => x.id === idB)] = b;
-      if (enregistrer()) location.hash = '#gerant/caisse';
-    };
-    if ($('#b-suppr')) $('#b-suppr').onclick = () => { if (confirm('Supprimer le bouton « ' + b.nom + ' » ?')) { etat.boutons = etat.boutons.filter((x) => x.id !== idB); enregistrer(); location.hash = '#gerant/caisse'; } };
-  }
-
   // --- arrivées ---
   function ecranArrivees() {
     if (!peut('arrivees')) return refus();
@@ -455,6 +352,7 @@
         ${Object.keys(ROLES).map((r) => `<label for="code-${r}">${ROLES[r]}</label><input id="code-${r}" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required value="${etat.codes[r]}">`).join('')}
         <label class="interrupteur"><input type="checkbox" id="codes-actifs" ${etat.codesActifs ? 'checked' : ''}> Demander le code (à activer au lancement réel)</label>
         <button class="bouton large" type="submit">Enregistrer les codes</button><p class="ok" id="codes-ok" role="status"></p></form>
+      <div class="carte"><a class="bouton large orange" href="#gerant/caisse-reglages">Réglages de la caisse</a></div>
       <div class="carte"><h2>Sauvegarde</h2>
         <p>Les données restent sur cet appareil. <b>Pas de synchronisation entre appareils pour l'instant.</b> Pour passer à un autre appareil : Exporter ici, puis Importer là-bas.</p>
         <button class="bouton large" id="exporter">Exporter (fichier JSON)</button>
@@ -475,7 +373,7 @@
           const d = JSON.parse(r.result);
           if (d.version !== 1 || !Array.isArray(d.evenements) || !Array.isArray(d.boutons) || !Array.isArray(d.ventes) || !d.codes) throw new Error('format');
           if (!confirm('Remplacer toutes les données de cet appareil par ce fichier ?')) return;
-          etat = d; enregistrer(); $('#import-ok').textContent = 'Import terminé.';
+          etat = d; window.CaisseMigrer(etat); enregistrer(); $('#import-ok').textContent = 'Import terminé.';
         } catch (err) { $('#import-ok').textContent = "Ce fichier n'est pas une sauvegarde de l'application."; }
       };
       r.readAsText(fi);
@@ -801,7 +699,7 @@
   }
   function ecranDonnerAppli() {
     if (!peut('evenements')) return refus();
-    const lien = lienAppli() + '?depuis=accueil#bienvenue';
+    const lien = lienAppli() + '?depuis=accueil&v=' + etat.reglCaisse.idAppareil + '#bienvenue';
     const wa = etat.reseaux.find((r) => r.type === 'whatsapp');
     page(barreGerant("Donner l'appli aux campeurs") + `
       <div class="carte qr-accueil">
@@ -852,17 +750,31 @@
     };
   }
 
+  // ---------- caisse (module caisse.js) ----------
+  try { const v = new URLSearchParams(location.search).get('v'); if (v && /^[a-z0-9]{8,40}$/.test(v)) localStorage.setItem('camping10_vendeur', v); } catch (e) { /* rien */ }
+  const CAISSE = window.CaisseModule({
+    get etat() { return etat; }, get ecran() { return ecran; }, $, echap, euros, id, page, barreGerant, brancherQuitter, refus, peut, telecharger, lienAppli, couleurTexte, reduirePhoto, COULEURS, enregistrer,
+  });
   // ---------- navigation ----------
   function afficher() {
     $('#feuille-menu').hidden = true;
     const h = (location.hash || '#aujourdhui').slice(1).split('/');
     document.body.classList.toggle('gerant', h[0] === 'gerant');
+    CAISSE.nettoyer();
     document.querySelectorAll('.menu-large a').forEach((a) => a.classList.toggle('actif', a.getAttribute('href') === '#' + h[0]));
     if (h[0] === 'gerant') {
       if (!role() || !DROITS[role()]) return ecranConnexion();
       if (h[1] === 'evenements') return ecranEvenements(h[2]);
-      if (h[1] === 'caisse') return ecranCaisse();
-      if (h[1] === 'bouton') return ecranReglerBouton(h[2]);
+      if (h[1] === 'caisse') return CAISSE.caisse();
+      if (h[1] === 'bouton') return CAISSE.bouton(h[2]);
+      if (h[1] === 'ticket') return CAISSE.ticket(h[2]);
+      if (h[1] === 'tickets') return CAISSE.tickets();
+      if (h[1] === 'notes') return CAISSE.notes();
+      if (h[1] === 'cloture') return CAISSE.cloture(h[2]);
+      if (h[1] === 'chiffres') return CAISSE.chiffres();
+      if (h[1] === 'commandes') return CAISSE.commandes();
+      if (h[1] === 'caisse-reglages') return CAISSE.reglages();
+      if (h[1] === 'affiche-prix') return CAISSE.affichePrix();
       if (h[1] === 'arrivees') return ecranArrivees();
       if (h[1] === 'plan') return ecranPlanGerant();
       if (h[1] === 'reglages') return ecranReglages();
@@ -873,6 +785,9 @@
       if (h[1] === 'social') return ecranSocialGerant();
       return ecranGerantAccueil();
     }
+    if (h[0] === 'ecran-commandes') return CAISSE.publicCommandes(h[1]);
+    if (h[0] === 'commande') return CAISSE.client(h[1], h[2]);
+    if (h[0] === 'macommande') return CAISSE.maCommande();
     verifierFinSejour();
     ({ reseaux: ecranSocialCampeur, bienvenue: ecranBienvenue, plan: ecranPlan, balades: ecranBalades, infos: ecranInfos, contact: ecranContact, reserver: ecranReserver }[h[0]] || ecranAujourdhui)();
   }
