@@ -495,11 +495,9 @@ const pion = new THREE.Group();
 let parcours = null;      // { pts: [[x,y]...], cum: [] , total }
 let tPion = 0, vit = 10, trajetActif = false;
 function lieuPos(nom) {
-  if (nom === 'Mobil-home exemple') { const b = blocs.find(b => b.id === 'exemple-mobil-home'); if (b) return [b.x, b.y]; }
-  if (nom === 'Accueil') { const b = blocs.find(b => b.type === 'accueil'); if (b) return [b.x, b.y]; }
   return D.lieux[nom];
 }
-const ORDRE = ['Mobil-home exemple', 'Piscine', 'Accueil', 'Plage des Dunes'];
+const ORDRE = ['Emplacement P38', 'Accueil', 'Plage des Dunes'];
 const fmtDuree = (s) => { const m = Math.floor(s / 60); return m > 0 ? `${m} min ${String(Math.round(s % 60)).padStart(2, '0')} s` : `${Math.round(s)} s`; };
 function calculerTrajet() {
   groupeTrajet.clear(); parcours = null;
