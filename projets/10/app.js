@@ -3,16 +3,16 @@
 (function () {
   'use strict';
   const CLE = 'camping10';
-  const VERSION_APPLI = '2026.12.08-8'; // doit être identique à « version » dans version.json
+  const VERSION_APPLI = '2026.12.08-9'; // doit être identique à « version » dans version.json
   const ROLES = {
     gerant: 'Gérant', reception: 'Réception', animateur: 'Animateur', vendeur: 'Vendeur',
   };
   // Autorisations de chaque rôle
   const DROITS = {
-    gerant:    { evenements: true,  caisse: true,  boutons: true,  arrivees: true,  plan: true,  reglages: true,  commandes: true,  chiffres: true, petanque: true },
-    reception: { evenements: true,  caisse: true,  boutons: false, arrivees: true,  plan: true,  reglages: false, commandes: true,  chiffres: true, petanque: false },
-    animateur: { evenements: true,  caisse: false, boutons: false, arrivees: false, plan: false, reglages: false, commandes: false, chiffres: false, petanque: true },
-    vendeur:   { evenements: false, caisse: true,  boutons: false, arrivees: false, plan: false, reglages: false, commandes: true,  chiffres: true, petanque: false },
+    gerant:    { evenements: true,  caisse: true,  boutons: true,  arrivees: true,  plan: true,  reglages: true,  commandes: true,  chiffres: true, petanque: true, reservations: true },
+    reception: { evenements: true,  caisse: true,  boutons: false, arrivees: true,  plan: true,  reglages: false, commandes: true,  chiffres: true, petanque: false, reservations: true },
+    animateur: { evenements: true,  caisse: false, boutons: false, arrivees: false, plan: false, reglages: false, commandes: false, chiffres: false, petanque: true, reservations: false },
+    vendeur:   { evenements: false, caisse: true,  boutons: false, arrivees: false, plan: false, reglages: false, commandes: true,  chiffres: true, petanque: false, reservations: false },
   };
   const TYPES = ['Soirée', 'Spectacle', 'Animation', 'Intervenant'];
   const COULEURS = ['#8fd0f0', '#1d3f9e', '#f6a21a', '#E6E6E6', '#C02B0A', '#17407e', '#607382', '#E6DB55', '#2f9e44', '#ffffff'];
@@ -141,31 +141,119 @@
   const ecran = $('#ecran');
   function page(html) { ecran.innerHTML = html; ecran.focus({ preventScroll: true }); window.scrollTo(0, 0); }
 
+  // ---------- accueils : bandeau photo, météo, tuiles ----------
+  const CIEL = (c) => c === 0 ? 'Grand soleil' : c === 1 ? 'Plutôt ensoleillé' : c === 2 ? 'Éclaircies' : c === 3 ? 'Nuageux' : (c === 45 || c === 48) ? 'Brouillard' : (c >= 51 && c <= 57) ? 'Bruine' : (c >= 61 && c <= 67) ? 'Pluie' : (c >= 71 && c <= 77) ? 'Neige' : (c >= 80 && c <= 82) ? 'Averses' : c >= 95 ? 'Orage' : 'Ciel changeant';
+  let meteoPromesse = null;
+  function meteoDuJour() {
+    if (!meteoPromesse) {
+      meteoPromesse = (async () => {
+        const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
+        try {
+          const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=46.6055&longitude=-1.8465&daily=temperature_2m_max,weather_code&timezone=Europe%2FParis&forecast_days=1', { signal: ctl.signal });
+          const j = await r.json(); const d = j.daily;
+          return Math.round(d.temperature_2m_max[0]) + ' °C · ' + CIEL(d.weather_code[0]);
+        } catch (e) { return ''; } finally { clearTimeout(t); }
+      })();
+    }
+    return meteoPromesse;
+  }
+  function brancherMeteo() {
+    const p = $('#pastille-meteo'); if (!p) return;
+    meteoDuJour().then((t) => { if (t && document.body.contains(p)) { p.textContent = t; p.hidden = false; } });
+  }
+  const sansMouvement = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function diaporama() {
+    const h = $('.hero-diapo'); if (!h) return;
+    const im = h.querySelectorAll('img'); if (im.length < 2 || sansMouvement()) return;
+    let n = 0;
+    const t = setInterval(() => {
+      if (!document.body.contains(h)) return clearInterval(t);
+      im[n].classList.remove('actif'); n = (n + 1) % im.length; im[n].classList.add('actif');
+    }, 5500);
+  }
+  const bandeauPhoto = (o) => `<section class="hero ${o.classe || ''}" aria-label="${echap(o.titre)}">
+      <div class="hero-diapo">${o.photos.map((p, i) => `<img src="images/camping/${p[0]}" alt="${i ? '' : echap(p[1])}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async" class="${i ? '' : 'actif'}"${p[2] ? ` style="object-position:${p[2]}"` : ''}>`).join('')}</div>
+      <span class="hero-voile"></span>
+      <span class="pastille-meteo" id="pastille-meteo" hidden></span>
+      <div class="hero-texte"><h1>${o.titre}</h1><p class="hero-date">${echap(dateLongue(aujourdhui()))}</p>${o.html || ''}</div></section>`;
+  const vignette = (o) => `<a class="vignette ${o.cls || ''}" href="${o.href}"${o.ancre ? ` data-ancre="${o.ancre}"` : ''}${o.externe ? ' target="_blank" rel="noopener"' : ''}>${o.img ? `<img class="v-photo" src="${o.img}" alt="" loading="lazy" decoding="async"${o.pos ? ` style="object-position:${o.pos}"` : ''}>` : ''}${o.fig ? `<img class="v-fig" src="${o.fig}" alt="" loading="lazy" decoding="async">` : ''}<span class="v-voile"></span><span class="v-texte"><b>${o.titre}</b>${o.sous ? `<small>${o.sous}</small>` : ''}</span></a>`;
+  function brancherAncres() {
+    ecran.querySelectorAll('[data-ancre]').forEach((a) => a.addEventListener('click', (ev) => {
+      ev.preventDefault(); const c = document.getElementById(a.dataset.ancre); if (c) c.scrollIntoView({ behavior: sansMouvement() ? 'auto' : 'smooth', block: 'start' });
+    }));
+  }
+  function prochainConcours() {
+    const p = etat.petanque; if (!p || !Array.isArray(p.concours)) return null;
+    return p.concours.filter((c) => c.statut === 'inscription' && c.date >= aujourdhui()).sort((x, y) => (x.date + x.heure).localeCompare(y.date + y.heure))[0] || null;
+  }
+
   function ecranAujourdhui() {
     const auj = aujourdhui();
     const tri = (a, b) => (a.date + a.heure).localeCompare(b.date + b.heure);
     const duJour = etat.evenements.filter((e) => e.date === auj).sort(tri);
     const aVenir = etat.evenements.filter((e) => e.date > auj).sort(tri).slice(0, 6);
-    const h = window.DEMO.horaires;
+    const h = window.DEMO.horaires, lien = window.DEMO.lienReserver;
+    const pc = prochainConcours();
+    const boutons = `<div class="hero-boutons">${lien ? `<a class="bouton orange" href="${echap(lien)}" target="_blank" rel="noopener">Réserver un séjour</a>` : '<a class="bouton orange" href="#reserver">Réserver un séjour</a>'}<a class="bouton blanc" href="plan.html">Le plan</a></div>`;
     page(`
-      <figure class="bandeau"><img src="images/camping/accueil.jpg" alt="L'accueil du camping Amitié et Nature"><figcaption>Bienvenue au camping Amitié &amp; Nature</figcaption></figure>
-      <h1>Aujourd'hui</h1>
-      <p class="date-du-jour">${echap(dateLongue(auj))}</p>
+      ${bandeauPhoto({ classe: 'hero-campeur', titre: 'Bienvenue au camping Amitié &amp; Nature', html: boutons, photos: [['piscine.jpg', 'La piscine du camping'], ['coucher-soleil.jpg', 'Coucher de soleil sur la plage'], ['mobilhomes-allee.jpg', 'Les mobil-homes sous les arbres'], ['accueil.jpg', "L'accueil du camping"]] })}
+      <div class="vignettes">
+        ${vignette({ href: '#programme', ancre: 'programme', img: 'images/camping/soiree.jpg', titre: 'Programme du jour', sous: duJour.length ? (duJour.length > 1 ? duJour.length + ' animations' : '1 animation') + " aujourd'hui" : 'Ce qui se passe' })}
+        ${vignette({ href: 'plan.html', img: 'images/camping/plan.jpg', pos: 'center 30%', titre: 'Le plan', sous: 'Où est quoi, et vous' })}
+        ${vignette({ href: '#balades', img: 'images/chemin-plage.webp', titre: 'La plage à pied', sous: '810 m · 11 min' })}
+        ${vignette({ href: '#infos', img: 'images/camping/piscine.jpg', titre: 'Piscine', sous: 'ouverte du 1er avril au 30 septembre' })}
+        ${vignette({ href: '#balades', img: 'images/camping/mer.jpg', titre: 'Balades et sorties', sous: 'Autour du camping' })}
+        ${vignette({ href: '#manger', img: 'images/camping/coucher-soleil.jpg', pos: 'center 60%', titre: 'Où manger', sous: 'Pain, restos, courses' })}
+        ${vignette({ href: '#petanque', cls: 'v-vert', titre: 'Pétanque', sous: pc ? 'Prochain concours : ' + echap(pc.nom) : 'Concours et parties' })}
+        ${vignette({ href: '#mouette', cls: 'v-ciel', fig: 'mouette/mouette.webp', titre: 'Jeu de la mouette', sous: 'Pour les enfants' })}
+        ${vignette({ href: '#infos', img: 'images/camping/ping-pong.jpg', titre: 'Jeux et ping-pong', sous: 'Pour toute la famille' })}
+        ${vignette({ href: '#macommande', cls: 'v-orange', titre: 'Ma commande', sous: 'Suivre ma commande' })}
+      </div>
+      <h2>Aujourd'hui</h2>
       <div class="horaires">${h.map((x) => `<div class="carte horaire"><h3>${echap(x.nom)}</h3><p class="grand">${echap(x.quand)}</p><p>${echap(x.ou)}${x.fictif ? ' <span class="fictif">fictif</span>' : ''}</p></div>`).join('')}</div>
-      ${window.MouetteJeu ? window.MouetteJeu.blocAccueil() : ''}
-      <h2>Programme</h2>
+      <h2 id="programme">Programme</h2>
       ${duJour.length ? `<ol class="programme carte">${duJour.map((e) => `<li><b>${echap(heureTexte(e.heure))}</b> ${echap(e.titre)} <span class="type">${echap(e.type)}</span></li>`).join('')}</ol>` : '<p class="carte">Rien de prévu aujourd\'hui.</p>'}
       <div class="affiches" id="affiches-jour"></div>
       ${aVenir.length ? '<h2>Les prochains jours</h2><div class="affiches petites" id="affiches-avenir"></div>' : ''}
-      <a class="bouton large orange" href="#macommande">Ma commande</a>
-      ${PETANQUE.blocAccueil()}
       ${blocOffresDispos()}
       ${blocSuivre()}
       ${boutonPartagerAppli()}
     `);
-    brancherPartagerAppli();
+    brancherPartagerAppli(); brancherAncres(); brancherMeteo(); diaporama();
     duJour.forEach((e) => $('#affiches-jour').appendChild(canvasAffiche(e)));
     aVenir.forEach((e) => $('#affiches-avenir').appendChild(canvasAffiche(e)));
+  }
+
+  // --- Où manger ---
+  function ecranManger() {
+    const R = window.RESTOS || [], A = window.AUTOUR || { depart: [46.605867, -1.845287] };
+    const GROUPES = [
+      ['boulangeries', 'Boulangeries', ['Boulangerie']], ['restaurants', 'Restaurants', ['Restaurant']],
+      ['rapide', 'Restauration rapide', ['Restauration rapide']], ['bars', 'Bars, cafés et glaciers', ['Bar', 'Café', 'Glacier']],
+      ['epiceries', 'Épiceries et supermarchés', ['Épicerie', 'Supermarché']], ['boucherie', 'Boucherie', ['Boucherie']], ['pharmacies', 'Pharmacies', ['Pharmacie']],
+    ];
+    const km = (m) => m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' km';
+    const iti = (l) => `https://www.openstreetmap.org/directions?engine=${l.vol <= 1500 ? 'fossgis_osrm_foot' : 'fossgis_osrm_car'}&route=${A.depart[0]}%2C${A.depart[1]}%3B${l.lat}%2C${l.lon}`;
+    const carte = (l) => `<div class="carte resto"><div class="resto-nom"><h3>${echap(l.nom)}</h3><p class="petit">${echap(l.type)}${l.cuisine ? ' · ' + echap(l.cuisine) : ''}</p></div>
+      <p class="resto-dist"><b>${km(l.vol)}</b><span class="petit">à vol d'oiseau</span></p>
+      <p class="petit resto-h">Horaires à vérifier</p>
+      <a class="bouton clair" href="${iti(l)}" target="_blank" rel="noopener">Itinéraire</a></div>`;
+    const blocs = GROUPES.map(([k, titre, types]) => {
+      const l = R.filter((r) => types.includes(r.type)).sort((a, b) => a.vol - b.vol);
+      return l.length ? `<section class="groupe-manger" data-g="${k}"><h2>${titre} <span class="nb">${l.length}</span></h2>${l.map(carte).join('')}</section>` : '';
+    }).join('');
+    const filtres = GROUPES.filter(([, , types]) => R.some((r) => types.includes(r.type)));
+    page(`<h1>Où manger</h1>
+      <div class="carte rappel"><b>Pain du matin :</b> un dépôt de pain est fait le matin au camping (site officiel). Commande et heures : à l'accueil.</div>
+      <p>Les adresses autour du camping, de la plus proche à la plus loin.</p>
+      <div class="filtres" role="group" aria-label="Choisir un type"><button class="puce-filtre actif" data-f="tout">Tout</button>${filtres.map(([k, t]) => `<button class="puce-filtre" data-f="${k}">${t}</button>`).join('')}</div>
+      ${blocs}
+      <p class="petit">Source : OpenStreetMap, relevé le 8 décembre 2026. Distances à vol d'oiseau depuis l'entrée du camping ; horaires à vérifier auprès de chaque adresse.</p>`);
+    $('.filtres').onclick = (ev) => {
+      const b = ev.target.closest('.puce-filtre'); if (!b) return;
+      ecran.querySelectorAll('.puce-filtre').forEach((x) => x.classList.toggle('actif', x === b));
+      ecran.querySelectorAll('.groupe-manger').forEach((g) => { g.hidden = !(b.dataset.f === 'tout' || g.dataset.g === b.dataset.f); });
+    };
   }
 
   function ecranPlan() {
@@ -291,25 +379,116 @@
   function refus() { page(barreGerant('Accès refusé') + `<p class="carte">Le rôle ${ROLES[role()]} n'a pas accès à cette page.</p>`); brancherQuitter(); }
 
   function ecranGerantAccueil() {
-    const tuiles = [
-      ['evenements', '#gerant/social', 'Réseaux sociaux', 'orange'],
-      ['evenements', '#gerant/accueil', "Donner l'appli (code à scanner)", ''],
-      ['evenements', '#gerant/evenements', 'Publier un événement', 'violet'],
-      ['evenements', '#gerant/offres', 'Offres et places libres', ''],
-      ['caisse', '#gerant/caisse', 'Caisse', ''],
-      ['petanque', '#gerant/petanque', 'Pétanque (concours)', 'orange'],
-      ['petanque', '#ecran-petanque', 'Écran géant de la pétanque', 'clair'],
-      ['commandes', '#gerant/commandes', 'Commandes', 'orange'],
-      ['chiffres', '#gerant/chiffres', 'Chiffres', 'violet'],
-      ['commandes', '#ecran-commandes', "Écran des commandes (comptoir)", 'clair'],
-      ['arrivees', '#gerant/arrivees', 'Arrivées du jour', 'violet'],
-      ['plan', '#gerant/plan', 'Plan (modifier)', ''],
-      ['reglages', '#gerant/reglages', 'Codes et sauvegarde', 'clair'],
-    ].filter((t) => peut(t[0]));
-    page(barreGerant('Mode gérant') + `<div class="tuiles">${tuiles.map((t) => `<a class="bouton tuile ${t[3]}" href="${t[1]}" data-droit="${t[0]}">${t[2]}</a>`).join('')}</div>
-      <a class="bouton large clair" href="#mises-a-jour">Mises à jour</a>
+    const auj = aujourdhui(), pc = prochainConcours();
+    const T = (droit, href, titre, o) => peut(droit) ? vignette(Object.assign({ href, titre }, o)) : '';
+    const groupes = [
+      ['Réservations et clients', [
+        T('reservations', '#gerant/reservations', 'Réservations et messages du site', { img: 'images/camping/mobilhomes-allee.jpg' }),
+        T('arrivees', '#gerant/arrivees', 'Arrivées du jour', { img: 'images/camping/accueil.jpg' }),
+        T('evenements', '#gerant/accueil', "Donner l'appli", { cls: 'v-bleu', sous: 'Code à scanner' }),
+      ]],
+      ['Vente', [
+        T('caisse', '#gerant/caisse', 'Caisse', { img: 'images/demo-pizza.jpg' }),
+        T('commandes', '#gerant/commandes', 'Commandes', { cls: 'v-orange' }),
+        T('commandes', '#ecran-commandes', 'Écran des commandes', { cls: 'v-violet', sous: 'Au comptoir' }),
+        T('chiffres', '#gerant/chiffres', 'Chiffres', { cls: 'v-bleu' }),
+      ]],
+      ['Animation', [
+        T('evenements', '#gerant/evenements', 'Publier un événement', { img: 'images/camping/soiree.jpg' }),
+        T('petanque', '#gerant/petanque', 'Pétanque', { cls: 'v-vert', sous: 'Concours' }),
+        T('petanque', '#ecran-petanque', 'Écran géant pétanque', { cls: 'v-vert2' }),
+        T('evenements', '#gerant/social', 'Réseaux sociaux', { img: 'images/camping/coucher-soleil.jpg', pos: 'center 60%' }),
+        T('evenements', '#gerant/offres', 'Offres et places libres', { img: 'images/camping/mobilhome-terrasse.jpg' }),
+      ]],
+      ['Camping', [
+        T('plan', '#gerant/plan', 'Plan', { img: 'images/camping/plan.jpg', pos: 'center 30%', sous: 'Modifier' }),
+        T('plan', '#gerant/plan/equipements', 'Équipements', { img: 'images/camping/piscine.jpg' }),
+        T('reglages', '#gerant/reglages', 'Codes et sauvegarde', { cls: 'v-violet' }),
+        vignette({ href: '#mises-a-jour', titre: 'Mises à jour', cls: 'v-ciel' }),
+      ]],
+    ].map(([t, l]) => [t, l.filter(Boolean)]).filter(([, l]) => l.length);
+
+    // le point du jour : seulement ce qui existe
+    const cartes = [];
+    const carteChiffre = (href, n, t, sous) => `<a class="point" href="${href}"><b>${n}</b><span>${t}</span>${sous ? `<small>${sous}</small>` : ''}</a>`;
+    const nbArr = (etat.arrivees || []).filter((a) => a.date === auj).length;
+    if (peut('arrivees') && nbArr) cartes.push(carteChiffre('#gerant/arrivees', nbArr, nbArr > 1 ? 'arrivées du jour' : 'arrivée du jour'));
+    const nbDem = (etat.demandes || []).filter((d) => d.statut === 'à traiter').length;
+    if (peut('reservations') && nbDem) cartes.push(carteChiffre('#gerant/reservations', nbDem, nbDem > 1 ? 'demandes à traiter' : 'demande à traiter'));
+    const nbCmd = (etat.commandes || []).filter((c) => c.etat === 'prepa' || c.etat === 'bientot' || c.etat === 'prete').length;
+    if (peut('commandes') && nbCmd) cartes.push(carteChiffre('#gerant/commandes', nbCmd, nbCmd > 1 ? 'commandes en cours' : 'commande en cours'));
+    const ventes = (etat.tickets || []).filter((t) => t.type === 'vente' && t.jour === auj);
+    if (peut('chiffres') && ventes.length) cartes.push(carteChiffre('#gerant/chiffres', euros(ventes.reduce((s, v) => s + v.ttc, 0) / 100), 'de ventes aujourd\'hui', ventes.length + (ventes.length > 1 ? ' ventes' : ' vente')));
+    const nbEv = etat.evenements.filter((e) => e.date === auj).length;
+    if (peut('evenements') && nbEv) cartes.push(carteChiffre('#gerant/evenements', nbEv, nbEv > 1 ? 'événements aujourd\'hui' : 'événement aujourd\'hui'));
+    if (peut('petanque') && pc) cartes.push(carteChiffre('#gerant/petanque', echap(dateLongue(pc.date)), 'prochain concours', echap(pc.nom)));
+
+    page(`<div class="barre-gerant"><span class="pastille">${ROLES[role()]}</span><button class="bouton clair" id="quitter">Changer de rôle</button></div>
+      ${bandeauPhoto({ classe: 'hero-gerant', titre: 'Bonjour ' + echap(ROLES[role()].toLowerCase()), photos: [['accueil.jpg', "L'accueil du camping"]] })}
+      <h2>Le point du jour</h2>
+      ${cartes.length ? `<div class="points">${cartes.join('')}</div>` : '<p class="carte">Rien de particulier pour le moment. Bonne journée !</p>'}
+      <div class="tuiles groupes-gerant">${groupes.map(([t, l]) => `<h2 class="titre-groupe">${t}</h2><div class="vignettes vignettes-gerant">${l.join('')}</div>`).join('')}</div>
       <p class="petit carte">Les données restent sur cet appareil. Pas de synchronisation entre appareils pour l'instant : utilisez Exporter / Importer.</p>`);
+    brancherQuitter(); brancherMeteo();
+  }
+
+  // --- réservations et messages du site ---
+  const STATUTS_DEM = ['à traiter', 'confirmée', 'refusée'];
+  const TYPES_EMPL = ['Tente', 'Caravane', 'Camping-car', 'Mobil-home'];
+  function adresseSure(u) { u = String(u || '').trim(); return /^https?:\/\/\S+$/i.test(u) ? u : ''; }
+  function ecranReservations(filtre, tri) {
+    if (!peut('reservations')) return refus();
+    filtre = filtre || 'toutes'; tri = tri || 'arrivee';
+    etat.demandes = etat.demandes || [];
+    const R = etat.reglResa = Object.assign({ urlResa: '', urlMessages: '' }, etat.reglResa || {});
+    const urlResa = adresseSure(R.urlResa) || 'https://premium-camplive.com/fr/campingamitieetnature', urlMsg = adresseSure(R.urlMessages);
+    const liste = etat.demandes.filter((d) => filtre === 'toutes' || d.statut === filtre).sort((a, b) => tri === 'nom' ? a.nom.localeCompare(b.nom, 'fr') : tri === 'recente' ? b.cree.localeCompare(a.cree) : (a.arrivee || '9999').localeCompare(b.arrivee || '9999'));
+    const nb = (s) => s === 'toutes' ? etat.demandes.length : etat.demandes.filter((d) => d.statut === s).length;
+    const dates = (d) => d.arrivee ? 'Du ' + dateLongue(d.arrivee) + (d.depart ? ' au ' + dateLongue(d.depart) : '') : 'Dates à préciser';
+    page(barreGerant('Réservations et messages du site') + `
+      <div class="carte rappel"><p>Les réservations et les messages arrivent sur le logiciel de réservation en ligne du camping et sur sa boîte mail. L'appli ne peut pas encore les lire toute seule : il faudrait un accès fourni par ce logiciel.</p></div>
+      <div class="deux-gros">
+        <a class="bouton large orange gros-bouton" href="${echap(urlResa)}" target="_blank" rel="noopener">Voir les réservations</a>
+        ${urlMsg ? `<a class="bouton large gros-bouton" href="${echap(urlMsg)}" target="_blank" rel="noopener">Voir les messages</a>` : `<button class="bouton large gros-bouton" type="button" disabled>Voir les messages</button>`}
+      </div>
+      ${urlMsg ? '' : '<div class="a-completer">À compléter : adresse de la messagerie du camping (réglage en bas de page).</div>'}
+      <h2>Noter une demande reçue</h2>
+      <form class="carte" id="form-dem">
+        <label for="d-nom">Nom ou prénom</label><input id="d-nom" required maxlength="60" autocomplete="off">
+        <div class="rangee"><div><label for="d-arr">Arrivée</label><input type="date" id="d-arr"></div><div><label for="d-dep">Départ</label><input type="date" id="d-dep"></div></div>
+        <div class="rangee"><div><label for="d-pers">Nombre de personnes</label><input type="number" id="d-pers" min="1" max="30" inputmode="numeric"></div>
+        <div><label for="d-type">Type d'emplacement</label><select id="d-type">${TYPES_EMPL.map((t) => `<option>${t}</option>`).join('')}</select></div></div>
+        <label for="d-tel">Téléphone (facultatif)</label><input id="d-tel" type="tel" maxlength="20" inputmode="tel" autocomplete="off">
+        <label for="d-statut">Statut</label><select id="d-statut">${STATUTS_DEM.map((t) => `<option>${t}</option>`).join('')}</select>
+        <button class="bouton large orange" type="submit">Enregistrer la demande</button><p class="ok" id="d-ok" role="status"></p>
+      </form>
+      <h2>Demandes notées</h2>
+      <div class="filtres" role="group" aria-label="Filtrer par statut">${['toutes', ...STATUTS_DEM].map((s) => `<button class="puce-filtre${s === filtre ? ' actif' : ''}" data-f="${s}">${s === 'toutes' ? 'Toutes' : s.charAt(0).toUpperCase() + s.slice(1)} (${nb(s)})</button>`).join('')}</div>
+      <label for="d-tri">Trier par</label><select id="d-tri"><option value="arrivee"${tri === 'arrivee' ? ' selected' : ''}>Date d'arrivée</option><option value="recente"${tri === 'recente' ? ' selected' : ''}>Les plus récentes</option><option value="nom"${tri === 'nom' ? ' selected' : ''}>Nom</option></select>
+      <div id="liste-dem">${liste.map((d) => `<div class="carte demande st-${d.statut === 'à traiter' ? 'att' : d.statut === 'confirmée' ? 'ok' : 'non'}"><div><b>${echap(d.nom)}</b><br>${echap(dates(d))}<br>${d.personnes ? d.personnes + (d.personnes > 1 ? ' personnes' : ' personne') + ' · ' : ''}${echap(d.type)}${d.tel ? ' · ' + echap(d.tel) : ''}</div>
+        <div class="rangee"><select class="d-st" data-id="${d.id}" aria-label="Statut de la demande de ${echap(d.nom)}">${STATUTS_DEM.map((t) => `<option${t === d.statut ? ' selected' : ''}>${t}</option>`).join('')}</select><button class="bouton rouge d-suppr" data-id="${d.id}">Supprimer</button></div></div>`).join('') || '<p class="carte">Aucune demande notée.</p>'}</div>
+      <details class="plus carte"><summary>Régler les adresses</summary>
+        <label for="r-resa">Adresse des réservations</label><input id="r-resa" type="url" inputmode="url" placeholder="https://premium-camplive.com/fr/campingamitieetnature" value="${echap(R.urlResa || '')}">
+        <label for="r-msg">Adresse de la messagerie</label><input id="r-msg" type="url" inputmode="url" placeholder="À compléter" value="${echap(R.urlMessages || '')}">
+        <p class="petit">Si l'adresse des réservations est vide, celle du site de réservation du camping est utilisée.</p>
+        <button class="bouton large" id="r-ok" type="button">Enregistrer les adresses</button><p class="ok" id="r-msg-ok" role="status"></p></details>`);
     brancherQuitter();
+    const rafr = (f, t) => { const y = window.scrollY; ecranReservations(f, t); window.scrollTo(0, y); };
+    $('#form-dem').onsubmit = (e) => {
+      e.preventDefault();
+      const nom = $('#d-nom').value.trim(); if (!nom) return;
+      etat.demandes.push({ id: id(), nom, arrivee: $('#d-arr').value, depart: $('#d-dep').value, personnes: Number($('#d-pers').value) || 0, type: $('#d-type').value, tel: $('#d-tel').value.trim(), statut: $('#d-statut').value, cree: new Date().toISOString() });
+      if (enregistrer()) { rafr(filtre, tri); $('#d-ok').textContent = 'Demande enregistrée.'; }
+    };
+    ecran.querySelector('.filtres').onclick = (ev) => { const b = ev.target.closest('.puce-filtre'); if (b) rafr(b.dataset.f, tri); };
+    $('#d-tri').onchange = (e) => rafr(filtre, e.target.value);
+    ecran.querySelectorAll('.d-st').forEach((s) => s.onchange = () => { const d = etat.demandes.find((x) => x.id === s.dataset.id); if (d) { d.statut = s.value; enregistrer(); rafr(filtre, tri); } });
+    ecran.querySelectorAll('.d-suppr').forEach((b) => b.onclick = () => { if (!confirm('Supprimer cette demande ?')) return; etat.demandes = etat.demandes.filter((x) => x.id !== b.dataset.id); enregistrer(); rafr(filtre, tri); });
+    $('#r-ok').onclick = () => {
+      const a = $('#r-resa').value.trim(), m = $('#r-msg').value.trim();
+      if ((a && !adresseSure(a)) || (m && !adresseSure(m))) { $('#r-msg-ok').textContent = "Adresse non valide : elle doit commencer par https://"; return; }
+      etat.reglResa = { urlResa: a, urlMessages: m }; if (enregistrer()) rafr(filtre, tri);
+    };
   }
 
   // --- événements ---
@@ -372,17 +551,18 @@
   }
 
   // --- plan ---
-  function ecranPlanGerant() {
+  function ecranPlanGerant(ancre) {
     if (!peut('plan')) return refus();
     page(barreGerant('Plan') + `<div class="carte"><p>Dans la maquette 3D, touchez <b>Modifier</b> pour ajouter des douches, poteaux, jeux, mobil-homes (bouton « Ajouter », puis « Changer le type »).</p>
       <a class="bouton large orange" href="${PLAN}">Ouvrir l'éditeur du plan</a>
       <p class="petit">Les modifications du plan sont enregistrées sur cet appareil (Exporter / Importer dans la maquette).</p></div>
-      <div class="carte"><h2>Équipements des bâtiments</h2>
+      <div class="carte" id="equipements"><h2>Équipements des bâtiments</h2>
       <p>Pour chaque bloc, choisissez « Oui », « Non » ou « Je ne sais pas ». Les campeurs le voient sur le plan.</p>
       <form id="form-equip">${equipForm()}<button class="bouton large" type="submit">Enregistrer</button><p class="ok" id="equip-ok" role="status"></p></form>
       <p class="petit">Enregistré sur cet appareil. Pour que tous les téléphones l'affichent, envoyez le fichier « Exporter » à la personne qui met l'appli à jour.</p>
       <button class="bouton large clair" id="equip-export">Exporter les équipements</button></div>`);
     brancherQuitter();
+    if (ancre === 'equipements') $('#equipements').scrollIntoView();
     const f = $('#form-equip');
     f.onsubmit = (ev) => {
       ev.preventDefault(); const e = {};
@@ -992,7 +1172,8 @@
       if (h[1] === 'affiche-prix') return CAISSE.affichePrix();
       if (h[1] === 'arrivees') return ecranArrivees();
       if (h[1] === 'petanque') return PETANQUE.gerant(h.slice(2));
-      if (h[1] === 'plan') return ecranPlanGerant();
+      if (h[1] === 'plan') return ecranPlanGerant(h[2]);
+      if (h[1] === 'reservations') return ecranReservations();
       if (h[1] === 'reglages') return ecranReglages();
       if (h[1] === 'diffuser') return ecranDiffuser(h[2], h[3]);
       if (h[1] === 'offres') return ecranOffres();
@@ -1008,7 +1189,7 @@
     if (h[0] === 'petanque') return PETANQUE.campeur(h[1]);
     if (h[0] === 'mouette' && window.MouetteJeu) return window.MouetteJeu.afficher(h.slice(1));
     verifierFinSejour();
-    ({ 'mises-a-jour': ecranMisesAJour, reseaux: ecranSocialCampeur, bienvenue: ecranBienvenue, plan: ecranPlan, balades: ecranBalades, infos: ecranInfos, contact: ecranContact, reserver: ecranReserver }[h[0]] || ecranAujourdhui)();
+    ({ 'mises-a-jour': ecranMisesAJour, reseaux: ecranSocialCampeur, bienvenue: ecranBienvenue, plan: ecranPlan, balades: ecranBalades, manger: ecranManger, infos: ecranInfos, contact: ecranContact, reserver: ecranReserver }[h[0]] || ecranAujourdhui)();
   }
   window.addEventListener('hashchange', afficher);
   // photo agrandie : toucher une image marquée « zoom »

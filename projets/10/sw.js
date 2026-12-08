@@ -1,6 +1,6 @@
 // Fonctionnement sans réseau : tous les fichiers de l'application sont mis en cache à l'installation.
 // Changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'camping10-v13';
+const VERSION = 'camping10-v14';
 const FICHIERS = [
   './', './index.html', './theme.css', './app.css', './app.js', './caisse.js', './petanque.js', './vendor/qrcode.js', './donnees-demo.js', './manifest.webmanifest', './plan.html', './images/chemin-plage.webp', './autour.js', './equipements.js', './plan-donnees.js', './restos.js', './mouette/assistant.js', './mouette/jeu.js', './mouette/mouette.css', './mouette/corps.webp', './mouette/aile-loin.webp', './mouette/aile-pres.webp', './mouette/mouette.webp', './mouette/logo-fond.webp',
   './polices/changa-one.woff2', './polices/open-sans.woff2',
