@@ -26,24 +26,35 @@
   const liste = (a) => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' et ' + a[a.length - 1];
   const pluriel = (n, un, plus) => n + ' ' + (n > 1 ? plus : un);
 
-  // ---------- données de départ (exemple, clairement marqué) ----------
-  function demo() {
+  // ---------- données de départ : rien d'inventé ----------
+  function vide() { return { concours: [], parties: [], palmares: [], marquoir: null, exemplesNettoyes: true }; }
+  // exemples pour essayer : chargés seulement par le gérant (Codes et sauvegarde), jamais créés d'office
+  function donneesExemple() {
     const d = new Date(); d.setDate(d.getDate() + 7);
     return {
-      concours: [{ id: 'ex1', exemple: true, nom: 'Concours des estivants (exemple)', date: jourDe(d), heure: '15:00', terrain: LIEU, format: 'doublette', mode: 'melee', formule: 'elim', nbTerrains: 4, cible: 13, nbTours: 0, statut: 'inscription', joueurs: [], equipes: [], matchs: [], resultat: null }],
-      parties: [],
+      concours: { id: 'ex1', exemple: true, nom: 'Concours des estivants', date: jourDe(d), heure: '15:00', terrain: LIEU, format: 'doublette', mode: 'melee', formule: 'elim', nbTerrains: 4, cible: 13, nbTours: 0, statut: 'inscription', joueurs: [], equipes: [], matchs: [], resultat: null },
       palmares: [
-        { id: 'ex-p1', exemple: true, date: '2025-07-19', nom: 'Concours des estivants (exemple)', format: 'doublette', vainqueurs: 'Les Mouettes (exemple)', complementaire: 'Les Goélands (exemple)' },
-        { id: 'ex-p2', exemple: true, date: '2025-08-09', nom: 'Grand concours du mois d’août (exemple)', format: 'triplette', vainqueurs: 'Les Dunes (exemple)', complementaire: '' },
+        { id: 'ex-p1', exemple: true, date: '2025-07-19', nom: 'Concours des estivants', format: 'doublette', vainqueurs: 'Les Mouettes', complementaire: 'Les Goélands' },
+        { id: 'ex-p2', exemple: true, date: '2025-08-09', nom: 'Grand concours du mois d’août', format: 'triplette', vainqueurs: 'Les Dunes', complementaire: '' },
       ],
-      marquoir: null,
     };
   }
+  window.PetanqueExemples = {
+    charger(E) { const P = E.petanque, x = donneesExemple(); if (!P.concours.some((c) => c.id === 'ex1')) P.concours.push(x.concours); x.palmares.forEach((p) => { if (!P.palmares.some((q) => q.id === p.id)) P.palmares.push(p); }); },
+    retirer(E) { const P = E.petanque; if (!P) return; P.concours = P.concours.filter((c) => !c.exemple); P.palmares = P.palmares.filter((p) => !p.exemple); },
+    present(E) { const P = E.petanque; return !!P && (P.concours.some((c) => c.exemple) || P.palmares.some((p) => p.exemple)); },
+  };
   window.PetanqueMigrer = function (E) {
-    if (!E.petanque || typeof E.petanque !== 'object') E.petanque = demo();
+    if (!E.petanque || typeof E.petanque !== 'object') E.petanque = vide();
     const P = E.petanque;
     if (!Array.isArray(P.concours)) P.concours = []; if (!Array.isArray(P.parties)) P.parties = []; if (!Array.isArray(P.palmares)) P.palmares = [];
     if (P.marquoir === undefined) P.marquoir = null;
+    // anciennes versions : le concours et le palmarès d'exemple créés d'office sont retirés une seule fois
+    if (!P.exemplesNettoyes) {
+      P.concours = P.concours.filter((c) => !(c.exemple && c.id === 'ex1'));
+      P.palmares = P.palmares.filter((p) => !(p.exemple && (p.id === 'ex-p1' || p.id === 'ex-p2')));
+      P.exemplesNettoyes = true;
+    }
     return E;
   };
 
@@ -168,6 +179,19 @@
       if (m.sa > m.sb) { a.V++; b.D++; } else { b.V++; a.D++; }
     });
     const rows = Object.values(S); rows.forEach((r) => { r.diff = r.PM - r.PE; });
+    // élimination directe : on classe d'abord par tour atteint (vainqueur, finaliste, demi-finalistes…), puis victoires et écart
+    if (!filtre && c.formule === 'elim') {
+      const ms = matchsPhase(c, 'E'), tot = ms.length ? Math.max(...ms.map((m) => m.tour)) : 0;
+      rows.forEach((r) => {
+        r.niveau = 0;
+        ms.forEach((m) => { if (m.a === r.id || m.b === r.id) { r.niveau = Math.max(r.niveau, m.tour); if (m.tour === tot && m.etat === 'termine' && gagnant(m) === r.id) r.niveau = tot + 1; } });
+        const d = tot + 1 - r.niveau;
+        r.tourTxt = !r.niveau ? '' : d === 0 ? 'Vainqueur' : d === 1 ? 'Finaliste' : d === 2 ? 'Demi-finaliste' : d === 3 ? 'Quart de finale' : d === 4 ? 'Huitième de finale' : 'Tour ' + r.niveau;
+      });
+      rows.sort((x, y) => y.niveau - x.niveau || y.V - x.V || y.diff - x.diff || y.PM - x.PM || label(c, x.id).localeCompare(label(c, y.id), 'fr'));
+      rows.forEach((r, i) => { const p = rows[i - 1]; r.rang = p && p.niveau === r.niveau && p.V === r.V && p.diff === r.diff && p.PM === r.PM ? p.rang : i + 1; });
+      return rows;
+    }
     rows.sort((x, y) => y.V - x.V || y.diff - x.diff || y.PM - x.PM || label(c, x.id).localeCompare(label(c, y.id), 'fr'));
     rows.forEach((r, i) => { const p = rows[i - 1]; r.rang = p && p.V === r.V && p.diff === r.diff && p.PM === r.PM ? p.rang : i + 1; });
     return rows;
@@ -258,23 +282,23 @@
 .pt-badge.gris{background:var(--gris);color:var(--texte)} .pt-badge.vert{background:#2f9e44;color:#fff}
 .pt-lien{display:block;text-decoration:none;color:var(--texte);min-height:56px}
 .pt-lien b{font-family:var(--titres);font-weight:400;font-size:1.25rem;color:var(--violet)}
-.pt-match{background:var(--fond);border-radius:14px;padding:10px 12px;margin:0 0 8px;overflow-wrap:anywhere}
+.pt-match{background:var(--fond);border-radius:14px;padding:10px 12px;margin:0 0 8px;overflow-wrap:break-word}
 .pt-match.fin{background:#fff;border:2px solid var(--gris)}
 .pt-eqline{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:2px 0}
 .pt-eqline .pt-nom{flex:1;min-width:0} .pt-eqline small{display:block;color:#3e4a55;font-size:.8rem}
 .pt-pts{font-family:var(--titres);font-weight:400;font-size:1.5rem;min-width:2ch;text-align:right}
 .pt-eqline.gagne{color:#1f6b2e;font-weight:700}
 .pt-exempt{color:#3e4a55}
-.pt-table{width:100%;table-layout:fixed;border-collapse:collapse}
-.pt-table th,.pt-table td{padding:8px 4px;border-bottom:1px solid var(--gris);text-align:left;overflow-wrap:anywhere;vertical-align:top}
-.pt-table th{font-size:.75rem;overflow-wrap:normal;word-break:normal} .pt-table .n{text-align:right;width:23%} .pt-table .r{width:15%}
+.pt-table{width:100%;table-layout:auto;border-collapse:collapse}
+.pt-table th,.pt-table td{padding:8px 4px;border-bottom:1px solid var(--gris);text-align:left;overflow-wrap:break-word;vertical-align:top}
+.pt-table th{font-size:.75rem;overflow-wrap:normal;word-break:normal} .pt-table .n{text-align:right;white-space:nowrap;padding-left:8px} .pt-table .r{width:2.4em} .pt-table td:nth-child(2){min-width:6em} .pt-tour b{color:#1f6b2e}.pt-geant .pt-tour b{color:var(--jaune)}
 .pt-table small{display:block;color:#3e4a55}
 .pt-saisie{margin:0 0 12px}
 .pt-ligne{display:flex;align-items:center;gap:10px;margin:6px 0}
-.pt-ligne label{flex:1;margin:0;min-width:0;overflow-wrap:anywhere}
+.pt-ligne label{flex:1;margin:0;min-width:0;overflow-wrap:break-word}
 .pt-ligne input{width:104px;flex:none;text-align:center;font-size:1.6rem;font-family:var(--titres)}
 .pt-vainqueur{background:var(--violet);color:#fff;text-align:center}
-.pt-vainqueur h2{color:var(--jaune)} .pt-gros{font-family:var(--titres);font-size:1.8rem;line-height:1.15;margin:4px 0;overflow-wrap:anywhere}
+.pt-vainqueur h2{color:var(--jaune)} .pt-gros{font-family:var(--titres);font-size:1.8rem;line-height:1.15;margin:4px 0;overflow-wrap:break-word}
 .pt-tableau{display:block}
 @media(min-width:900px){.pt-tableau{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:12px;overflow-x:auto}}
 .pt-tour h3{margin-top:4px}
@@ -282,7 +306,7 @@
 @media(min-width:700px){.pt-scores{grid-template-columns:1fr 1fr}}
 .pt-eq{text-align:center;border:4px solid transparent;margin:0}
 .pt-eq.but{border-color:var(--orange)}
-.pt-eq h2{overflow-wrap:anywhere}
+.pt-eq h2{overflow-wrap:break-word}
 .pt-grosscore{font-family:var(--titres);font-size:5.5rem;line-height:1;color:var(--violet);margin:0}
 .pt-pave{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
 .pt-pave .bouton{min-height:64px;font-size:1.5rem;padding:6px}
@@ -298,6 +322,9 @@
 .pt-geant .pt-match{background:#fff;color:var(--texte);font-size:clamp(1.1rem,2vw,1.7rem)}
 .pt-geant .pt-badge{font-size:clamp(1.1rem,2vw,1.6rem)}
 .pt-geant .pt-table{color:#fff;font-size:clamp(1rem,1.8vw,1.5rem)} .pt-geant .pt-table th,.pt-geant .pt-table td{border-color:rgba(255,255,255,.3)} .pt-geant .pt-table small{color:#dbe6f5}
+.pt-geant .pt-nom,.pt-geant .pt-table td,.pt-geant .pt-gros{word-break:normal;overflow-wrap:normal;hyphens:none}
+.pt-nb{white-space:nowrap}
+.pt-geant .pt-table{table-layout:fixed} .pt-geant .pt-table th:nth-child(1){width:10%} .pt-geant .pt-table th:nth-child(2){width:40%} .pt-geant .pt-table th:nth-child(3){width:20%} .pt-geant .pt-table th:nth-child(4),.pt-geant .pt-table th:nth-child(5){width:15%} .pt-geant .pt-table th{font-size:.7rem;padding-left:2px;padding-right:2px} .pt-geant .pt-table td{padding-left:2px;padding-right:2px} .pt-geant .pt-table th:nth-child(2),.pt-geant .pt-table td:nth-child(2){padding-left:10px}
 .pt-geant .pt-vainqueur{background:var(--jaune);color:var(--violet)} .pt-geant .pt-vainqueur h2{color:var(--violet)}
 .pt-feuille{border:2px solid #000;border-radius:8px;padding:12px;margin:0 0 14px;background:#fff;page-break-inside:avoid;break-inside:avoid}
 .pt-feuille h2{margin:0 0 4px;color:#000} .pt-cases{display:flex;flex-wrap:wrap;gap:3px;margin:4px 0}
@@ -327,7 +354,8 @@
     const enDirect = (p) => p.concours.filter((c) => c.statut === 'encours').sort((a, b) => b.date.localeCompare(a.date))[0] || p.concours.find((c) => c.statut === 'termine' && c.date === auj());
 
     // ----- morceaux d'affichage -----
-    const nomHtml = (c, id) => `<span class="pt-nom">${echap(label(c, id))}${sousLabel(c, id) ? `<small>${echap(sousLabel(c, id))}</small>` : ''}</span>`;
+    const nb = (t) => echap(t).replace(/[^\s&;]+-[^\s&;]+/g, (m) => `<span class="pt-nb">${m}</span>`);
+    const nomHtml = (c, id) => `<span class="pt-nom">${nb(label(c, id))}${sousLabel(c, id) ? `<small>${nb(sousLabel(c, id))}</small>` : ''}</span>`;
     function ligneMatch(c, m) {
       if (m.bye) return `<div class="pt-match pt-exempt"><div class="pt-eqline">${nomHtml(c, m.a)}</div><span class="petit">exempte : passe sans jouer</span></div>`;
       const fin = m.etat === 'termine', ga = fin && m.sa > m.sb, gb = fin && m.sb > m.sa;
@@ -337,9 +365,9 @@
     }
     function tableClassement(c, rows, max) {
       rows = max ? rows.slice(0, max) : rows;
-      return `<table class="pt-table"><thead><tr><th class="r">Place</th><th>Équipe</th><th class="n">Victoires</th><th class="n">Écart</th><th class="n">Points</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${r.rang}</td><td>${echap(label(c, r.id))}${sousLabel(c, r.id) ? `<small>${echap(sousLabel(c, r.id))}</small>` : ''}</td><td class="n">${r.V}</td><td class="n">${r.diff > 0 ? '+' : ''}${r.diff}</td><td class="n">${r.PM}</td></tr>`).join('')}</tbody></table>`;
+      return `<table class="pt-table"><thead><tr><th class="r">Place</th><th>Équipe</th><th class="n">Victoires</th><th class="n">Écart</th><th class="n">Points</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${r.rang}</td><td>${nb(label(c, r.id))}${sousLabel(c, r.id) ? `<small>${nb(sousLabel(c, r.id))}</small>` : ''}${r.tourTxt ? `<small class="pt-tour"><b>${nb(r.tourTxt)}</b></small>` : ''}</td><td class="n">${r.V}</td><td class="n">${r.diff > 0 ? '+' : ''}${r.diff}</td><td class="n">${r.PM}</td></tr>`).join('')}</tbody></table>`;
     }
-    const legendeClassement = '<p class="petit">Le classement compte les victoires. À égalité : l’écart (points marqués moins points reçus), puis les points marqués.</p>';
+    const legendeClassement = '<p class="petit">En élimination directe, le classement suit le tour atteint (vainqueur, finaliste, demi-finalistes…). Sinon, il compte les victoires. À égalité : l’écart (points marqués moins points reçus), puis les points marqués.</p>';
     function bracketHtml(c, ph, titre) {
       const ms = matchsPhase(c, ph); if (!ms.length) return '';
       const tot = Math.max(...ms.map((m) => m.tour));
@@ -510,6 +538,17 @@
     }
 
     // ================= ÉCRAN GÉANT =================
+    // écran géant : un nom n'est jamais coupé lettre par lettre ; la taille diminue si un mot est trop long
+    function ajusterNoms() {
+      document.querySelectorAll('.pt-geant .pt-nom, .pt-geant .pt-gros').forEach((el) => {
+        el.style.fontSize = ''; const base = parseFloat(getComputedStyle(el).fontSize); let k = 0;
+        while (el.scrollWidth > el.clientWidth + 1 && k < 14) { k++; el.style.fontSize = (base * Math.pow(0.92, k)) + 'px'; }
+      });
+      document.querySelectorAll('.pt-geant .pt-table td:nth-child(2)').forEach((td) => {
+        td.style.fontSize = ''; const base = parseFloat(getComputedStyle(td).fontSize); let k = 0;
+        while (td.scrollWidth > td.clientWidth + 1 && k < 14) { k++; td.style.fontSize = (base * Math.pow(0.92, k)) + 'px'; }
+      });
+    }
     function ecranGeant(idc) {
       nettoyer(); document.body.classList.add('plein');
       const choisir = () => { const p = lire(); return idc ? p.concours.find((c) => c.id === idc) : enDirect(p); };
@@ -533,6 +572,7 @@
           <section><h2>Parties en cours</h2><div class="pt-defile" id="g-cours">${L.cours.map((m) => ligneMatch(c, m)).join('') || '<p style="font-size:1.3rem">Aucune partie en ce moment.</p>'}</div></section>
           <section><h2>Prochaines parties</h2><div class="pt-defile" id="g-next">${L.attente.map((m) => ligneMatch(c, m)).join('') || '<p style="font-size:1.3rem">Aucune partie en attente.</p>'}${L.faits.length ? '<h2>Résultats</h2>' + L.faits.slice().reverse().map((m) => ligneMatch(c, m)).join('') : ''}</div></section>
           <section><h2>Classement</h2><div class="pt-defile" id="g-clas">${tableClassement(c, cl)}</div></section></div>`;
+        ajusterNoms();
       };
       dessiner(); minuteurs.push(setInterval(dessiner, 2000));
       // défilement automatique, avec une pause en haut et en bas
@@ -657,6 +697,7 @@
           if (c.mode === 'melee' && !c.equipes.length) return msg('Tirez d’abord les équipes au sort.', true);
           if (c.equipes.length < min) return msg('Il faut au moins ' + min + ' équipes pour cette formule.', true);
           if (c.formule === 'suisse') { const t = parseInt(($('#pc-tours') || {}).value, 10); if (!(t >= 1 && t <= c.equipes.length - 1)) return msg('Le nombre de parties doit être entre 1 et ' + (c.equipes.length - 1) + '.', true); c.nbTours = t; }
+          if (c.date > auj()) { if (!confirm('Ce concours est prévu le ' + dateLongue(c.date) + '. Le lancer maintenant ? Il prendra la date d’aujourd’hui (' + dateLongue(auj()) + ').')) return; c.date = auj(); }
           ancrerPalmares(); lancer(c); sauver(); location.hash = '#gerant/petanque/' + c.id + '/parties'; return;
         }
         if (b.dataset.corr) { const m = c.matchs.find((x) => x.id === b.dataset.corr); ancrerPalmares(); if (m && corriger(c, m)) return apres('Résultat annulé : vous pouvez saisir le bon score.'); return msg('Impossible : le match suivant est déjà joué. Corrigez-le d’abord.', true); }

@@ -220,7 +220,7 @@
         <div class="total carte" aria-live="polite"><span>Total du jour</span><b id="total">${eur(ventesDuJour().reduce((s, v) => s + v.ttc, 0))}</b><span id="nb-ventes">${ventesDuJour().length} ${ventesDuJour().length > 1 ? 'ventes' : 'vente'}</span></div>
         <div class="liens-caisse">
           <a class="bouton clair" href="#gerant/commandes">Commandes</a><a class="bouton clair" href="#gerant/notes">Notes des emplacements</a><a class="bouton clair" href="#gerant/tickets">Tickets et annulations</a>
-          <a class="bouton clair" href="#gerant/cloture">Clôture et exports</a><a class="bouton clair" href="#gerant/chiffres">Chiffres</a><a class="bouton clair" href="#gerant/caisse-reglages">Réglages de la caisse</a>
+          <a class="bouton clair" href="#gerant/cloture">Clôture et exports</a><a class="bouton clair" href="#gerant/chiffres">Chiffres</a>${A.peut('reglages') ? '<a class="bouton clair" href="#gerant/caisse-reglages">Réglages de la caisse</a>' : ''}
         </div>
         ${R().venteRapide ? '<p class="carte rapide">Vente rapide : un appui sur un produit = une vente payée en espèces.</p>' : ''}
         <p class="flash" id="flash" role="status"></p>
@@ -297,6 +297,13 @@
     }
 
     // ================= ENCAISSEMENT =================
+    function premiereVente() { return !E().tickets.some((t) => t.type === 'vente'); }
+    function avertVendeur() {
+      const v = R().vendeur, m = [];
+      if (!v.nom) m.push('le nom commercial'); if (!v.siret) m.push('le numéro SIRET');
+      if (!m.length) return '';
+      return `<div class="carte avertissement" id="avert-vendeur" role="alert"><p><b>Attention : ${m.join(' et ')} ne sont pas renseignés.</b></p><p>Le ticket sera incomplet. ${A.peut('reglages') ? '<a href="#gerant/caisse-reglages">Compléter dans les réglages de la caisse</a>' : 'Prévenez le gérant : il doit les écrire dans les réglages de la caisse.'} Vous pouvez quand même continuer cette vente.</p></div>`;
+    }
     function ecranPaiement() {
       nettoyer();
       if (!panier.lignes.length) { location.hash = '#gerant/caisse'; return ecranCaisse(); }
@@ -304,6 +311,7 @@
       const reste = () => c.ttc - paiements.reduce((s, p) => s + p.montant, 0);
       const moyens = ['especes', 'carte', 'cheque'].concat(R().ancv ? ['cv'] : [], R().tr ? ['tr'] : [], ['note']);
       A.page(A.barreGerant('Encaisser') + `
+        ${premiereVente() ? avertVendeur() : ''}
         <div class="carte total"><span>À payer</span><b id="reste">${eur(c.ttc)}</b></div>
         <div id="deja"></div>
         <div class="moyens">${moyens.map((m) => `<button class="bouton tuile-moyen ${m === 'especes' ? 'orange' : 'violet'}" data-m="${m}">${MOYENS[m]}</button>`).join('')}</div>
@@ -329,7 +337,7 @@
         s.innerHTML = `<h2>${MOYENS[m]}</h2>` + (m === 'especes' ? `<label for="s-recu">Argent reçu (€)</label><input id="s-recu" type="number" inputmode="decimal" min="0" step="0.01" value="">
             <div class="rangee billets">${[5, 10, 20, 50].map((v) => `<button class="bouton orange billet" data-v="${v}">${v} €</button>`).join('')}<button class="bouton clair" id="juste">Compte juste</button></div>
             <p class="rendu" id="rendu" aria-live="polite"></p>`
-          : `${m === 'note' ? '<label for="s-empl">Numéro de l\'emplacement (exemple : P38)</label><input id="s-empl" maxlength="8" autocapitalize="characters">' : ''}
+          : `${m === 'note' ? '<label for="s-empl">Numéro de l\'emplacement (ex. P38)</label><input id="s-empl" maxlength="8" autocapitalize="characters">' : ''}
             <label for="s-mont">Montant (€)</label><input id="s-mont" type="number" inputmode="decimal" min="0" step="0.01" value="${(r / 100).toFixed(2)}">`) +
           `<button class="bouton large gros-bouton" id="valider-p">Valider ${MOYENS[m].toLowerCase()}</button>`;
         const majRendu = () => { const v = cents($('#s-recu').value), rr = reste(); $('#rendu').innerHTML = v > rr ? `Rendre : <b>${eur(v - rr)}</b>` : v > 0 ? `Il manque ${eur(rr - v)}` : ''; };
@@ -366,6 +374,7 @@
       const compact = nouveau && !R().toujoursTicket && !window.__montrerTicket;
       A.page(A.barreGerant('Ticket n° ' + t.num) + `
         ${nouveau ? `<div class="carte ok-vente"><h2>Vente enregistrée</h2>${t.rendu > 0 ? `<p class="rendu-gros">Rendre <b>${eur(t.rendu)}</b></p>` : ''}${t.commande ? `<p class="rendu-gros">Commande n° <b>${t.commande}</b></p>` : ''}</div>` : ''}
+        ${t.type === 'vente' && E().tickets.find((x) => x.type === 'vente') === t ? avertVendeur() : ''}
         ${compact ? '<button class="bouton large" id="montrer">Afficher le ticket</button>' : `<div class="colonne-ticket">${papierTicket(t)}</div>`}
         ${annul ? `<p class="carte erreur">Annulé par le ticket n° ${annul.num} (${echap(annul.motif)}).</p>` : ''}
         ${compact ? '' : `<div class="rangee actions-ticket">${boutonImprimer()}
@@ -482,7 +491,7 @@
           <h3>Comptez l'argent de la caisse</h3><div class="comptage">${DENOM.map(([v, n]) => `<div><label for="d-${v}">${n}</label><input id="d-${v}" class="denom" data-v="${v}" type="number" inputmode="numeric" min="0" step="1" value="0"></div>`).join('')}</div>
           <div class="totaux"><div class="lt"><span>Espèces attendues (fond + ventes)</span><b id="att">${eur(esp)}</b></div><div class="lt"><span>Espèces comptées</span><b id="cpt">0,00 €</b></div><div class="lt gros"><span>Écart</span><b id="ecart"></b></div></div>
           <button class="bouton large orange gros-bouton" type="submit">Clôturer la journée</button><p class="petit">Une clôture ne peut plus être modifiée.</p></form>
-        <div class="carte"><h2>Autres clôtures</h2><button class="bouton large clair" id="cl-mois" ${E().clotures.some((c) => c.type === 'mois' && c.periode === moisC) ? 'disabled' : ''}>Clôturer le mois (${moisC})</button><button class="bouton large clair" id="cl-an" ${E().clotures.some((c) => c.type === 'an' && c.periode === anC) ? 'disabled' : ''}>Clôturer l'année (${anC})</button></div>
+        <div class="carte"><h2>Autres clôtures</h2>${A.peut('reglages') ? `<button class="bouton large clair" id="cl-mois" ${E().clotures.some((c) => c.type === 'mois' && c.periode === moisC) ? 'disabled' : ''}>Clôturer le mois (${moisC})</button><button class="bouton large clair" id="cl-an" ${E().clotures.some((c) => c.type === 'an' && c.periode === anC) ? 'disabled' : ''}>Clôturer l'année (${anC})</button>` : '<p>Les clôtures du mois et de l\'année sont réservées au gérant.</p>'}</div>
         <div class="carte"><h2>Clôtures faites</h2>${E().clotures.slice().reverse().map((c) => `<div class="lt"><span>n° ${c.num} - ${{ jour: 'jour', mois: 'mois', an: 'année' }[c.type]} ${c.type === 'jour' ? dateFr(c.jour) : echap(c.periode)}</span><a class="bouton clair" href="#gerant/cloture/${c.num}">Ouvrir</a></div>`).join('') || '<p>Aucune pour l\'instant.</p>'}</div>
         <div class="carte"><h2>Exports (tableur et archive)</h2><p class="rappel"><b>À garder pendant 6 ans.</b> Faites un export à chaque clôture et rangez les fichiers en lieu sûr (clé, ordinateur, comptable).</p>
           <button class="bouton large" id="ex-t">Les tickets (tableur)</button><button class="bouton large" id="ex-l">Les lignes de vente (tableur)</button><button class="bouton large" id="ex-c">Les clôtures (tableur)</button><button class="bouton large clair" id="ex-j">Archive complète (fichier JSON)</button>
@@ -507,8 +516,8 @@
         if (!confirm('Clôturer la journée ? Après, on ne peut plus la modifier.')) return;
         await clore('jour', ticketsAClore(), '', { fond: m.fond, comptage, compte: m.cpt, attendu: m.fond + esp, ecart: m.ecart });
       };
-      $('#cl-mois').onclick = async () => { if (confirm('Clôturer le mois ' + moisC + ' ?')) await clore('mois', E().tickets.filter((t) => t.jour.slice(0, 7) === moisC), moisC); };
-      $('#cl-an').onclick = async () => { if (confirm("Clôturer l'année " + anC + ' ?')) await clore('an', E().tickets.filter((t) => t.jour.slice(0, 4) === anC), anC); };
+      if ($('#cl-mois')) $('#cl-mois').onclick = async () => { if (!A.peut('reglages')) return; if (confirm('Clôturer le mois ' + moisC + ' ?')) await clore('mois', E().tickets.filter((t) => t.jour.slice(0, 7) === moisC), moisC); };
+      if ($('#cl-an')) $('#cl-an').onclick = async () => { if (!A.peut('reglages')) return; if (confirm("Clôturer l'année " + anC + ' ?')) await clore('an', E().tickets.filter((t) => t.jour.slice(0, 4) === anC), anC); };
       const csv = (nom, lignes) => A.telecharger(nom + '-' + aujourdhui() + '.csv', '﻿' + lignes.map((r) => r.map((x) => '"' + String(x).replace(/"/g, '""') + '"').join(';')).join('\r\n'), 'text/csv');
       $('#ex-t').onclick = () => csv('tickets', [['numero', 'type', 'date', 'heure', 'ticket annulé', 'motif', 'total TTC', 'total HT', 'paiements', 'emplacement', 'commande', 'empreinte']].concat(E().tickets.map((t) => [t.num, t.type, dateFr(t.jour), t.date.slice(11, 16), t.ref || '', t.motif || '', virg(t.ttc), virg(t.ht), t.paiements.map((p) => MOYENS[p.moyen] + ' ' + virg(p.montant)).join(' + '), t.emplacement, t.commande || '', t.empreinte])));
       $('#ex-l').onclick = () => csv('lignes', [['ticket', 'date', 'produit', 'catégorie', 'quantité', 'prix unitaire TTC', 'remise', 'total TTC', 'taux TVA']].concat(E().tickets.flatMap((t) => t.lignes.map((l) => [t.num, dateFr(t.jour), l.nom, l.categorie, l.qte, virg(l.pu), virg(l.remise), virg(l.net), pctTxt(l.tva)]))));
@@ -722,7 +731,7 @@
     // ================= RÉGLAGES CAISSE =================
     function ecranReglagesCaisse() {
       nettoyer();
-      if (!A.peut('caisse')) return A.refus();
+      if (!A.peut('reglages')) return A.refus();
       const r = R(), v = r.vendeur, gerant = A.peut('reglages');
       const coche = (id, val, txt) => `<label class="interrupteur"><input type="checkbox" id="${id}" ${val ? 'checked' : ''}> ${txt}</label>`;
       A.page(A.barreGerant('Réglages de la caisse') + `

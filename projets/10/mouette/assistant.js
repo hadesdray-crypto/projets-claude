@@ -46,7 +46,10 @@
   const aujourdhui = () => { const d = new Date(); return d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate()); };
   const heureTexte = (h) => h ? h.replace(':', ' h ').replace(/ h 00$/, ' h') : '';
   const metres = (m) => m < 1000 ? (Math.round(m / 10) * 10) + ' m' : (m / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' km';
-  const sansFictif = (t) => String(t).replace(/\(fictif\)/g, '(information d\'exemple, à confirmer à l\'accueil)');
+  const piscineOuverte = () => (window.DEMO && window.DEMO.piscineOuverte) ? window.DEMO.piscineOuverte() : true;
+  const LIENS_UTILES = () => [lien('Contact de l\'accueil', '#contact', true), lien('Le plan', 'plan.html'), lien('Infos pratiques', '#infos')];
+  const sans = (h) => h.replace(/<[^>]+>/g, '');
+  const rep1 = (t, liens) => ({ html: ligne(t), dire: t, liens: liens || LIENS_UTILES() });
   const info = (re) => { const I = (window.DEMO && window.DEMO.infos) || []; return I.find((i) => re.test(i.titre)); };
 
   // ---------- compréhension : mots-clés tolérants ----------
@@ -61,6 +64,7 @@
     if (kw.indexOf(' ') >= 0) return (' ' + texte + ' ').indexOf(' ' + kw + ' ') >= 0 || texte.indexOf(kw) >= 0;
     return tokens.some((t) => t === kw || (kw.length >= 4 && t.length >= 4 && (t.startsWith(kw) || kw.startsWith(t) && t.length >= kw.length - 1)) || (kw.length >= 5 && t.length >= 4 && lev(t, kw) <= (kw.length >= 8 ? 2 : 1)));
   }
+  const URGENCE = ['urgence', 'urgences', 'medecin', 'docteur', 'secours', 'tempete', 'blesse', 'blessee', 'samu', 'pompier', 'pompiers', 'ambulance', 'accident', 'malaise', 'incendie'];
   const INTENTIONS = [
     ['salut', ['bonjour', 'salut', 'coucou', 'bonsoir', 'hello'], []],
     ['merci', ['merci'], ['super', 'genial']],
@@ -88,10 +92,27 @@
     ['jeu', ['jeu', 'jouer', 'petit de la mouette', 'sauver', 'sauve', 'ton petit', 'oeuf'], ['enfant', 'amuser']],
     ['rentre', ['rentre', 'rentrer', 'au revoir', 'va dormir', 'dispara', 'ferme'], ['chut']],
   ];
+  // numéro d'emplacement : « A12 », « B5 », « P 3 », « p03r »… (« a » compte quand un nombre le suit, sauf « à 12 h » ou « il y a 12 jours »)
+  const UNITES = ['h', 'heure', 'heures', 'ans', 'an', 'km', 'm', 'min', 'minutes', 'euros', 'eur', 'jours', 'jour', 'personnes', 'pers', 'nuits', 'nuit', 'metres'];
+  function trouverCode(q, tokens) {
+    const brut = String(q).toLowerCase();
+    for (let i = 0; i < tokens.length; i++) {
+      let m = tokens[i].match(/^([a-z]{1,2})(\d{1,3})([a-z]{0,3})$/);
+      if (m && !UNITES.includes(m[3]) && !/^(y|en|au|de|le|la|un|ou|il|je|tu|on)$/.test(m[1])) return (m[1] + m[2] + m[3]).toUpperCase();
+      if (/^[a-z]{1,2}$/.test(tokens[i]) && tokens[i + 1]) {
+        m = tokens[i + 1].match(/^(\d{1,3})([a-z]{0,3})$/);
+        if (!m || UNITES.includes(m[2]) || UNITES.includes(tokens[i + 2] || '') || /^(y|en|au|de|le|la|un|ou|il|je|tu|on)$/.test(tokens[i])) continue;
+        if (tokens[i] === 'a' && /(^|\s)à\s*\d/.test(brut)) continue;
+        return (tokens[i] + m[1] + m[2]).toUpperCase();
+      }
+    }
+    return null;
+  }
   function comprendre(q) {
     const texte = norm(q), tokens = texte.split(' ').filter(Boolean);
-    const m = texte.match(/(?:^|\s)([a-z]{1,2}) ?(\d{1,3})(?:\s|$)/);
-    if (m && !/^(a|y|en|au|de|le|la|un|ou|il|je|tu|on) /.test(m[1] + ' ')) return { id: 'emp', code: (m[1] + m[2]).toUpperCase() };
+    if (tokens.some((t) => URGENCE.includes(t)) || /au secours/.test(texte)) return { id: 'urgence', texte, tokens };
+    if (/(^| )(horaires?|ouverture|ouvert|ouverts|ferme)( |$)/.test(texte) && /(^| )(accueil|reception)( |$)/.test(texte)) return { id: 'horaires', texte, tokens };
+    const code = trouverCode(q, tokens); if (code) return { id: 'emp', code, texte, tokens };
     let best = null, bs = 0;
     for (const [id, forts, faibles] of INTENTIONS) {
       let s = 0;
@@ -132,20 +153,22 @@
     const suite = (E.evenements || []).filter((e) => e.date > auj).sort(tri).slice(0, 3);
     let h, d;
     if (jour.length) { h = ligne('<b>Aujourd\'hui</b>') + '<ul>' + jour.map((e) => `<li>${echap(heureTexte(e.heure))} : ${echap(e.titre)}</li>`).join('') + '</ul>'; d = 'Aujourd\'hui : ' + jour.map((e) => heureTexte(e.heure) + ', ' + e.titre).join('. '); }
-    else { h = ligne('Rien de prévu aujourd\'hui. Profite de la piscine et de la plage !'); d = 'Rien de prévu aujourd\'hui. Profite de la piscine et de la plage !'; }
+    else if (suite.length) { h = ligne('Rien de prévu aujourd\'hui.'); d = 'Rien de prévu aujourd\'hui.'; }
+    else { h = ligne('Rien de prévu pour l\'instant, demandez à l\'accueil.'); d = 'Rien de prévu pour l\'instant, demande à l\'accueil.'; }
     if (suite.length) h += '<p class="petit">Bientôt : ' + suite.map((e) => echap(e.titre)).join(', ') + '.</p>';
-    return { html: h, dire: d, liens: [lien('Voir le programme', '#aujourdhui', true)] };
+    return { html: h, dire: d, liens: [lien('Voir le programme', '#aujourdhui', true)].concat(jour.length || suite.length ? [] : [lien('Contact de l\'accueil', '#contact')]) };
   }
   function repAutour(q) {
-    const A = window.AUTOUR; if (!A || !A.lieux) return { html: ligne('Je n\'ai pas la liste des sorties sur cet appareil.'), dire: 'Je n\'ai pas la liste des sorties.', liens: [] };
+    const A = window.AUTOUR; if (!A || !A.lieux) return rep1('Je n\'ai pas la liste des sorties sur cet appareil. Demande à l\'accueil.');
     const t = q.texte || '';
     const cat = /surf/.test(t) ? 'surf' : /plage|mer|baigner/.test(t) ? 'plage' : /marche/.test(t) ? 'marche' : /parc|jeux|attraction/.test(t) ? 'loisirs' : /nature|velo|rando/.test(t) ? 'nature' : /visite|patrimoine|histoire/.test(t) ? 'culture' : '';
     const dist = (l) => l.pied || l.auto || l.vol || 0;
     let L = A.lieux.slice().sort((a, b) => dist(a) - dist(b));
     if (cat) { const f = L.filter((l) => l.cat === cat); if (f.length) L = f; }
     L = L.slice(0, 4);
+    const notePlage = cat === 'plage' ? ligne('Plage des Dunes : ' + ((window.DEMO && window.DEMO.plage) || '810 m à pied depuis l\'entrée (environ 11 min) ; le site du camping annonce 500 m') + '.') : '';
     const txt = (l) => l.pied ? `à ${metres(l.pied)} à pied` : l.auto ? `à ${metres(l.auto)} en voiture` : `à ${metres(l.vol)} à vol d'oiseau`;
-    return { html: ligne('<b>Du plus près au plus loin</b>') + '<ul>' + L.map((l) => `<li><b>${echap(l.nom)}</b>, ${txt(l)}</li>`).join('') + '</ul>', dire: 'Du plus près au plus loin : ' + L.map((l) => l.nom + ', ' + txt(l)).join('. '), liens: [lien('Voir toutes les balades', '#balades', true)] };
+    return { html: notePlage + ligne('<b>Du plus près au plus loin</b>') + '<ul>' + L.map((l) => `<li><b>${echap(l.nom)}</b>, ${txt(l)}</li>`).join('') + '</ul>', dire: (cat === 'plage' ? sans(notePlage) + ' ' : '') + 'Du plus près au plus loin : ' + L.map((l) => l.nom + ', ' + txt(l)).join('. '), liens: [lien('Voir toutes les balades', '#balades', true)] };
   }
   const TYPES = {
     manger: { types: ['Restaurant', 'Restauration rapide'], nom: 'pour manger' },
@@ -158,7 +181,7 @@
     pharmacie: { types: ['Pharmacie'], nom: 'pharmacie' },
   };
   function repLieux(genre, q) {
-    const R = window.RESTOS; if (!R) return { html: ligne('Je n\'ai pas la liste des adresses sur cet appareil. Demande à l\'accueil.'), dire: 'Je n\'ai pas la liste des adresses. Demande à l\'accueil.', liens: [] };
+    const R = window.RESTOS; if (!R) return rep1('Je n\'ai pas la liste des adresses sur cet appareil. Demande à l\'accueil.');
     const t = q.texte || '';
     let g = genre;
     if (genre === 'manger') g = /pizz/.test(t) ? 'pizza' : /crep/.test(t) ? 'creperie' : /glac/.test(t) ? 'glace' : /\bbar\b|cafe|boire|apero/.test(t) ? 'bar' : 'manger';
@@ -169,18 +192,17 @@
     if (L.length) {
       h += ligne(`<b>Les 3 plus proches (${def.nom})</b>`) + '<ul>' + L.map((r) => `<li><b>${echap(r.nom)}</b>, ${echap(r.type.toLowerCase())}, à ${metres(r.vol)} à vol d'oiseau</li>`).join('') + '</ul><p class="petit">Horaires à vérifier.</p>';
       d = 'Les plus proches : ' + L.map((r) => r.nom + ', à ' + metres(r.vol)).join('. ') + '. Horaires à vérifier.';
-    } else { h = ligne('Je n\'ai pas trouvé d\'adresse de ce genre dans l\'appli. Demande à l\'accueil.'); d = 'Je n\'ai pas trouvé d\'adresse. Demande à l\'accueil.'; }
-    const pain = info(/pain/i), pizza = info(/pizza/i);
+    } else { return rep1('Je n\'ai pas trouvé d\'adresse de ce genre dans l\'appli. Demande à l\'accueil.'); }
+    const pain = info(/pain/i);
     if (g === 'boulangerie' || g === 'manger' || g === 'courses') { if (pain) { h += `<p>Au camping : dépôt de pain le matin. <small>Commande et heures à l'accueil.</small></p>`; d += ' Au camping, il y a un dépôt de pain le matin.'; } }
-    if (g === 'pizza' || g === 'manger') { if (pizza) { h += `<p>Au camping : le camion à pizzas. <small>${echap(sansFictif(pizza.texte.replace(/^Food-truck pizza\. ?/, '')))}</small></p>`; d += ' Et le camion à pizzas passe au camping.'; } }
     const A = window.AUTOUR, liens = [];
     if (L[0] && A && A.depart) liens.push(lien('Itinéraire vers ' + L[0].nom, `https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&route=${A.depart[0]}%2C${A.depart[1]}%3B${L[0].lat}%2C${L[0].lon}`, true, true));
     liens.push(lien('Voir le plan', 'plan.html'));
     return { html: h, dire: d, liens };
   }
   // équipements : ce qui est vérifié et ce qui est à confirmer
-  function repEquip(cles, titre, plus) {
-    const E = window.EQUIP; if (!E) return { html: ligne('Je n\'ai pas cette information. Demande à l\'accueil.'), dire: 'Je n\'ai pas cette information. Demande à l\'accueil.', liens: [] };
+  function repEquip(cles, titre, plus, liensPlan) {
+    const E = window.EQUIP; if (!E) return rep1('Je n\'ai pas cette information. Demande à l\'accueil.');
     const g = {};
     for (const k in E.lieux) {
       const L = E.lieux[k];
@@ -196,16 +218,33 @@
     if (ok.length) { h += ligne('<b>Vérifié</b>') + '<ul>' + ok.map((x) => `<li>${echap(x)}</li>`).join('') + '</ul>'; d += 'Vérifié : ' + ok.join('. ') + '. '; }
     if (conf.length) { h += ligne('<b>À confirmer sur place</b>') + '<ul>' + conf.map((x) => `<li>${echap(x)}</li>`).join('') + '</ul>'; d += 'À confirmer sur place : ' + conf.join('. ') + '. '; }
     if (plus) { h += plus.html; d += plus.dire; }
-    if (!ok.length && !conf.length && !plus) { h = ligne(`Pour ${titre}, je ne sais pas encore. Demande à l'accueil.`); d = h.replace(/<[^>]+>/g, ''); }
-    return { html: h, dire: d, liens: [lien('Voir sur le plan', 'plan.html', true)] };
+    if (!ok.length && !conf.length && !plus) return rep1(`Pour ${titre}, l'information n'est pas encore dans l'appli. Demande à l'accueil.`);
+    return { html: h, dire: d, liens: (liensPlan && liensPlan.length ? liensPlan : [lien('Voir sur le plan', 'plan.html', true)]).concat([lien('Contact de l\'accueil', '#contact')]) };
+  }
+  // recherche tolérante d'emplacement (la liste du plan est chargée seulement quand on en a besoin)
+  function chargerPlan() {
+    if (window.PLAN && window.PLAN_TROUVER) return Promise.resolve(true);
+    return new Promise((ok) => { const sc = document.createElement('script'); sc.src = new URL('../plan-donnees.js', BASE).href; sc.onload = () => ok(!!window.PLAN_TROUVER); sc.onerror = () => ok(false); document.head.appendChild(sc); });
+  }
+  async function repEmplacement(code) {
+    const pret = await chargerPlan();
+    if (!pret) return rep1('Je n\'arrive pas à lire le plan pour le moment. Ouvre le plan et cherche ton numéro.', [lien('Ouvrir le plan', 'plan.html', true)]);
+    const r = window.PLAN_TROUVER(code);
+    if (!r.liste.length) return { html: ligne(`Je ne trouve pas l'emplacement <b>${echap(code)}</b> sur le plan. Vérifie le numéro (les numéros ressemblent à A12, B05 ou P38).`), dire: `Je ne trouve pas l'emplacement ${code} sur le plan. Vérifie le numéro.`, liens: [lien('Ouvrir le plan', 'plan.html', true), lien('Contact de l\'accueil', '#contact')] };
+    const lienEmp = (n, o) => lien((o ? 'Voir ' : '') + n + (o ? ' sur le plan' : ''), 'plan.html?emp=' + encodeURIComponent(n), o);
+    if (r.liste.length === 1 || r.exact) {
+      const n = r.exact || r.liste[0], autres = r.liste.filter((x) => x !== n);
+      return { html: ligne(`Voici l'emplacement <b>${echap(n)}</b> sur le plan.`) + (autres.length ? '<p class="petit">Autres numéros proches : ' + autres.map(echap).join(', ') + '.</p>' : ''), dire: `Voici l'emplacement ${n.replace(/(\D+)(\d+)/, '$1 $2')} sur le plan.`, liens: [lienEmp(n, true)].concat(autres.map((x) => lienEmp(x))) };
+    }
+    return { html: ligne(`Plusieurs emplacements correspondent à <b>${echap(code)}</b>. Choisis le bon :`), dire: `Plusieurs emplacements correspondent à ${code}. Choisis le bon.`, liens: r.liste.map((x) => lienEmp(x, true)) };
   }
   function repInfo(re, texteSecours, liens) {
     const i = info(re);
-    if (!i) return { html: ligne(texteSecours || 'Je ne sais pas encore répondre à ça. Demande à l\'accueil.'), dire: texteSecours || 'Je ne sais pas encore répondre à ça. Demande à l\'accueil.', liens: liens || [] };
-    const t = sansFictif(i.texte);
+    if (!i) return rep1(texteSecours || 'Je n\'ai pas cette réponse dans l\'appli. Demande à l\'accueil.', liens);
+    const t = i.texte;
     return { html: `<p><b>${echap(i.titre)}</b></p><p>${echap(t)}</p>`, dire: i.titre + '. ' + t, liens: liens || [lien('Toutes les infos', '#infos', true)] };
   }
-  const INCONNU = { html: '<p>Je ne sais pas encore répondre à ça. Demande à l\'accueil.</p>', dire: 'Je ne sais pas encore répondre à ça. Demande à l\'accueil.', liens: [lien('Contact de l\'accueil', '#contact', true)] };
+  const INCONNU = { html: '<p>Je n\'ai pas la réponse à ça dans l\'appli. Demande à l\'accueil, ou regarde le plan et les infos pratiques.</p>', dire: 'Je n\'ai pas la réponse à ça dans l\'appli. Demande à l\'accueil, ou regarde le plan et les infos pratiques.', liens: LIENS_UTILES() };
   async function repondre(q) {
     const c = comprendre(q);
     switch (c.id) {
@@ -217,14 +256,36 @@
       case 'programme': return repProgramme();
       case 'autour': return repAutour(c);
       case 'boulangerie': case 'courses': case 'pharmacie': case 'manger': return repLieux(c.id, c);
-      case 'sanitaires': return repEquip(['wc', 'douches', 'lavabos', 'pmr', 'chauffage', 'points_eau'], 'les sanitaires');
-      case 'laverie': return repEquip(['laverie', 'sechage', 'linge', 'vaisselle'], 'la laverie');
+      case 'sanitaires': {
+        const t = c.texte || '';
+        const douche = /douche/.test(t) ? { html: ligne('<b>Douches</b> : l\'appli ne les indique pas encore avec certitude. Demande à l\'accueil.'), dire: 'Douches : l\'appli ne les indique pas encore avec certitude. Demande à l\'accueil.' } : null;
+        return repEquip(['wc', 'douches', 'lavabos', 'pmr', 'chauffage', 'points_eau'], 'les sanitaires', douche, [lien('Voir les sanitaires sur le plan', 'plan.html?lieu=central', true), lien('Sanitaires près de l\'accueil', 'plan.html?lieu=est'), lien('Refuge (sanitaires)', 'plan.html?lieu=refuge')]);
+      }
+      case 'laverie': return repEquip(['laverie', 'sechage', 'linge', 'vaisselle'], 'la laverie', null, [lien('Voir la laverie sur le plan', 'plan.html?lieu=central', true)]);
+      case 'horaires': {
+        const h = ((window.EQUIP || {}).autres || []).find((x) => /Horaires de l.accueil/i.test(x[0]));
+        if (!h) return rep1('Les horaires de l\'accueil ne sont pas dans l\'appli. Demande à l\'accueil.');
+        const t = `Horaires de l'accueil : ${h[1].replace(/\.$/, '')}. ${h[2] === 'vérifié' ? '' : 'À confirmer : ces horaires ne figurent pas sur le site officiel du camping.'}`;
+        return { html: ligne(echap(t)), dire: t, liens: [lien('Contact de l\'accueil', '#contact', true)] };
+      }
+      case 'urgence': {
+        const ph = (window.RESTOS || []).filter((r) => r.type === 'Pharmacie').sort((a, b) => a.vol - b.vol)[0];
+        const t1 = 'En cas d\'urgence : 15 Samu, 18 pompiers, 112 urgence européenne, 114 par message pour les personnes sourdes ou malentendantes.';
+        const t2 = 'Préviens aussi l\'accueil du camping.';
+        const t3 = ph ? `Pharmacie la plus proche : ${ph.nom}, à ${metres(ph.vol)} à vol d'oiseau.` : '';
+        return { html: `<p><b>En cas d'urgence</b></p><ul><li><b>15</b> : Samu</li><li><b>18</b> : pompiers</li><li><b>112</b> : urgence européenne</li><li><b>114</b> : par message, pour les personnes sourdes ou malentendantes</li></ul>${ligne(t2)}${t3 ? ligne(echap(t3)) : ''}`, dire: t1 + ' ' + t2 + ' ' + t3, liens: [lien('Appeler le 15', 'tel:15', true, true), lien('Appeler le 18', 'tel:18', true, true), lien('Appeler le 112', 'tel:112', true, true), lien('Contact de l\'accueil', '#contact')] };
+      }
       case 'bebe': return repEquip(['bebe'], 'le bébé');
       case 'campingcar': {
         const au = ((window.EQUIP || {}).autres || []).find((x) => /Camping-cars/i.test(x[0]));
         return repEquip(['vidange', 'eaux_usees', 'eau_cc'], 'les camping-cars', au ? { html: `<p>${echap(au[1])} <small>(${echap(au[2])})</small></p>`, dire: au[1] } : null);
       }
-      case 'piscine': return repInfo(/piscine/i, null, [lien('Voir la piscine en photo', '#infos', true)]);
+      case 'piscine': {
+        const r = repInfo(/piscine/i, null, [lien('Voir la piscine en photo', '#infos', true)]);
+        if (piscineOuverte()) return r;
+        const t = 'Piscine fermée, réouverture le 1er avril.';
+        return { html: `<p><b>${t}</b></p>` + r.html, dire: t + ' ' + r.dire, liens: r.liens };
+      }
       case 'wifi': return repInfo(/wi-?fi/i);
       case 'animaux': return repInfo(/animaux/i);
       case 'paiement': return repInfo(/paiement/i);
@@ -232,8 +293,8 @@
         const i = info(/p[ée]tanque/i), liens = LIENS_PETANQUE();
         return { html: `<p>${echap(i ? i.texte : 'Terrain de pétanque : demande à l\'accueil.')}</p>`, dire: i ? i.texte : 'Demande à l\'accueil pour la pétanque.', liens: liens.length ? liens : [lien('Toutes les infos', '#infos')] };
       }
-      case 'emp': return { html: ligne(`Voici l'emplacement <b>${echap(c.code)}</b> sur le plan, avec ton point bleu « Vous êtes ici ».`), dire: `Voici l'emplacement ${c.code.replace(/(\D+)(\d+)/, '$1 $2')} sur le plan.`, liens: [lien('Voir ' + c.code + ' sur le plan', 'plan.html?emp=' + encodeURIComponent(c.code), true)] };
-      case 'plan': return { html: ligne('Sur le plan, tu trouves ton emplacement, l\'accueil, les sanitaires et la piscine. Dis-moi ton numéro (par exemple P38) et je te le montre.'), dire: 'Sur le plan, tu trouves ton emplacement, l\'accueil, les sanitaires et la piscine. Dis-moi ton numéro, par exemple P 38, et je te le montre.', liens: [lien('Ouvrir le plan', 'plan.html', true)] };
+      case 'emp': return repEmplacement(c.code);
+      case 'plan': return { html: ligne('Sur le plan, tu trouves ton emplacement, l\'accueil, les sanitaires et la piscine. Dis-moi ton numéro, comme P38, et je te le montre.'), dire: 'Sur le plan, tu trouves ton emplacement, l\'accueil, les sanitaires et la piscine. Dis-moi ton numéro, comme P 38, et je te le montre.', liens: [lien('Ouvrir le plan', 'plan.html', true)] };
       case 'reserver': {
         const l = window.DEMO && window.DEMO.lienReserver;
         return { html: ligne(l ? 'Tu peux réserver un séjour en ligne, ou à l\'accueil.' : 'Réservation à l\'accueil du camping.'), dire: l ? 'Tu peux réserver un séjour en ligne, ou à l\'accueil.' : 'Réservation à l\'accueil du camping.', liens: [lien('Réserver', '#reserver', true)] };
@@ -265,7 +326,7 @@
 
   // ---------- la mouette à l'écran ----------
   let couche, oiseau, ctx, bulle, logo, etat = 'logo', anim = null, phase = 0, pos = { x: 0, y: 0, s: 1, r: 0 }, bulleMode = null, derniereReponse = null;
-  let rafId = 0, logoSrc = '';
+  let rafId = 0, logoSrc = '', scrollRef = 0, tFin = 0, tNav = 0;
   const echelle = () => Math.max(0.5, Math.min(0.72, innerWidth / 600));
   function logoRect() {
     logo = $('.nom-camping img.logo') || $('img.logo');
@@ -278,10 +339,53 @@
     const s = (r.width - 4) / 176, cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     return { x: cx - 88, y: cy - 74.5, s, r: 0 };
   }
-  function posRepos() {
+  // position choisie à la main (appui long) ou mémorisée
+  function reposDepuisReg() {
     const s = echelle(), W = innerWidth, H = innerHeight;
     const cx = Math.max(88 * s + 6, Math.min(W - 88 * s - 6, reg.fx * W)), cy = Math.max(75 * s + 70, Math.min(H - 75 * s - 80, reg.fy * H));
     return { x: cx - 88, y: cy - 74.5, s, r: 0 };
+  }
+  let repos = null, manuel = false, libre = true;
+  const posRepos = () => repos || reposDepuisReg();
+  // éléments sur lesquels la mouette ne doit jamais se poser : boutons, tuiles, images, lignes de texte
+  function bloqueurs() {
+    const W = innerWidth, H = innerHeight, R = [];
+    const vis = (r) => r.width > 1 && r.height > 1 && r.bottom > 0 && r.top < H && r.right > 0 && r.left < W;
+    document.querySelectorAll('main a, main button, main input, main select, main textarea, main img, main canvas, main summary, main .vignette, main svg, .entete a, .entete img, .barre-basse, .feuille-dedans').forEach((e) => {
+      if (couche && couche.contains(e)) return; const r = e.getBoundingClientRect(); if (vis(r)) R.push(r);
+    });
+    const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeValue.trim() && n.parentElement && !n.parentElement.closest('#mouette-couche, script, style, noscript, [hidden]')) ? 1 : 2 });
+    const rg = document.createRange();
+    while (tw.nextNode()) { rg.selectNodeContents(tw.currentNode); const l = rg.getClientRects(); for (let i = 0; i < l.length; i++) if (vis(l[i])) R.push(l[i]); }
+    return R;
+  }
+  // cherche la zone libre la plus proche de la place préférée ; sinon, la moins gênante
+  function calculerRepos() {
+    const W = innerWidth, H = innerHeight, R = bloqueurs(), pref = reposDepuisReg();
+    let meilleur = null;
+    [1, 0.8, 0.65].forEach((k) => {
+      const s = echelle() * k, w = 176 * s + 18, h = 149 * s + 18;
+      for (let y = 4; y <= H - h - 4; y += 20) for (let x = 4; x <= W - w - 4; x += 20) {
+        let a = 0; for (let i = 0; i < R.length; i++) { const r = R[i], ox = Math.min(x + w, r.right) - Math.max(x, r.left), oy = Math.min(y + h, r.bottom) - Math.max(y, r.top); if (ox > 0 && oy > 0) a += ox * oy; }
+        const d = Math.hypot(x + w / 2 - (pref.x + 88), y + h / 2 - (pref.y + 74.5));
+        const sc = (a > 0 ? 1e6 + a * 50 : 0) + d - (k === 1 ? 0 : -400);
+        if (!meilleur || sc < meilleur.sc) meilleur = { sc, a, s, x: x + w / 2 - 88, y: y + h / 2 - 74.5 };
+      }
+    });
+    if (!meilleur) return { pos: pref, libre: false };
+    return { pos: { x: meilleur.x, y: meilleur.y, s: meilleur.s, r: 0 }, libre: meilleur.a === 0 };
+  }
+  // après un changement d'écran : la mouette se déplace vers une zone libre, ou se range dans le logo s'il n'y en a pas
+  let minuteurVerif = 0;
+  function verifierPlace(delai) {
+    clearTimeout(minuteurVerif);
+    minuteurVerif = setTimeout(() => {
+      if (etat !== 'sortie' || tenue || manuel || anim) return;
+      const c = calculerRepos(); libre = c.libre;
+      if (!c.libre && (!bulle || bulle.hidden)) return rentrer();
+      const p = c.pos, q = posRepos();
+      if (Math.abs(p.x - q.x) > 2 || Math.abs(p.y - q.y) > 2 || Math.abs(p.s - q.s) > .01) { repos = p; voler({ ...pos }, posRepos, 700); if (bulle && !bulle.hidden) placerBulle(); }
+    }, delai == null ? 350 : delai);
   }
   const lisse = (u) => u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
   function placerOiseau() { oiseau.style.transform = `translate(${pos.x}px, ${pos.y}px) rotate(${pos.r}rad) scale(${pos.s})`; }
@@ -308,15 +412,16 @@
 
   function placerBulle() {
     if (!bulle || bulle.hidden) return;
-    const W = innerWidth, H = innerHeight, bw = Math.min(340, W - 24), r = posRepos();
+    const W = innerWidth, H = innerHeight, bw = Math.min(340, W - 24), r = posRepos(), marge = 10;
     const hautO = r.y + 74.5 * (1 - r.s), basO = r.y + 74.5 * (1 + r.s), cx = r.x + 88;
     bulle.style.width = bw + 'px';
     bulle.style.left = Math.max(12, Math.min(W - bw - 12, cx - bw / 2)) + 'px';
-    const hautBarre = 70, basBarre = 76;
-    if ((hautO + basO) / 2 > H / 2) { bulle.style.top = 'auto'; bulle.style.bottom = (H - hautO + 6) + 'px'; bulle.style.maxHeight = Math.max(160, hautO - 6 - hautBarre) + 'px'; }
-    else { bulle.style.bottom = 'auto'; bulle.style.top = (basO + 6) + 'px'; bulle.style.maxHeight = Math.max(160, H - basO - 6 - basBarre) + 'px'; }
+    const haut = hautO - 6 - marge, bas = H - basO - 6 - marge;
+    if (Math.max(haut, bas) < 230) { bulle.style.bottom = 'auto'; bulle.style.top = marge + 'px'; bulle.style.maxHeight = (H - 2 * marge) + 'px'; }
+    else if (haut >= bas) { bulle.style.top = 'auto'; bulle.style.bottom = (H - hautO + 6) + 'px'; bulle.style.maxHeight = haut + 'px'; }
+    else { bulle.style.bottom = 'auto'; bulle.style.top = (basO + 6) + 'px'; bulle.style.maxHeight = bas + 'px'; }
   }
-  const puces = () => `<div class="mb-rangee mb-puces">${[['meteo', 'Météo'], ['que faire', 'Que faire ?'], ['où manger', 'Où manger ?'], ['sanitaires', 'Sanitaires'], ['programme', 'Programme']].map(([q, t]) => `<button type="button" data-q="${q}">${t}</button>`).join('')}</div>`;
+  const puces = () => `<div class="mb-rangee mb-puces">${[['meteo', 'Météo'], ['que faire', 'Que faire ?'], ['où manger', 'Où manger ?'], ['sanitaires', 'Sanitaires'], ['programme', 'Programme'], ['urgence', 'Urgence']].map(([q, t]) => `<button type="button" data-q="${q}">${t}</button>`).join('')}</div>`;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   function montrer(html, liens, dire, opts) {
     opts = opts || {};
@@ -333,7 +438,7 @@
   }
   function brancherBulle() {
     bulle.querySelectorAll('a.mb-lien').forEach((a) => a.addEventListener('click', () => { if (!a.target) { bulle.hidden = true; taire(); } }));
-    const ok = $('#mb-ok', bulle); if (ok) ok.onclick = () => { bulle.hidden = true; taire(); };
+    const ok = $('#mb-ok', bulle); if (ok) ok.onclick = () => { bulle.hidden = true; taire(); verifierPlace(80); };
     const po = $('#mb-poser', bulle); if (po) po.onclick = () => accueil();
     const f = $('#mb-form', bulle);
     if (f) {
@@ -387,7 +492,14 @@
     couche.appendChild(oiseau); couche.appendChild(bulle); document.body.appendChild(couche);
     ctx = oiseau.getContext('2d');
     brancherDeplacement();
-    window.addEventListener('resize', () => { if (etat === 'sortie') placerBulle(); });
+    window.addEventListener('resize', () => { if (etat === 'sortie') { placerBulle(); verifierPlace(250); } });
+    // quand on fait défiler la page, la mouette se range dans le logo (sauf si elle parle)
+    window.addEventListener('scroll', () => {
+      if (etat !== 'sortie' || tenue || !bulle.hidden || performance.now() - tFin < 900 || performance.now() - tNav < 900) return;
+      if (Math.abs(window.scrollY - scrollRef) > 6) rentrer();
+    }, { passive: true });
+    const zone = document.getElementById('ecran');
+    if (zone && window.MutationObserver) new MutationObserver(() => { tNav = performance.now(); scrollRef = window.scrollY; verifierPlace(500); }).observe(zone, { childList: true });
     rafId = requestAnimationFrame(boucle);
   }
   function sortir(cb) {
@@ -395,13 +507,14 @@
     monter();
     const L = $('.nom-camping img.logo'); if (L) { logoSrc = logoSrc || L.getAttribute('src'); L.src = FOND; }
     etat = 'vol'; oiseau.hidden = false; pos = posLogo(); placerOiseau();
-    voler(posLogo(), posRepos, 1300, () => { etat = 'sortie'; cb ? cb() : accueil(); });
+    const c = calculerRepos(); repos = c.pos; libre = c.libre; manuel = false;
+    voler(posLogo(), posRepos, 1300, () => { etat = 'sortie'; scrollRef = window.scrollY; tFin = performance.now(); cb ? cb() : accueil(); });
   }
   function rentrer() {
     if (etat !== 'sortie') return;
-    bulle.hidden = true; taire(); etat = 'vol';
+    bulle.hidden = true; taire(); etat = 'vol'; manuel = false;
     voler({ ...pos }, posLogo, 1100, () => {
-      etat = 'logo'; oiseau.hidden = true;
+      etat = 'logo'; oiseau.hidden = true; repos = null;
       const L = $('.nom-camping img.logo'); if (L && logoSrc) L.src = logoSrc;
     });
   }
@@ -413,19 +526,19 @@
       if (etat !== 'sortie') return;
       actif = true; bouge = false; x0 = e.clientX; y0 = e.clientY; t0 = performance.now();
       try { oiseau.setPointerCapture(e.pointerId); } catch (x) { /* rien */ }
-      minuteur = setTimeout(() => { if (!actif) return; tenue = true; oiseau.classList.add('prise'); bulle.hidden = true; taire(); try { navigator.vibrate && navigator.vibrate(30); } catch (x) { /* rien */ } const r = posRepos(); dx = x0 - (r.x + 88); dy = y0 - (r.y + 74.5); }, 450);
+      minuteur = setTimeout(() => { if (!actif) return; tenue = true; oiseau.classList.add('prise'); bulle.hidden = true; taire(); try { navigator.vibrate && navigator.vibrate(30); } catch (x) { /* rien */ } manuel = true; dx = x0 - (pos.x + 88); dy = y0 - (pos.y + 74.5); repos = null; }, 450);
     });
     oiseau.addEventListener('pointermove', (e) => {
       if (!actif) return;
       if (!tenue) { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 12) { bouge = true; clearTimeout(minuteur); } return; }
       const s = echelle(), cx = e.clientX - dx, cy = e.clientY - dy;
       reg.fx = Math.max(88 * s / innerWidth, Math.min(1 - 88 * s / innerWidth, cx / innerWidth)); reg.fy = Math.max(0.12, Math.min(0.88, cy / innerHeight));
-      const r = posRepos(); pos = { x: r.x, y: r.y, s: r.s, r: 0 }; placerOiseau();
+      const r = reposDepuisReg(); repos = r; pos = { x: r.x, y: r.y, s: r.s, r: 0 }; placerOiseau();
     });
     const fin = () => {
       if (!actif) return; actif = false; clearTimeout(minuteur);
       if (tenue) { tenue = false; oiseau.classList.remove('prise'); sauver(); parler('Je reste ici.'); montrer(ligne('Je reste ici ! Tu peux me déplacer quand tu veux, en gardant le doigt appuyé sur moi.'), [], null, { court: true }); }
-      else if (!bouge && performance.now() - t0 < 450 && etat === 'sortie') { if (!bulle.hidden && bulleMode !== 'rep') { bulle.hidden = true; } else accueil(); }
+      else if (!bouge && performance.now() - t0 < 450 && etat === 'sortie') { if (!bulle.hidden && bulleMode !== 'rep') { bulle.hidden = true; taire(); verifierPlace(80); } else accueil(); }
     };
     oiseau.addEventListener('pointerup', fin); oiseau.addEventListener('pointercancel', fin);
     oiseau.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -439,7 +552,7 @@
     reg.vus[r] = 1; sauver();
     montrer(ligne(echap(EXPLIC[r])), [], EXPLIC[r], { court: true, mode: 'expl' });
   }
-  function expliquerCetEcran() { const r = route(); const t = EXPLIC[r] || 'Je ne sais pas encore expliquer cet écran. Demande à l\'accueil.'; montrer(ligne(echap(t)), [], t); }
+  function expliquerCetEcran() { const r = route(); const t = EXPLIC[r] || 'Je n\'ai pas d\'explication pour cet écran. Demande à l\'accueil.'; montrer(ligne(echap(t)), EXPLIC[r] ? [] : LIENS_UTILES(), t); }
 
   function demarrer() {
     const L = $('.nom-camping img.logo') || $('img.logo');
@@ -455,7 +568,7 @@
         if (etat !== 'logo') return;
         reg.presentee = true; reg.vus[route()] = 1; sauver();
         const t = 'Bonjour ! Je suis la mouette du camping. Je réponds à tes questions. Pour me faire rentrer, appuie sur Rentre. Pour me déplacer, garde le doigt appuyé sur moi.';
-        sortir(() => montrer(ligne(t) + (EXPLIC[route()] ? ligne(echap(EXPLIC[route()])) : '') + ligne('Les enfants peuvent m\'aider : j\'ai perdu mon petit !'), [lien('Sauver le petit de la mouette', '#mouette', true)], t + ' ' + (EXPLIC[route()] || '') + ' Les enfants peuvent m\'aider : j\'ai perdu mon petit !'));
+        sortir(() => montrer(ligne(t) + (EXPLIC[route()] ? ligne(echap(EXPLIC[route()])) : '') + ligne('Les enfants peuvent m\'aider : j\'ai perdu mon petit !'), [lien('Sauver le petit de la mouette', '#mouette', true)], t + ' ' + (EXPLIC[route()] || '') + ' Les enfants peuvent m\'aider : j\'ai perdu mon petit !', { puces: true }));
       }, 1800);
     }
   }

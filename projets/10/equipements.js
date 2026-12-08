@@ -38,7 +38,7 @@ window.EQUIP = {
     ['Horaires de l\'accueil', '9 h – 12 h et 14 h – 18 h.', 'à confirmer', 'Document transmis au gérant, source non indiquée ; absent du site officiel'],
     ['Piscine', 'Bassin couvert et chauffé avec verrière ouvrable et pataugeoire, du 1er avril au 30 septembre. Pas de bassin extérieur ni de toboggan sur le site officiel.', 'vérifié', 'Site officiel du camping'],
     ['Prix de base 2026', 'Emplacement nu + 1 voiture + 2 personnes : de 26,50 € à 28,40 € la nuit ; mobil-home : de 311 € à 847 € la semaine (office de tourisme, 2026). Taxe de séjour : à l\'accueil.', 'vérifié', 'Office de tourisme du Pays de Saint-Gilles (2026)'],
-    ['Capacité', '137 emplacements : 80 emplacements nus, 10 camping-cars, 13 mobil-homes à louer, 40 résidentiels.', 'vérifié', 'Office de tourisme du Pays de Saint-Gilles'],
+    ['Capacité', '137 emplacements (80 nus, 10 camping-cars, 13 locatifs, environ 40 résidentiels).', 'vérifié', 'Office de tourisme du Pays de Saint-Gilles'],
   ],
 };
 // fusion avec les corrections du gérant enregistrées sur cet appareil

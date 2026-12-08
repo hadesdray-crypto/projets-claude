@@ -322,3 +322,36 @@ body.plein .entete, body.plein .barre-basse { display: none; } body.plein { padd
 .itineraire { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .itineraire .bouton { flex: 1 1 auto; min-height: 44px; }
 .resto .itineraire { grid-column: 1 / -1; }
+
+/* ===== relecture : jeu, écrans du personnel ===== */
+/* jeu des enfants : ni en-tête ni barre du bas, un gros bouton « Quitter le jeu » */
+body.en-jeu .entete, body.en-jeu .barre-basse, body.en-jeu #mouette-couche { display: none; }
+body.en-jeu { padding-bottom: 16px; }
+.mj-haut { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 6px; }
+.mj-haut h1 { margin: 0; font-size: 1.25rem; text-align: left; flex: 1; }
+.mj-haut .bouton { min-height: 52px; flex: none; padding: 6px 16px; }
+.mj-jeu .mj-etapes { margin: 2px 0 4px; }
+.mj-jeu .petit { margin: 0 0 4px; }
+.mj-jeu .mj-scene { width: min(100%, calc((100svh - 190px) * .818)); margin-left: auto; margin-right: auto; }
+.mj-jeu .mj-dit { margin: 8px 0; min-height: 2.6em; }
+/* écrans du personnel : pas de barre du bas des campeurs, en-tête compact */
+body.gerant .barre-basse { display: none; }
+body.gerant { padding-bottom: 16px; }
+body.gerant .entete { padding: calc(4px + env(safe-area-inset-top)) 12px 4px; }
+body.gerant .logo { width: 32px; }
+body.gerant .nom-camping { font-size: 1.05rem; }
+body.gerant .menu-large a { padding: 6px 12px; font-size: 1rem; }
+body.gerant .barre-panier { bottom: 8px; }
+/* caisse sur tablette : produits et panier visibles sans défiler */
+@media (min-width: 768px) {
+  body.gerant main h1 { margin: 4px 0; font-size: 1.6rem; }
+  body.gerant .barre-gerant .bouton { min-height: 40px; }
+  body.gerant .total.carte { padding: 6px 16px; margin: 6px 0; }
+  body.gerant .total b { font-size: 1.8rem; }
+  body.gerant .liens-caisse { gap: 6px; margin-bottom: 6px; grid-template-columns: repeat(6, 1fr); }
+  body.gerant .liens-caisse .bouton { min-height: 40px; font-size: .88rem; padding: 4px 8px; }
+  body.gerant .categories { margin-bottom: 8px; }
+  body.gerant .categories .bouton { min-height: 40px; padding: 4px 16px; }
+  body.gerant .grille-caisse { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-bottom: 8px; }
+  body.gerant .bouton-caisse { aspect-ratio: 1.15 / 1; }
+}

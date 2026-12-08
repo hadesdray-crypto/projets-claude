@@ -226,8 +226,9 @@
     const fini = etape >= ETAPES.length;
     const pts = ETAPES.map((n, i) => `<span class="${i < etape ? 'fait' : i === etape ? 'ici' : ''}"></span>`).join('');
     const attente = !fini && etape > debloque(e);
-    racine.innerHTML = `<div class="mj">
-      <h1>${e.prenom ? echap(e.prenom) + ' et la mouette' : 'Sauve le petit de la mouette'}</h1>
+    document.body.classList.add('en-jeu');
+    racine.innerHTML = `<div class="mj mj-jeu">
+      <div class="mj-haut"><h1>${e.prenom ? echap(e.prenom) + ' et la mouette' : 'Sauve le petit de la mouette'}</h1><a class="bouton orange" id="mj-quitter" href="#aujourdhui">Quitter le jeu</a></div>
       <div class="mj-etapes" aria-label="Étapes">${pts}</div>
       <p class="petit" style="text-align:center;margin:0 0 6px">Jour ${jourNum(e)} sur ${e.jours}${fini ? '' : ' : ' + (attente ? 'le petit se repose' : TITRES[ETAPES[etape]])}</p>
       <div class="mj-scene"><canvas id="mj-cv" width="${W * K}" height="${H * K}" role="img" aria-label="Scène du jeu"></canvas></div>
@@ -243,6 +244,7 @@
         <div class="rangee-b"><button class="bouton clair" id="mj-efface" type="button">Effacer cette partie</button></div>
       </details></div>`;
     cv = $('#mj-cv', racine); cx = cv.getContext('2d');
+    window.scrollTo(0, 0); try { document.scrollingElement.scrollTop = 0; } catch (x) { /* rien */ }
     $('#mj-avance').onclick = () => { if (e.etape < ETAPES.length) { e.etape++; if (e.etape > debloque(e) && e.etape < ETAPES.length) e.bonus = e.etape; sauver(); jouerEcran(id); } };
     $('#mj-jmoins').onclick = () => { e.jours = Math.max(1, e.jours - 1); sauver(); jouerEcran(id); };
     $('#mj-jplus').onclick = () => { e.jours = Math.min(21, e.jours + 1); sauver(); jouerEcran(id); };
@@ -259,7 +261,6 @@
         if (sc.termine) return; sc.termine = true;
         if (msgCle) api.dire(DITS[msgCle] ? dit(msgCle, e) : msgCle);
         api.actions('<button class="bouton orange gros" id="mj-suite" type="button">Suite</button>');
-        try { $('#mj-suite').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (x) { /* rien */ }
         $('#mj-suite').onclick = () => { e.etape = Math.max(e.etape, etape + 1); if (suite) suite(); sauver(); jouerEcran(id); };
       },
     };
@@ -298,7 +299,7 @@
       for (let i = 0; i < 900; i++) { sc2.fillStyle = Math.random() < .5 ? 'rgba(255,245,215,.6)' : 'rgba(170,130,70,.25)'; sc2.fillRect(rnd(0, W), rnd(Y0, H), 1.6, 1.6); }
       const bosses = A === 0 ? [[180, 345]] : [[80, 335], [180, 385], [280, 330]];
       let oeufP, indiceTxt = '';
-      if (A === 2) oeufP = [rnd(70, 290), rnd(300, 400)]; else { const k = Math.floor(Math.random() * bosses.length); oeufP = bosses[k].slice(); if (A === 1) { const marq = ['étoile de mer', 'coquillage', 'tas d\'algues']; const kk = k; indiceTxt = 'Mon petit est caché près de ' + (['l\'étoile de mer', 'du coquillage', 'du tas d\'algues'][kk]) + '.'; } }
+      if (A === 2) oeufP = [rnd(70, 290), rnd(300, 400)]; else { const k = Math.floor(Math.random() * bosses.length); oeufP = bosses[k].slice(); if (A === 1) { const marq = ['étoile de mer', 'coquillage', 'tas d\'algues']; const kk = k; indiceTxt = 'Mon petit est caché près ' + (['de l\'étoile de mer', 'du coquillage', 'du tas d\'algues'][kk]) + '.'; } }
       bosses.forEach(([x, y], i) => { ell(sc2, x, y + 8, 46, 22, 'rgba(120,85,40,.28)'); ell(sc2, x, y, 44, 20, rg(sc2, x - 10, y - 8, 50, '#f8eac6', '#e3c88a'));
         if (A === 0) { etoile(sc2, x, y - 6, 20); } else { [0, 1, 2][i] === 0 ? etoile(sc2, x, y - 4, 15) : i === 1 ? coquillage(sc2, x, y - 8, 15) : algues(sc2, x, y + 4, .55, 0); } });
       if (A === 1) api.dire(dit('sable', e) + ' ' + indiceTxt, true);
@@ -542,7 +543,7 @@
 
     voler() {
       const A = lvl(e); api.dire(dit('voler', e));
-      let phase = 0, elan = 0, tapT = -9, aile = 0, gustAt = 3, gust = 0, alt = 0, vy = 0, distM = 0, vitesse = 0, hmax = 0, obst = [], nuage = 0, ecoute = false, hint = false;
+      let phase = 0, elan = 0, pret = false, tapT = -9, aile = 0, gustAt = 3, gust = 0, alt = 0, vy = 0, distM = 0, vitesse = 0, hmax = 0, obst = [], nuage = 0, ecoute = false, hint = false;
       const objectif = A === 0 ? 60 : A === 1 ? 120 : 200, X = 120, SOL = 340;
       const pas = A === 0 ? .17 : A === 1 ? .1 : .07;
       if (A === 2) api.stat('energie', 0);
@@ -557,8 +558,8 @@
           const niv = ecoute ? niveauMicro() : 0;
           if (phase === 0) {
             fond(c, t);
-            if (A > 0) { gust -= dt; gustAt -= dt; if (gustAt <= 0) { gust = 1.6; gustAt = rnd(3.5, 6); } if (A === 2) elan = Math.max(0, elan - dt * .05); }
-            elan = Math.min(1, elan + niv * dt * .35 * (A === 0 ? 1.6 : 1));
+            if (A > 0) { gust -= dt; gustAt -= dt; if (gustAt <= 0) { gust = 1.6; gustAt = rnd(3.5, 6); } if (A === 2 && elan < .9) elan = Math.max(0, elan - dt * .03); }
+            elan = Math.min(1, elan + niv * dt * .35 * (A === 0 ? 1.6 : 1)); if (elan >= 1) pret = true;
             aile = Math.max(0, aile - dt * 4);
             const h = elan * 26 + Math.abs(Math.sin(t * 4)) * 4 * (aile > 0 ? 1 : 0);
             jeune(c, X + 30, 330 - h, 1.3, t, { aile: Math.sin(t * 22) * (.15 + aile * .7) , vol: false });
@@ -567,7 +568,7 @@
             if (A === 2) api.stat('energie', elan * 100);
             if (niv > .15 && !hint) { hint = true; }
             if (ecoute) { c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(250, 395, 96, 14); c.fillStyle = '#e8516a'; c.fillRect(250, 395, 96 * niv, 14); c.fillStyle = '#17407e'; c.font = '13px "Open Sans", sans-serif'; c.fillText('Ta voix', 252, 390); }
-            if (elan >= 1) { phase = 1; alt = 20; vy = 120; api.actions(''); api.dire(dit('vol', e)); arreterMicro(); ecoute = false; }
+            if (elan >= 1 || pret) { phase = 1; alt = 20; vy = 120; api.actions(''); api.dire(dit('vol', e)); arreterMicro(); ecoute = false; }
           } else if (phase === 1) {
             c.fillStyle = lg(c, 0, 0, 0, H, ['#7ec6ee', '#bfe7fb', '#eaf7fd']); c.fillRect(0, 0, W, H);
             c.fillStyle = lg(c, 0, 380, 0, H, ['#4a97d4', '#2a66ad']); c.fillRect(0, 380, W, 60);
@@ -579,12 +580,12 @@
             if (alt < 0) { alt = 0; vy = Math.max(vy, 60); } if (alt > 330) { alt = 330; vy = Math.min(vy, 0); }
             if (A === 1) { gustAt -= dt; if (gustAt <= 0) { gust = 1.2; gustAt = rnd(3, 5); } if (gust > 0) { gust -= dt; vy -= 160 * dt; c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 4; for (let i = 0; i < 3; i++) { const yy = 120 + i * 40, xx = ((t * 300 + i * 90) % (W + 100)) - 50; c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx - 40, yy); c.stroke(); } } }
             if (A === 2) { nuage2(c, dt, t); }
-            distM += vitesse * dt; hmax = Math.max(hmax, alt / 8);
+            const vole = A === 0 || alt > 14; if (vole) distM += vitesse * dt; else vitesse = Math.max(6, vitesse - dt * 6); hmax = Math.max(hmax, alt / 8);
             const y = SOL - alt + 20;
             aile = Math.max(0, aile - dt * 3);
             jeune(c, X + 40, y, 1.2, t, { aile: Math.sin(t * 14) * .5 + aile * .3, vol: true, rot: clamp(-vy / 700, -.4, .4) });
             this.prog = distM / objectif;
-            c.fillStyle = '#17407e'; c.font = '16px "Changa One", sans-serif'; c.fillText('Distance : ' + Math.round(distM) + ' m', 10, 428); c.fillText('Hauteur : ' + Math.round(alt / 8) + ' m', 200, 428);
+            c.fillStyle = '#17407e'; c.font = '16px "Changa One", sans-serif'; c.fillText('Distance : ' + Math.round(distM) + ' m', 10, 428); c.fillText('Hauteur : ' + Math.round(alt / 8) + ' m', 200, 428); if (!vole) { c.fillStyle = '#c02b0a'; c.font = '20px "Changa One", sans-serif'; c.textAlign = 'center'; c.fillText('Tape pour le faire remonter !', W / 2, 250); c.textAlign = 'left'; }
             if (distM >= objectif && !this.termine) {
               const r = e.record = e.record || { dist: 0, haut: 0 }; r.dist = Math.max(r.dist, Math.round(distM)); r.haut = Math.max(r.haut, Math.round(hmax)); sauver();
               api.fin(DITS.voleFin[A] + (A === 2 ? ' Record de distance : ' + r.dist + ' m. Record de hauteur : ' + r.haut + ' m.' : ''));
@@ -595,10 +596,11 @@
             obst = obst.filter((o) => { o.x -= vitesse * 22 * dt; ell(c, o.x, o.y, 34, 16, 'rgba(70,80,110,.9)'); ell(c, o.x + 14, o.y - 8, 20, 12, 'rgba(70,80,110,.9)'); if (Math.abs(o.x - (X + 40)) < 30 && Math.abs(o.y - (SOL - alt + 20)) < 24) { vitesse = Math.max(4, vitesse - 6); vy -= 90; o.x = -99; } return o.x > -60; });
           }
         },
+        lire() { return { phase, distM, alt, elan, objectif }; },
         down() {
           if (this.termine) return;
           flap();
-          if (phase === 0) { const k = gust > 0 ? .3 : 1; elan = Math.min(1, elan + pas * k); }
+          if (phase === 0) { const k = gust > 0 ? .3 : 1; elan = Math.min(1, elan + pas * k); if (elan >= 1) pret = true; }
           else if (A === 0) alt = Math.min(330, alt + 45); else vy = 190;
         },
       };
@@ -744,6 +746,7 @@
     racine = document.getElementById('ecran'); if (!racine) return;
     document.body.classList.remove('plein'); window.scrollTo(0, 0);
     const sub = h && h[0];
+    document.body.classList.toggle('en-jeu', sub === 'jeu' && !!h[1]);
     if (sub === 'nouveau') return ecranNouveau();
     if (sub === 'carnet') return ecranCarnet();
     if (sub === 'jeu' && h[1]) return jouerEcran(h[1]);
@@ -752,5 +755,5 @@
   }
   const bloc = () => `<a class="bloc-mouette" href="#mouette"><img src="mouette/mouette.webp" alt="" width="84" height="71"><span><b>Sauve le petit de la mouette</b><span>Un jeu pour les enfants : cherche, soigne et apprends à voler au petit.</span></span></a>`;
   window.addEventListener('hashchange', () => { if (!/^#mouette/.test(location.hash)) nettoyer(); });
-  window.MouetteJeu = { afficher, nettoyer, blocAccueil: bloc, _etat: () => S };
+  window.MouetteJeu = { afficher, nettoyer, blocAccueil: bloc, _etat: () => S, _scene: () => sc };
 })();

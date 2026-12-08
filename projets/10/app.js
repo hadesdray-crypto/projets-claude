@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const CLE = 'camping10';
-  const VERSION_APPLI = '2026.12.08-10'; // doit être identique à « version » dans version.json
+  const VERSION_APPLI = '2026.12.08-11'; // doit être identique à « version » dans version.json
   const ROLES = {
     gerant: 'Gérant', reception: 'Réception', animateur: 'Animateur', vendeur: 'Vendeur',
   };
@@ -42,19 +42,43 @@
     return {
       version: 1,
       codes: { gerant: '1234', reception: '1234', animateur: '1234', vendeur: '1234' },
-      evenements: D.evenements.map((e) => {
-        const d = new Date(auj); d.setDate(d.getDate() + e.jour);
-        return { id: id(), titre: e.titre, texte: e.texte, type: e.type, date: dateLocale(d), heure: e.heure, photo: e.photo };
-      }),
+      evenements: [],
       boutons: D.boutons.map((b) => Object.assign({ id: id() }, b)),
       ventes: [],
-      arrivees: D.arrivees.map((a) => Object.assign({ date: dateLocale(auj) }, a)),
+      arrivees: [],
+      exemplesNettoyes: true,
     };
+  }
+  // exemples (événements, arrivées) : chargés seulement par le gérant, marqués « exemple »
+  function chargerExemples() {
+    const D = window.DEMO.exemples, auj = new Date();
+    D.evenements.forEach((e) => {
+      const d = new Date(auj); d.setDate(d.getDate() + e.jour);
+      etat.evenements.push({ id: id(), titre: e.titre, texte: e.texte, type: e.type, date: dateLocale(d), heure: e.heure, photo: e.photo, exemple: true });
+    });
+    D.arrivees.forEach((a) => etat.arrivees.push(Object.assign({ date: dateLocale(auj), exemple: true }, a)));
+    if (window.PetanqueExemples) window.PetanqueExemples.charger(etat);
+    return enregistrer();
+  }
+  function retirerExemples() {
+    etat.evenements = etat.evenements.filter((e) => !e.exemple);
+    etat.arrivees = (etat.arrivees || []).filter((a) => !a.exemple);
+    if (window.PetanqueExemples) window.PetanqueExemples.retirer(etat);
+    return enregistrer();
+  }
+  const aDesExemples = () => etat.evenements.some((e) => e.exemple) || (etat.arrivees || []).some((a) => a.exemple) || !!(window.PetanqueExemples && window.PetanqueExemples.present(etat));
+  // anciennes données : les événements et arrivées d'exemple créés d'office par les versions précédentes sont retirés une seule fois
+  function nettoyerAnciensExemples() {
+    if (etat.exemplesNettoyes) return;
+    const anciens = [['Soirée guinguette', (t) => t === 'Musique et lampions sur la place.'], ['Spectacle de magie', (t) => t === 'Pour les enfants, devant la piscine.'], ['Pizza party', (t) => /^Le .+ vient au camping\.$/.test(t)]];
+    etat.evenements = (etat.evenements || []).filter((e) => !anciens.some((a) => a[0] === e.titre && a[1](e.texte || '')));
+    etat.arrivees = (etat.arrivees || []).filter((a) => !/\(fictif\)/.test(a.nom || ''));
+    etat.exemplesNettoyes = true;
   }
   let etat;
   try { etat = JSON.parse(localStorage.getItem(CLE)); } catch (e) { etat = null; }
   if (!etat || etat.version !== 1) etat = etatDeDepart();
-  window.CaisseMigrer(etat); window.PetanqueMigrer(etat);
+  window.CaisseMigrer(etat); window.PetanqueMigrer(etat); nettoyerAnciensExemples();
   function enregistrer() {
     try { localStorage.setItem(CLE, JSON.stringify(etat)); return true; }
     catch (e) { alert("Mémoire de l'appareil pleine : la dernière modification n'est pas enregistrée. Utilisez des photos plus petites ou supprimez d'anciens événements."); return false; }
@@ -200,19 +224,19 @@
       <div class="vignettes">
         ${vignette({ href: '#programme', ancre: 'programme', img: 'images/camping/soiree.jpg', titre: 'Programme du jour', sous: duJour.length ? (duJour.length > 1 ? duJour.length + ' animations' : '1 animation') + " aujourd'hui" : 'Ce qui se passe' })}
         ${vignette({ href: 'plan.html', img: 'images/camping/plan.jpg', pos: 'center 30%', titre: 'Le plan', sous: 'Où est quoi, et vous' })}
-        ${vignette({ href: '#balades', img: 'images/chemin-plage.webp', titre: 'La plage à pied', sous: '810 m · 11 min' })}
-        ${vignette({ href: '#infos', img: 'images/camping/piscine.jpg', titre: 'Piscine', sous: 'ouverte du 1er avril au 30 septembre' })}
+        ${vignette({ href: '#balades', img: 'images/chemin-plage.webp', titre: 'La plage à pied', sous: '810 m, environ 11 min ; le site annonce 500 m' })}
+        ${vignette({ href: '#infos', img: 'images/camping/piscine.jpg', titre: 'Piscine', sous: window.DEMO.piscineOuverte() ? 'ouverte du 1er avril au 30 septembre' : 'fermée, réouverture le 1er avril' })}
         ${vignette({ href: '#balades', img: 'images/camping/mer.jpg', titre: 'Balades et sorties', sous: 'Autour du camping' })}
         ${vignette({ href: '#manger', img: 'images/camping/coucher-soleil.jpg', pos: 'center 60%', titre: 'Où manger', sous: 'Pain, restos, courses' })}
-        ${vignette({ href: '#petanque', cls: 'v-vert', titre: 'Pétanque', sous: pc ? 'Prochain concours : ' + echap(pc.nom) : 'Concours et parties' })}
+        ${vignette({ href: '#petanque', cls: 'v-vert', titre: 'Pétanque', sous: pc ? 'Prochain concours : ' + echap(pc.nom) : 'Concours en saison, dates à l\'accueil' })}
         ${vignette({ href: '#mouette', cls: 'v-ciel', fig: 'mouette/mouette.webp', titre: 'Jeu de la mouette', sous: 'Pour les enfants' })}
         ${vignette({ href: '#infos', img: 'images/camping/ping-pong.jpg', titre: 'Jeux et ping-pong', sous: 'Pour toute la famille' })}
         ${vignette({ href: '#macommande', cls: 'v-orange', titre: 'Ma commande', sous: 'Suivre ma commande' })}
       </div>
       <h2>Aujourd'hui</h2>
-      <div class="horaires">${h.map((x) => `<div class="carte horaire"><h3>${echap(x.nom)}</h3><p class="grand">${echap(x.quand)}</p><p>${echap(x.ou)}${x.fictif ? ' <span class="fictif">fictif</span>' : ''}</p></div>`).join('')}</div>
+      <div class="horaires">${h.map((x) => { const ferme = x.piscine && !window.DEMO.piscineOuverte(); return `<div class="carte horaire"><h3>${echap(x.nom)}</h3><p class="grand">${echap(ferme ? 'Piscine fermée, réouverture le 1er avril' : x.quand)}</p><p>${echap(x.ou)}</p></div>`; }).join('')}</div>
       <h2 id="programme">Programme</h2>
-      ${duJour.length ? `<ol class="programme carte">${duJour.map((e) => `<li><b>${echap(heureTexte(e.heure))}</b> ${echap(e.titre)} <span class="type">${echap(e.type)}</span></li>`).join('')}</ol>` : '<p class="carte">Rien de prévu aujourd\'hui.</p>'}
+      ${duJour.length ? `<ol class="programme carte">${duJour.map((e) => `<li><b>${echap(heureTexte(e.heure))}</b> ${echap(e.titre)} <span class="type">${echap(e.type)}</span></li>`).join('')}</ol>` : (aVenir.length ? '<p class="carte">Rien de prévu aujourd\'hui.</p>' : '<p class="carte">Rien de prévu pour l\'instant, demandez à l\'accueil.</p>')}
       <div class="affiches" id="affiches-jour"></div>
       ${aVenir.length ? '<h2>Les prochains jours</h2><div class="affiches petites" id="affiches-avenir"></div>' : ''}
       ${blocOffresDispos()}
@@ -308,6 +332,7 @@
     };
     page(`<h1>Balades et sorties</h1>
       <p>Tout ce qu'il y a à faire autour du camping, du plus près au plus loin. Distances réelles par la route depuis l'entrée du camping.</p>
+      <a class="bouton orange" style="display:flex;margin:8px 0" href="carte-environs.html">Carte des environs (1 h de route, sans internet)</a>
       <div class="filtres" role="group" aria-label="Choisir un type">${CATS.map(([k, t], n) => `<button class="puce-filtre${n ? '' : ' actif'}" data-f="${k}">${t}</button>`).join('')}</div>
       <div id="liste-autour">${tri.map(carte).join('')}</div>
       <h2>Fêtes et marchés</h2>
@@ -339,7 +364,7 @@
   }
   function ecranInfos() {
     page(`<h1>Infos pratiques</h1>
-      ${window.DEMO.infos.map((i) => `<div class="carte"><h2>${echap(i.titre)}</h2><p>${echap(i.texte).replace(/\(fictif\)/g, '<span class="fictif">fictif</span>')}</p></div>`).join('')}
+      ${window.DEMO.infos.map((i) => `<div class="carte"><h2>${echap(i.titre)}</h2><p>${echap(i.texte)}</p></div>`).join('')}
       <h2>Le camping en photos</h2>
       <div class="galerie">${PHOTOS.map((p) => `<figure><img class="zoom" src="images/camping/${p[0]}" alt="${echap(p[1])}" loading="lazy"><figcaption>${echap(p[1])}</figcaption></figure>`).join('')}</div>
       <div class="carte"><h2>Tarifs</h2><img class="emplacement-image zoom" src="images/camping/tarifs.jpg" alt="Tableau des tarifs des emplacements et des mobil-homes" loading="lazy"><p class="petit">Touchez le tableau pour l'agrandir.</p></div>
@@ -390,7 +415,7 @@
   }
 
   function barreGerant(titre) {
-    return `<div class="barre-gerant"><span class="pastille">${ROLES[role()]}</span><a class="bouton clair" href="#gerant">Accueil gérant</a><button class="bouton clair" id="quitter">Changer de rôle</button></div><h1>${titre}</h1>`;
+    return `<div class="barre-gerant"><span class="pastille">${ROLES[role()]}</span><a class="bouton clair" href="#gerant">${role() === 'gerant' ? 'Accueil gérant' : 'Mon accueil'}</a><button class="bouton clair" id="quitter">Changer de rôle</button></div><h1>${titre}</h1>`;
   }
   function brancherQuitter() { const q = $('#quitter'); if (q) q.onclick = () => { sessionStorage.removeItem('camping10_role'); location.hash = '#gerant'; afficher(); }; }
   function refus() { page(barreGerant('Accès refusé') + `<p class="carte">Le rôle ${ROLES[role()]} n'a pas accès à cette page.</p>`); brancherQuitter(); }
@@ -530,7 +555,7 @@
         <div><h2>Aperçu de l'affiche</h2><canvas class="affiche" id="apercu"></canvas></div>
       </div>
       <h2>Événements publiés</h2>
-      <div class="liste-ev">${liste.map((e) => `<div class="carte ligne-ev"><div><b>${echap(e.titre)}</b><br>${echap(dateLongue(e.date))} · ${echap(heureTexte(e.heure))} · ${echap(e.type)}</div>
+      <div class="liste-ev">${liste.map((e) => `<div class="carte ligne-ev"><div><b>${echap(e.titre)}</b>${e.exemple ? ' <span class="fictif">exemple</span>' : ''}<br>${echap(dateLongue(e.date))} · ${echap(heureTexte(e.heure))} · ${echap(e.type)}</div>
         <div class="rangee"><button class="bouton clair modif" data-id="${e.id}">Modifier</button><button class="bouton rouge suppr" data-id="${e.id}">Supprimer</button></div></div>`).join('') || '<p>Aucun.</p>'}</div>`);
     brancherQuitter();
     const lire = () => { ev.titre = $('#ev-titre').value.trim(); ev.type = $('#ev-type').value; ev.date = $('#ev-date').value; ev.heure = $('#ev-heure').value; ev.texte = $('#ev-texte').value.trim(); };
@@ -561,7 +586,7 @@
   function ecranArrivees() {
     if (!peut('arrivees')) return refus();
     const l = etat.arrivees.filter((a) => a.date === aujourdhui());
-    page(barreGerant('Arrivées du jour') + `<p class="fictif">Données fictives de démonstration.</p>
+    page(barreGerant('Arrivées du jour') + `${l.some((a) => a.exemple) ? '<p class="fictif">Exemples chargés pour essayer.</p>' : ''}
       <div class="carte"><table class="tableau" id="table-arrivees"><tr><th>Heure</th><th>Emplacement</th><th>Nom</th><th>Pers.</th></tr>
       ${l.map((a) => `<tr><td>${echap(heureTexte(a.heure))}</td><td>${echap(a.emplacement)}</td><td>${echap(a.nom)}</td><td>${a.personnes}</td></tr>`).join('') || '<tr><td colspan="4">Aucune arrivée.</td></tr>'}</table></div>`);
     brancherQuitter();
@@ -610,6 +635,11 @@
         <label class="interrupteur"><input type="checkbox" id="codes-actifs" ${etat.codesActifs ? 'checked' : ''}> Demander le code (à activer au lancement réel)</label>
         <button class="bouton large" type="submit">Enregistrer les codes</button><p class="ok" id="codes-ok" role="status"></p></form>
       <div class="carte"><a class="bouton large orange" href="#gerant/caisse-reglages">Réglages de la caisse</a></div>
+      <div class="carte" id="bloc-exemples"><h2>Pour essayer l'appli</h2>
+        <p>Rien n'est inventé dans l'appli des campeurs. Pour essayer, vous pouvez ajouter des événements, des arrivées et un concours de pétanque d'exemple, puis les retirer d'un seul geste.</p>
+        <button class="bouton large clair" id="ex-charger" type="button">Charger des exemples pour essayer</button>
+        <button class="bouton large clair" id="ex-retirer" type="button" ${aDesExemples() ? '' : 'hidden'}>Retirer les exemples</button>
+        <p class="ok" id="ex-ok" role="status"></p></div>
       <div class="carte"><h2>Sauvegarde</h2>
         <p>Les données restent sur cet appareil. <b>Pas de synchronisation entre appareils pour l'instant.</b> Pour passer à un autre appareil : Exporter ici, puis Importer là-bas.</p>
         <button class="bouton large" id="exporter">Exporter (fichier JSON)</button>
@@ -621,6 +651,8 @@
       const n = {}; for (const r of Object.keys(ROLES)) { const v = $('#code-' + r).value; if (!/^\d{4}$/.test(v)) { $('#codes-ok').textContent = 'Il faut 4 chiffres pour ' + ROLES[r] + '.'; return; } n[r] = v; }
       etat.codes = n; etat.codesActifs = $('#codes-actifs').checked; if (enregistrer()) $('#codes-ok').textContent = etat.codesActifs ? 'Codes enregistrés et activés.' : 'Codes enregistrés (pas encore demandés).';
     };
+    $('#ex-charger').onclick = () => { if (aDesExemples()) { $('#ex-ok').textContent = 'Les exemples sont déjà chargés.'; return; } if (chargerExemples()) { $('#ex-ok').textContent = 'Exemples chargés.'; $('#ex-retirer').hidden = false; } };
+    $('#ex-retirer').onclick = () => { if (retirerExemples()) { $('#ex-ok').textContent = 'Exemples retirés.'; $('#ex-retirer').hidden = true; } };
     $('#exporter').onclick = () => telecharger('camping-sauvegarde-' + aujourdhui() + '.json', JSON.stringify(etat, null, 1), 'application/json');
     $('#importer').onchange = (e) => {
       const fi = e.target.files[0]; if (!fi) return;
@@ -774,7 +806,7 @@
     } catch (e) { /* hors connexion : pas de météo */ }
     const o = offresEnCours();
     return `Bonjour à tous ! ${dateLongue(auj).replace(/^./, (c) => c.toUpperCase())} au camping.\n${meteo}` +
-      (ev.length ? `Au programme :\n${ev.map((e) => `• ${heureTexte(e.heure)} : ${e.titre}`).join('\n')}` : 'Journée détente, profitez de la piscine et de la plage !') +
+      (ev.length ? `Au programme :\n${ev.map((e) => `• ${heureTexte(e.heure)} : ${e.titre}`).join('\n')}` : 'Journée détente, profitez ' + (window.DEMO.piscineOuverte() ? 'de la piscine et de la plage' : 'de la plage') + ' !') +
       (o.length ? `\n\nOffre du moment : ${o[0].titre}${o[0].prix ? ' (' + o[0].prix + ')' : ''}` : '') + MOT_FIN;
   }
 
@@ -1172,6 +1204,8 @@
     $('#feuille-menu').hidden = true;
     const h = (location.hash || '#aujourdhui').slice(1).split('/');
     document.body.classList.toggle('gerant', h[0] === 'gerant');
+    document.body.classList.remove('en-jeu');
+    if (h[0] === 'plan') { location.replace('plan.html'); return; }
     CAISSE.nettoyer(); PETANQUE.nettoyer();
     document.querySelectorAll('.menu-large a').forEach((a) => a.classList.toggle('actif', a.getAttribute('href') === '#' + h[0]));
     if (h[0] === 'gerant') {

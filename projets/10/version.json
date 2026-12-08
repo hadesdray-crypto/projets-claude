@@ -1,7 +1,9 @@
 {
-  "version": "2026.12.08-10",
+  "version": "2026.12.08-11",
   "date": "8 décembre 2026",
   "changements": [
+    "Corrections après relecture complète : jeu, mouette, plan, pétanque, caisse, informations justes",
+    "Nouvelle carte des environs sans internet : 573 lieux à environ 1 h de route (plages, parcs, zoos, musées, patrimoine), avec Google Maps, OpenStreetMap et Copier l'adresse.",
     "Chaque adresse a trois boutons : Google Maps, OpenStreetMap et Copier l'adresse.",
     "Nouvel accueil plus beau : photos du camping, tuiles, réserver en un geste ; accueil du personnel avec le point du jour ; écran Où manger ; écran Réservations et messages",
     "Le chemin à pied jusqu'à la plage des Dunes sur la photo aérienne : 810 m, environ 11 minutes.",

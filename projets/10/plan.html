@@ -11,16 +11,20 @@
   :root { --vert: #6eaa06; --jaune-l: #efb700; --bleu-r: #09a4bf; --brun: #70421a; --soleil: #f39a1e; }
   html, body { height: 100%; overflow: hidden; }
   body { display: flex; flex-direction: column; background: #eef4ea; -webkit-tap-highlight-color: transparent; }
-  header { display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left)); background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.08); z-index: 3; }
-  header img { width: 44px; height: 44px; }
-  header h1 { font-size: 1.25rem; margin: 0; flex: 1; color: var(--bleu-fonce); }
+  header { display: flex; align-items: center; gap: 8px; padding: calc(4px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 4px calc(10px + env(safe-area-inset-left)); background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.08); z-index: 3; }
+  header img { width: 34px; height: 34px; }
+  header h1 { font-size: 1.1rem; margin: 0; flex: 1; color: var(--bleu-fonce); }
   .rond { min-width: 48px; min-height: 48px; border-radius: 999px; border: 0; background: var(--bleu-fonce); color: #fff; font: 1.05rem var(--titres); padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; }
   .rond.clair { background: #fff; color: var(--bleu-fonce); box-shadow: 0 2px 10px rgba(0,0,0,.18); }
-  .recherche { display: flex; gap: 8px; padding: 8px calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left)); background: #fff; z-index: 3; }
-  .recherche input { flex: 1; min-width: 0; min-height: 48px; font: 1.1rem var(--corps); border: 2px solid #c9d6c0; border-radius: 999px; padding: 0 18px; }
-  .puces { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0 calc(10px + env(safe-area-inset-right)) 10px calc(10px + env(safe-area-inset-left)); background: #fff; z-index: 3; scrollbar-width: none; }
+  .recherche { display: flex; gap: 8px; padding: 4px calc(10px + env(safe-area-inset-right)) 4px calc(10px + env(safe-area-inset-left)); background: #fff; z-index: 3; }
+  .recherche input { flex: 1; min-width: 0; min-height: 44px; font: 1rem var(--corps); border: 2px solid #c9d6c0; border-radius: 999px; padding: 0 16px; }
+  .recherche .rond { min-height: 44px; }
+  .puces { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 2px calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left)); background: #fff; z-index: 3; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .puces::-webkit-scrollbar { display: none; }
-  .puce { min-width: 0; min-height: 44px; padding: 0 6px; justify-content: center; border-radius: 999px; border: 2px solid #e3e8df; background: #fff; font: 600 .82rem var(--corps); color: var(--texte); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; cursor: pointer; }
+  .puce { flex: none; min-height: 44px; padding: 0 14px; justify-content: center; border-radius: 999px; border: 2px solid #e3e8df; background: #fff; font: 600 .9rem var(--corps); color: var(--texte); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
+  .puce.fort { background: var(--bleu-fonce); color: #fff; border-color: var(--bleu-fonce); }
+  .choix-emp { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .choix-emp .rond, .liste-plus .rond { min-height: 48px; }
+  .liste-plus { display: grid; gap: 8px; margin-top: 8px; }
   .puce i { flex: none; width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
   #carte { flex: 1; position: relative; overflow: hidden; touch-action: none; }
   svg { width: 100%; height: 100%; display: block; user-select: none; }
@@ -50,10 +54,10 @@
 <header>
   <img src="images/camping/logo.png" alt="">
   <h1>Plan du camping</h1>
-  <a class="rond clair" id="retour" href="index.html#plan">Retour</a>
+  <a class="rond clair" id="retour" href="index.html#aujourdhui">Retour</a>
 </header>
 <form class="recherche" id="form" autocomplete="off">
-  <input id="cherche" list="liste" placeholder="Mon emplacement (ex. P38)" aria-label="Numéro d'emplacement" enterkeyhint="search">
+  <input id="cherche" list="liste" placeholder="Mon emplacement : P38" aria-label="Numéro d'emplacement" enterkeyhint="search">
   <datalist id="liste"></datalist>
   <button class="rond" type="submit">Trouver</button>
 </form>
@@ -68,12 +72,6 @@
   <div id="legende" hidden></div>
   <div id="fiche" hidden role="dialog" aria-live="polite"><button class="rond clair fermer" id="fermer" aria-label="Fermer">×</button><div id="fiche-txt"></div></div>
 </div>
-<nav class="bas">
-  <button class="rond clair" id="tout">Tout voir</button>
-  <button class="rond" id="ici">Où suis-je ?</button>
-  <button class="rond clair" id="bLeg">Légende</button>
-  <a class="rond clair" href="../8/index.html">Vue 3D</a>
-</nav>
 <script src="plan-donnees.js"></script>
 <script src="equipements.js"></script>
 <script>
@@ -128,7 +126,7 @@
     const g = el('g', { class: 'emp' }, gE);
     el('path', { d: chemin(pts), fill: TYPES[t][1] }, g);
     const tx = el('text', { x: c[0], y: c[1], class: 'num' }, g); tx.textContent = nom;
-    g.onclick = (ev) => { ev.stopPropagation(); choisir(nom); };
+    g.onclick = (ev) => { ev.stopPropagation(); choisir(nom, true); };
     EMP[nom.toUpperCase()] = { nom, t, c, aire, g };
   }
   for (const [nom, c] of P.allees) { const t = el('text', { x: c[0], y: c[1], class: 'allee' }); t.textContent = nom.replace('Allée ', 'Allée '); }
@@ -193,12 +191,11 @@
   let dernierTap = 0;
   svg.addEventListener('click', (e) => { const t = Date.now(); if (t - dernierTap < 300) { const r = carte.getBoundingClientRect(); zoom(2, e.clientX - r.left, e.clientY - r.top); } dernierTap = t; });
   $('#plus').onclick = () => zoom(1.5); $('#moins').onclick = () => zoom(1 / 1.5);
-  $('#tout').onclick = () => { fermer(); toutVoir(); };
   svg.addEventListener('click', (e) => { if (e.target === svg || e.target.closest('#monde') && !e.target.closest('.emp,.ico')) fermer(); });
 
   // flèche plage (toujours visible au bord gauche, dans sa direction réelle)
   flecheP = el('g', { style: 'cursor:pointer' }, svg);
-  flecheP.addEventListener('click', (ev) => { ev.stopPropagation(); montrer('<h2>Aller à la plage à pied</h2><p>810 m depuis l\'entrée, environ 11 minutes : la rue jusqu\'au parking de la plage, puis le chemin dans la dune.</p><img src="images/chemin-plage.webp" alt="Chemin à pied du camping à la plage des Dunes" style="width:100%;border-radius:12px"><p class="petit">Photo aérienne IGN, tracé calculé sur les chemins IGN et OpenStreetMap.</p>'); });
+  flecheP.addEventListener('click', (ev) => { ev.stopPropagation(); montrer('<h2>Aller à la plage à pied</h2><p>810 m à pied depuis l\'entrée (environ 11 min) ; le site du camping annonce 500 m.</p><p>La rue jusqu\'au parking de la plage, puis le chemin dans la dune.</p><img src="images/chemin-plage.webp" alt="Chemin à pied du camping à la plage des Dunes" style="width:100%;border-radius:12px"><p class="petit">Photo aérienne IGN, tracé calculé sur les chemins IGN et OpenStreetMap.</p>'); });
   function majPlage() {
     const acc = (P.bat.find((b) => b[1] === 'accueil') || [0, 0, 0, [80, 120]])[3];
     const dx = P.plage[0] - acc[0], dy = P.plage[1] - acc[1], a = Math.atan2(dy, dx) * 180 / Math.PI;
@@ -212,15 +209,29 @@
   function montrer(html) { $('#fiche-txt').innerHTML = html; $('#fiche').hidden = false; $('#legende').hidden = true; }
   function fermer() { $('#fiche').hidden = true; document.querySelectorAll('.emp.choisi').forEach((g) => g.classList.remove('choisi')); }
   $('#fermer').onclick = fermer;
-  function choisir(nom) {
+  // recherche tolérante : « B5 » = B05, « P3 » trouve P03 et ses variantes, majuscules et espaces sans importance
+  function afficherEmp(nom, autres) {
     const e = EMP[String(nom).toUpperCase().replace(/\s+/g, '')]; if (!e) return false;
     document.querySelectorAll('.emp.choisi').forEach((g) => g.classList.remove('choisi'));
     e.g.classList.add('choisi'); e.g.parentNode.appendChild(e.g);
     centrer(e.c, Math.max(vue.k, 7));
     const d = distAcc(e.c);
-    montrer(`<h2>Emplacement ${e.nom}</h2><p>${TYPES[e.t][2]}</p><p>Environ ${e.aire} m²${d ? ` · à environ ${d} m de l'accueil` : ''}</p><p class="petit">${SOURCE}</p>`);
+    montrer(`<h2>Emplacement ${e.nom}</h2><p>${TYPES[e.t][2]}</p><p>Environ ${e.aire} m²${d ? ` · à environ ${d} m de l'accueil` : ''}</p>${autres && autres.length ? `<p class="petit">Autres numéros proches :</p><div class="choix-emp">${autres.map((n) => `<button class="rond clair" data-emp="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}<p class="petit">${SOURCE}</p>`);
     return true;
   }
+  function choisir(saisie, depuisCarte) {
+    if (depuisCarte) return afficherEmp(saisie);
+    const r = window.PLAN_TROUVER(saisie);
+    if (!r.liste.length) return false;
+    if (r.exact || r.liste.length === 1) { const n = r.exact || r.liste[0]; return afficherEmp(n, r.liste.filter((x) => x !== n)); }
+    montrer(`<h2>Plusieurs emplacements</h2><p>Plusieurs numéros correspondent à « ${esc(String(saisie).trim())} ». Choisissez le bon :</p><div class="choix-emp">${r.liste.map((n) => `<button class="rond" data-emp="${esc(n)}">${esc(n)}</button>`).join('')}</div>`);
+    return true;
+  }
+  $('#fiche-txt').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-emp]'); if (b) { choisir(b.dataset.emp, true); return; }
+    const a = ev.target.closest('[data-act]'); if (!a) return;
+    if (a.dataset.act === 'tout') { fermer(); toutVoir(); } else if (a.dataset.act === 'legende') { basculerLegende(); }
+  });
   function ficheLieu(nom, type, c) {
     centrer(c, Math.max(vue.k, 5));
     const d = distAcc(c), sous = { piscine: 'Ouverte du 1er avril au 30 septembre, tous les jours.', petanque: 'Terrain de pétanque du camping : concours en saison, renseignez-vous à l\'accueil.', accueil: 'Horaires annoncés : 9 h – 12 h et 14 h – 18 h (à confirmer à l\'accueil).', entree: 'Entrée du camping, 15 rue du Gournail.' }[type] || '';
@@ -230,7 +241,7 @@
 
   // recherche
   $('#liste').innerHTML = Object.values(EMP).map((e) => e.nom).sort((a, b) => a.localeCompare(b, 'fr', { numeric: true })).map((n) => `<option value="${n}">`).join('');
-  $('#form').onsubmit = (ev) => { ev.preventDefault(); const v = $('#cherche').value.trim(); if (!v) return; if (!choisir(v)) montrer(`<h2>Introuvable</h2><p>Aucun emplacement « ${v.replace(/[<>&"]/g, '')} ». Exemple : P38, A16, B01.</p>`); $('#cherche').blur(); };
+  $('#form').onsubmit = (ev) => { ev.preventDefault(); const v = $('#cherche').value.trim(); if (!v) return; if (!choisir(v)) montrer(`<h2>Introuvable</h2><p>Aucun emplacement « ${v.replace(/[<>&"]/g, '')} ». Les numéros ressemblent à P38, A16 ou B01.</p>`); $('#cherche').blur(); };
   $('#cherche').addEventListener('change', () => { if (EMP[$('#cherche').value.trim().toUpperCase()]) $('#form').requestSubmit(); });
 
   // puces
@@ -238,9 +249,11 @@
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const COURT = { laverie: 'Laverie', services: 'Services', accueil: 'Accueil', sanitaires: 'Sanitaires', piscine: 'Piscine', petanque: 'Pétanque', jeux: 'Jeux', animation: 'Animation', poubelles: 'Poubelles', entree: 'Entrée' };
   const ordreSan = {};
-  $('#puces').innerHTML = PUCES.map((t) => `<button class="puce" data-t="${t}"><i style="background:${(PICTOS[t] || [t === 'laverie' ? '#1f78d1' : '#2f9e44'])[0]}"></i>${COURT[t]}</button>`).join('');
+  $('#puces').innerHTML = '<button class="puce fort" data-t="ici">Où suis-je ?</button>' + PUCES.map((t) => `<button class="puce" data-t="${t}"><i style="background:${(PICTOS[t] || [t === 'laverie' ? '#1f78d1' : '#2f9e44'])[0]}"></i>${COURT[t]}</button>`).join('') + '<button class="puce" data-t="plus">Plus</button>';
   $('#puces').onclick = (ev) => {
     const b = ev.target.closest('.puce'); if (!b) return; const t = b.dataset.t;
+    if (t === 'ici') return ouSuisJe();
+    if (t === 'plus') { montrer(`<h2>Plus</h2><div class="liste-plus"><button class="rond" data-act="tout">Tout voir</button><button class="rond clair" data-act="legende">Légende</button><a class="rond clair" href="../8/index.html">Vue 3D</a><a class="rond clair" href="images/camping/plan.jpg">Plan officiel (photo)</a></div>`); return; }
     if (t === 'laverie') { const l = ICONES.find((i) => /laverie/i.test(i[2])); if (l) ficheLieu(l[2], 'sanitaires', l[1]); return; }
     if (t === 'services') { const E = window.EQUIP; montrer(`<h2>Services du camping</h2>${E ? E.fiche('camping', esc) + E.autres.map((a) => `<p><b>${esc(a[0])}</b> : ${esc(a[1])}<br><small>${esc(a[2] === 'vérifié' ? a[3] : 'À confirmer : ' + a[3])}</small></p>`).join('') : ''}<p class="petit">Mise à jour : ${E ? E.maj : ''}.</p>`); return; }
     const l = ICONES.filter((i) => i[0] === t); if (!l.length) return;
@@ -251,7 +264,7 @@
 
   // légende
   $('#legende').innerHTML = Object.values(TYPES).map(([n, c]) => `<div><b style="background:${c}"></b>${n}</div>`).join('') + '<div><b style="background:#70421a"></b>Bâtiment</div><div><b style="background:#bfe6ff;border:1px solid #3a8fd8"></b>Piscine couverte</div><div><b style="background:#fff;border:1px solid #ccc"></b>Route</div>';
-  $('#bLeg').onclick = () => { const l = $('#legende'); l.hidden = !l.hidden; if (!l.hidden) $('#fiche').hidden = true; };
+  const basculerLegende = () => { const l = $('#legende'); l.hidden = !l.hidden; if (!l.hidden) $('#fiche').hidden = true; };
 
   // ---------- où suis-je (GPS → Lambert-93 → plan) ----------
   function lambert93(lon, lat) {
@@ -268,7 +281,7 @@
   }
   window.__versPlan = versPlan;
   let moi = null, suivi = null;
-  $('#ici').onclick = () => {
+  function ouSuisJe() {
     if (!navigator.geolocation) return montrer('<h2>Position indisponible</h2><p>Ce téléphone ne donne pas sa position.</p>');
     montrer('<h2>Recherche de votre position…</h2><p>Autorisez la position si le téléphone le demande.</p>');
     if (suivi !== null) navigator.geolocation.clearWatch(suivi);
@@ -281,15 +294,18 @@
       moi.setAttribute('transform', `translate(${c[0]} ${c[1]})`); moi.querySelector('.halo').setAttribute('r', Math.min(40, p.coords.accuracy || 10));
       if (premier) { premier = false; centrer(c, Math.max(vue.k, 6)); montrer(`<h2>Vous êtes ici</h2><p>Point bleu, précision d'environ ${Math.round(p.coords.accuracy)} m.</p>`); }
     }, (err) => { suivi = null; montrer(`<h2>Position refusée</h2><p>${err.code === 1 ? 'Autorisez la position pour ce site dans les réglages du téléphone.' : 'Position introuvable pour le moment. Réessayez dehors.'}</p>`); }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
-  };
+  }
 
   // ---------- départ ----------
   if (document.referrer === '' && history.length <= 1) $('#retour').href = 'index.html';
   $('#retour').onclick = (e) => { if (history.length > 1 && document.referrer.includes('/10/')) { e.preventDefault(); history.back(); } };
   window.addEventListener('resize', toutVoir);
   toutVoir();
-  const q = new URLSearchParams(location.search).get('emp') || location.hash.slice(1);
+  const params = new URLSearchParams(location.search);
+  const q = params.get('emp') || location.hash.slice(1);
   if (q) choisir(decodeURIComponent(q));
+  const lieu = params.get('lieu');
+  if (lieu && window.EQUIP) { const l = ICONES.find((i) => window.EQUIP.cle(i[2]) === lieu); if (l) ficheLieu(l[2], l[0], l[1]); }
 })();
 </script>
 </body>

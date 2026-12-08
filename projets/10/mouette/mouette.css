@@ -5,8 +5,8 @@ body.plein #mouette-couche { display: none; }
 #mouette-oiseau.prise { cursor: grabbing; filter: drop-shadow(0 12px 10px rgba(23, 64, 126, .35)); }
 #mouette-oiseau[hidden], #mouette-bulle[hidden] { display: none; }
 img.logo.mouette-logo { cursor: pointer; }
-#mouette-bulle { pointer-events: auto; position: fixed; display: flex; flex-direction: column; gap: 8px; background: #fff; border-radius: 20px; padding: 12px 14px; box-shadow: 0 8px 26px rgba(23, 64, 126, .32); border: 3px solid var(--bleu); color: var(--texte); font-size: 1.02rem; line-height: 1.35; overflow: hidden; }
-#mouette-bulle .mb-texte { overflow-y: auto; overscroll-behavior: contain; flex: 0 1 auto; min-height: 0; }
+#mouette-bulle { pointer-events: auto; position: fixed; display: flex; flex-direction: column; gap: 8px; background: #fff; border-radius: 20px; padding: 12px 14px; box-shadow: 0 8px 26px rgba(23, 64, 126, .32); border: 3px solid var(--bleu); color: var(--texte); font-size: 1.02rem; line-height: 1.35; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; }
+#mouette-bulle .mb-texte { overflow-y: auto; overscroll-behavior: contain; flex: 0 1 auto; min-height: 3.4em; }
 #mouette-bulle > * { flex: none; }
 #mouette-bulle > .mb-texte { flex: 0 1 auto; }
 #mouette-bulle .mb-texte p { margin: 0 0 6px; }
