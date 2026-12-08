@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://hadesdray-crypto.github.io/projets-claude/projets/10/site/sitemap.xml

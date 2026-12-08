@@ -1,0 +1,70 @@
+/* Site du camping : s'appuie sur ../theme.css (couleurs et polices du logo) */
+html { scroll-behavior: smooth; scroll-padding-top: 130px; }
+body { font-size: 17px; overflow-x: hidden; }
+img { max-width: 100%; height: auto; display: block; }
+.evitement { position: absolute; left: -999px; top: 0; background: #fff; padding: 10px 16px; z-index: 100; }
+.evitement:focus { left: 8px; top: 8px; }
+
+.entete { position: sticky; top: 0; z-index: 30; background: #fff; box-shadow: 0 2px 10px rgba(31,79,156,.18);
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; padding: 6px 12px; }
+.marque { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--violet); font-family: var(--titres); font-size: 1.3rem; }
+.marque img { width: 52px; height: 44px; }
+.reserver { min-height: 44px; padding: 6px 20px; font-size: 1.05rem; }
+.menu { grid-column: 1 / -1; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
+.menu a { flex: none; padding: 8px 12px; border-radius: 999px; text-decoration: none; color: var(--violet); font-weight: 600; font-size: .95rem; white-space: nowrap; }
+.menu a:hover { background: var(--bleu); }
+@media (min-width: 1100px) {
+  .entete { grid-template-columns: auto 1fr auto; padding: 8px 28px; }
+  .menu { grid-column: auto; justify-content: center; flex-wrap: wrap; overflow: visible; }
+  html { scroll-padding-top: 90px; }
+}
+
+.vedette { min-height: 70vh; display: flex; align-items: center; padding: 40px 6vw; color: #fff;
+  background: linear-gradient(90deg, rgba(23,64,126,.82), rgba(23,64,126,.35)), url(../images/camping/coucher-soleil.jpg) center / cover; }
+.vedette-texte { max-width: 640px; }
+.vedette h1 { color: #fff; font-size: clamp(2.2rem, 7vw, 3.8rem); text-shadow: 0 2px 8px rgba(0,0,0,.35); }
+.surtitre { font-family: var(--titres); font-size: 1.2rem; color: var(--orange); margin: 0; }
+.accroche { font-size: 1.25rem; }
+.vedette .bouton { margin: 4px 8px 4px 0; }
+.petit { font-size: .9rem; color: var(--ardoise); }
+.vedette .petit { color: #eef; }
+
+.bloc { padding: 44px 6vw; max-width: 1200px; margin: 0 auto; }
+.clair { max-width: none; background: #fff; }
+.clair > * { max-width: 1100px; margin-left: auto; margin-right: auto; }
+.bloc > h2 { font-size: 2rem; border-bottom: 4px solid var(--orange); display: inline-block; padding-bottom: 4px; }
+.clair > h2 { display: block; width: fit-content; }
+.deux { display: grid; grid-template-columns: 1fr; gap: 24px; align-items: start; }
+@media (min-width: 900px) { .deux { grid-template-columns: 1fr 1fr; } .deux.inverse > figure { order: 0; } }
+figure { margin: 0; }
+figure img, .photos img { border-radius: var(--rayon); box-shadow: var(--ombre); }
+figcaption { font-size: .85rem; color: var(--ardoise); margin-top: 6px; }
+.photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 22px auto; }
+.bouton { margin: 4px 8px 4px 0; text-align: center; }
+.chiffres { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.chiffres li { background: #fff; border-radius: 14px; box-shadow: var(--ombre); padding: 10px 12px; }
+.chiffres strong { display: block; font-family: var(--titres); font-size: 1.6rem; color: var(--bleu-fonce); font-weight: 400; }
+.prix { background: #fff7e6; border-left: 6px solid var(--orange); padding: 10px 14px; border-radius: 8px; }
+.clair .prix { background: #fff7e6; }
+
+.cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.cartes .carte { margin: 0; }
+.cartes h3 { margin-top: 0; }
+.cartes .dist { font-weight: 700; color: var(--bleu-fonce); }
+.agenda { list-style: none; padding: 0; display: grid; gap: 10px; }
+.agenda li { background: #fff; border-radius: 12px; box-shadow: var(--ombre); padding: 10px 14px; }
+.clair .agenda li { background: var(--fond); }
+.statut { display: inline-block; font-size: .8rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; margin-left: 6px; }
+.statut.ok { background: #dff3c4; color: #2e5a00; }
+.statut.conf { background: #ffe9bf; color: #7a4a00; }
+#liste-services ul { padding-left: 20px; }
+.cadre-appli { width: 100%; max-width: 480px; height: 640px; border: 3px solid var(--bleu-fonce); border-radius: var(--rayon); display: block; margin: 12px auto; background: #fff; }
+
+.a-completer { border: 3px dashed var(--ardoise); border-radius: 14px; padding: 8px 16px; background: #fffdf2; }
+.a-completer p { margin: 6px 0; }
+.vide { background: #ffeaa0; padding: 1px 8px; border-radius: 6px; }
+
+.pied { background: var(--violet); color: #fff; padding: 30px 6vw; }
+.pied a { color: #fff; }
+.pied .petit { color: #d8e2f5; }
+.pied .a-completer { color: var(--texte); }
