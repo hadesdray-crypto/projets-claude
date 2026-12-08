@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const CLE = 'camping10';
-  const VERSION_APPLI = '2026.12.08-9'; // doit être identique à « version » dans version.json
+  const VERSION_APPLI = '2026.12.08-10'; // doit être identique à « version » dans version.json
   const ROLES = {
     gerant: 'Gérant', reception: 'Réception', animateur: 'Animateur', vendeur: 'Vendeur',
   };
@@ -225,6 +225,23 @@
   }
 
   // --- Où manger ---
+  // --- itinéraires : Google Maps, OpenStreetMap, copier l'adresse ---
+  const DEPART_CAMPING = [46.605867, -1.845287];
+  function boutonsItineraire(l, aPied) {
+    const mode = aPied ? 'walking' : 'driving';
+    const g = `https://www.google.com/maps/dir/?api=1&origin=${DEPART_CAMPING[0]},${DEPART_CAMPING[1]}&destination=${l.lat},${l.lon}&travelmode=${mode}`;
+    const o = `https://www.openstreetmap.org/directions?engine=${aPied ? 'fossgis_osrm_foot' : 'fossgis_osrm_car'}&route=${DEPART_CAMPING[0]}%2C${DEPART_CAMPING[1]}%3B${l.lat}%2C${l.lon}`;
+    const adr = [l.nom, l.ville || ''].filter(Boolean).join(', ') + ` (${(+l.lat).toFixed(5)}, ${(+l.lon).toFixed(5)})`;
+    return `<div class="rangee itineraire"><a class="bouton orange" href="${g}" target="_blank" rel="noopener">Google Maps</a><a class="bouton clair" href="${o}" target="_blank" rel="noopener">OpenStreetMap</a><button type="button" class="bouton clair copier-adresse" data-adresse="${echap(adr)}">Copier l'adresse</button></div>`;
+  }
+  document.addEventListener('click', async (ev) => {
+    const b = ev.target.closest('.copier-adresse'); if (!b) return;
+    const t = b.dataset.adresse; let ok = false;
+    try { if (window.AppCamping && AppCamping.copier) { AppCamping.copier(t); ok = true; } else { await navigator.clipboard.writeText(t); ok = true; } } catch (e) { /* repli */ }
+    if (!ok) { const z = document.createElement('textarea'); z.value = t; document.body.appendChild(z); z.select(); try { ok = document.execCommand('copy'); } catch (e) { /* rien */ } z.remove(); }
+    const avant = b.textContent; b.textContent = ok ? 'Adresse copiée' : 'Copie impossible'; setTimeout(() => { b.textContent = avant; }, 1800);
+  });
+
   function ecranManger() {
     const R = window.RESTOS || [], A = window.AUTOUR || { depart: [46.605867, -1.845287] };
     const GROUPES = [
@@ -237,7 +254,7 @@
     const carte = (l) => `<div class="carte resto"><div class="resto-nom"><h3>${echap(l.nom)}</h3><p class="petit">${echap(l.type)}${l.cuisine ? ' · ' + echap(l.cuisine) : ''}</p></div>
       <p class="resto-dist"><b>${km(l.vol)}</b><span class="petit">à vol d'oiseau</span></p>
       <p class="petit resto-h">Horaires à vérifier</p>
-      <a class="bouton clair" href="${iti(l)}" target="_blank" rel="noopener">Itinéraire</a></div>`;
+      ${boutonsItineraire(l, l.vol <= 1500)}</div>`;
     const blocs = GROUPES.map(([k, titre, types]) => {
       const l = R.filter((r) => types.includes(r.type)).sort((a, b) => a.vol - b.vol);
       return l.length ? `<section class="groupe-manger" data-g="${k}"><h2>${titre} <span class="nb">${l.length}</span></h2>${l.map(carte).join('')}</section>` : '';
@@ -286,7 +303,7 @@
         <p class="chiffres">${ch.join('')}</p>
         <p><b>${dist}</b>${l.planOfficiel ? ` · accès le plus proche à environ ${l.planOfficiel} m (plan officiel du camping)` : ''}</p>
         <p>${echap(l.texte)}</p><p class="petit">Quand : ${echap(l.saison)}</p>
-        <div class="rangee">${l.lat ? `<a class="bouton clair" href="${iti(l, l.pied && l.pied <= 3000 ? 'fossgis_osrm_foot' : 'fossgis_osrm_car')}" target="_blank" rel="noopener">Itinéraire</a>` : ''}${l.site ? `<a class="bouton clair" href="${echap(l.site)}" target="_blank" rel="noopener">Site</a>` : ''}</div>
+        ${l.lat ? boutonsItineraire(l, l.pied && l.pied <= 3000) : ''}<div class="rangee">${l.site ? `<a class="bouton clair" href="${echap(l.site)}" target="_blank" rel="noopener">Site</a>` : ''}</div>
         <p class="petit">Source : ${echap(l.source)}.</p></div>`;
     };
     page(`<h1>Balades et sorties</h1>

@@ -318,3 +318,7 @@ body.plein .entete, body.plein .barre-basse { display: none; } body.plein { padd
 }
 @media (min-width: 1000px) { .vignettes { grid-template-columns: repeat(4, 1fr); } .vignettes-gerant { grid-template-columns: repeat(4, 1fr); } }
 .groupes-gerant { display: block; }
+
+.itineraire { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.itineraire .bouton { flex: 1 1 auto; min-height: 44px; }
+.resto .itineraire { grid-column: 1 / -1; }
