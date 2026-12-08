@@ -64,10 +64,10 @@ const sol = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000),
 sol.rotation.x = -Math.PI / 2; sol.position.set(cx, 0, -cy); scene.add(sol);
 
 // ---------- calques
-const calques = { batiments: new THREE.Group(), arbres: new THREE.Group(), routes: new THREE.Group(), obstacles: new THREE.Group(), zones: new THREE.Group(), vegetation: new THREE.Group(), reperes: new THREE.Group(), etiquettes: new THREE.Group(), photo: new THREE.Group() };
+const calques = { batiments: new THREE.Group(), arbres: new THREE.Group(), routes: new THREE.Group(), obstacles: new THREE.Group(), zones: new THREE.Group(), vegetation: new THREE.Group(), reperes: new THREE.Group(), etiquettes: new THREE.Group(), emplacements: new THREE.Group(), photo: new THREE.Group() };
 for (const g of Object.values(calques)) scene.add(g);
 calques.photo.visible = false;
-const NOMS = { batiments: 'Bâtiments', arbres: 'Arbres', routes: 'Routes et chemins', obstacles: 'Clôtures et murets', zones: 'Zones (eau, sport, parking, mobil-homes)', vegetation: 'Zones boisées', reperes: 'Repères (piscine, accueil, entrée…)', etiquettes: 'Numéros', photo: 'Photo aérienne (vérification)' };
+const NOMS = { batiments: 'Bâtiments', arbres: 'Arbres', routes: 'Routes et chemins', obstacles: 'Clôtures et murets', zones: 'Zones (eau, sport, parking, mobil-homes)', vegetation: 'Zones boisées', reperes: 'Repères (piscine, accueil, entrée…)', etiquettes: 'Numéros', emplacements: 'Emplacements (plan officiel 2026)', photo: 'Photo aérienne (vérification)' };
 
 function ruban(paires, largeur, couleur, y, opacite = 1, ordre = 0) {
   // paires : [[x1,y1,x2,y2],...] -> bandes plates au sol
@@ -306,6 +306,7 @@ function icone(x, type, cx0, cy0, r) {
   else if (type === 'accueil') { x.beginPath(); x.moveTo(-r * 0.6, -2); x.lineTo(0, -r * 0.6); x.lineTo(r * 0.6, -2); x.closePath(); x.fill(); x.fillRect(-r * 0.4, -2, r * 0.8, r * 0.55); }
   else if (type === 'entree') { x.rotate(-0.4); x.fillRect(-r * 0.7, -6, r * 1.4, 12); x.fillStyle = '#222'; for (let i = -3; i < 3; i++) x.fillRect(-r * 0.7 + (i + 3) * r * 0.24 + 4, -6, r * 0.11, 12); }
   else if (type === 'parking') { x.font = 'bold 46px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('P', 0, 3); }
+  else if (type.startsWith('lettre:')) { x.font = 'bold 40px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(type.slice(7), 0, 3); }
   else { x.beginPath(); x.moveTo(-r * 0.62, 4); x.lineTo(-r * 0.4, -r * 0.35); x.lineTo(r * 0.4, -r * 0.35); x.lineTo(r * 0.62, 4); x.closePath(); x.fill(); x.fillRect(-r * 0.62, 4, r * 1.24, r * 0.3); }
   x.restore();
 }
@@ -329,6 +330,7 @@ function ajouterRepere(nom, sous, type, couleur, x, y, haut, fiche, ancre = [0.5
   REPS.push({ nom, x, y, haut, fiche, ancre: [...ancre], ancre0: ancre, sprite: s, ratio: s.scale.x / s.scale.y });
 }
 const A_CONFIRMER = 'position à confirmer sur place (relevée sur l\'orthophoto IGN)';
+const A_PLAN = 'plan officiel 2026 calé sur l\'orthophoto IGN : position à quelques mètres près';
 function zonePlate(pts, couleur, op, opPhoto, y, bord, fiche) {
   const m = aplat(pts, couleur, op, y); m.userData.fiche = fiche; calques.zones.add(m, contour(pts, y + 0.01, bord)); pickables.push(m); zonesRep.push({ mat: m.material, op, opPhoto });
 }
@@ -351,8 +353,9 @@ if (R) {
   calques.zones.add(voute, new THREE.LineSegments(ag, new THREE.LineBasicMaterial({ color: 0x1b5fa0 })));
   pickables.push(voute); if (zonePiscineCouverte) zonePiscineCouverte.maille = voute;
   ajouterRepere('Piscine couverte', 'à confirmer', 'piscine', '#1f78d1', P.x, P.y, P.h + 12, () => `Piscine couverte<br>voûte vitrée d'environ ${fmt(P.L)} × ${fmt(P.l)} m, ${fmt(P.h)} m de haut<br>${A_CONFIRMER}`, [1, 0]);
-  const a = R.accueil;
-  ajouterRepere('Accueil', 'à confirmer', 'accueil', '#d63a32', a.x, a.y, 4, () => `Accueil<br>bâtiment à toit orange sous la piscine, probable accueil et bar<br>${A_CONFIRMER}`, [1, 1]);
+  const PO = window.PLAN_OFFICIEL, bPO = (t) => PO && PO.batiments.find(b => b.type === t);
+  const a = bPO('accueil') ? { x: bPO('accueil').c[0], y: bPO('accueil').c[1] } : R.accueil;
+  ajouterRepere('Accueil', PO ? 'plan officiel' : 'à confirmer', 'accueil', '#d63a32', a.x, a.y, 6, () => PO ? `Accueil<br>près de l'entrée, d'après le plan officiel du camping 2026<br>${A_PLAN}` : `Accueil<br>bâtiment à toit orange sous la piscine, probable accueil et bar<br>${A_CONFIRMER}`, [1, 1]);
   const e = R.entree;
   ajouterRepere('Entrée', 'à confirmer', 'entree', '#b07d00', e.x, e.y, 46, () => `Entrée<br>barrière jaune et noire sur la route qui longe le côté est<br>${A_CONFIRMER}`, [1, 0]);
   { // barrière : lattes jaunes et noires en travers de la voie
@@ -365,8 +368,49 @@ if (R) {
   zonePlate(pk.pts, 0xe3cf9a, 0.8, 0.22, 0.08, 0xb09a5c, fPk); zonePlate(pk.pts2, 0xe3cf9a, 0.8, 0.22, 0.08, 0xb09a5c, fPk);
   const cp = cen(pk.pts); ajouterRepere('Parking', 'à confirmer', 'parking', '#3b5bb5', cp[0], cp[1], 8, fPk, [0, 0]);
   const mh = R.mobilhomes;
-  zonePlate(mh.pts, 0xff9a3c, 0.2, 0.08, 0.07, 0xe0802a, () => `Mobil-homes<br>zone boisée, environ ${Math.round(aire(mh.pts))} m² · mobil-homes à placer un par un par le gérant<br>${A_CONFIRMER}`);
-  const cm = cen(mh.pts); ajouterRepere('Mobil-homes', 'à placer un par un par le gérant', 'mobil', '#d9731a', cm[0], cm[1], 16, () => `Mobil-homes<br>zone boisée : mobil-homes à placer un par un par le gérant<br>${A_CONFIRMER}`);
+  if (!window.PLAN_OFFICIEL) zonePlate(mh.pts, 0xff9a3c, 0.2, 0.08, 0.07, 0xe0802a, () => `Mobil-homes<br>zone boisée, environ ${Math.round(aire(mh.pts))} m² · mobil-homes à placer un par un par le gérant<br>${A_CONFIRMER}`);
+  const cm = cen(mh.pts); if (!window.PLAN_OFFICIEL) ajouterRepere('Mobil-homes', 'à placer un par un par le gérant', 'mobil', '#d9731a', cm[0], cm[1], 16, () => `Mobil-homes<br>zone boisée : mobil-homes à placer un par un par le gérant<br>${A_CONFIRMER}`);
+}
+
+// ---------- plan officiel 2026 : 137 emplacements numérotés, bâtiments, allées
+const TYPES_EMP = { emplacement: ['Emplacement', 0x6eaa06], locatif: ['Locatif (mobil-home à louer)', 0xefb700], residentiel: ['Résidentiel', 0x09a4bf], urgence: ["En cas d'urgence", 0xcf0000] };
+const EMPS = [];
+function etiquetteSol(texte, larg) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 128; c.height = 64;
+  x.font = 'bold 40px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 7; x.strokeStyle = 'rgba(255,255,255,0.95)'; x.strokeText(texte, 64, 34); x.fillStyle = '#14246b'; x.fillText(texte, 64, 34);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); sp.scale.set(larg, larg / 2, 1); sp.renderOrder = 9; return sp;
+}
+if (window.PLAN_OFFICIEL) {
+  const PO = window.PLAN_OFFICIEL;
+  for (const e of PO.emplacements) {
+    const [nomT, coul] = TYPES_EMP[e.type] || TYPES_EMP.emplacement;
+    const m = aplat(e.pts, coul, 0.55, 0.12); m.userData.fiche = () => `<b>Emplacement ${e.nom}</b><br>${nomT} · environ ${e.aire} m²<br><small>${A_PLAN}</small>`;
+    m.userData.emp = e; calques.emplacements.add(m, contour(e.pts, 0.13, 0xffffff)); pickables.push(m);
+    const l = etiquetteSol(e.nom, 6); l.position.copy(W3(e.c[0], e.c[1], 1.2)); calques.emplacements.add(l);
+    EMPS.push({ e, m, coul });
+  }
+  const NOMS_BAT = { sanitaires: ['S', '#1f78d1'], animation: ['A', '#d9731a'], remise: ['R', '#7a4a1a'], poubelles: ['P', '#2f9e44'], petanque: ['B', '#d9731a'] };
+  for (const b of PO.batiments) {
+    if (b.type === 'piscine' || b.type === 'accueil') continue;
+    if (b.type !== 'petanque') { const m = aplat(b.pts, 0x8a5520, 0.6, 0.14); m.userData.fiche = () => `<b>${b.nom}</b><br><small>${A_PLAN}</small>`; calques.emplacements.add(m, contour(b.pts, 0.15, 0x5a3510)); pickables.push(m); }
+    else { const m = aplat(b.pts, 0xdedede, 0.8, 0.14); m.userData.fiche = () => `<b>${b.nom}</b><br><small>${A_PLAN}</small>`; calques.emplacements.add(m, contour(b.pts, 0.15, 0x888888)); pickables.push(m); }
+    const [lt, cl] = NOMS_BAT[b.type] || ['?', '#555555'];
+    ajouterRepere(b.nom.split(',')[0].replace(' (sanitaires)', ''), 'plan officiel', 'lettre:' + lt, cl, b.c[0], b.c[1], 7, () => `<b>${b.nom}</b><br><small>${A_PLAN}</small>`, [0.5, 0]);
+  }
+  for (const o of PO.autres) if (o.type === 'jeux') ajouterRepere(o.nom, 'plan officiel', 'lettre:J', '#d9731a', o.c[0], o.c[1], 7, () => `<b>${o.nom}</b><br><small>${A_PLAN}</small>`, [0.5, 0]);
+  for (const a of PO.allees) { const s = sprite(a.nom, '#2f6b1a'); s.position.copy(W3(a.c[0], a.c[1], 3)); calques.emplacements.add(s); }
+  // trouver un emplacement
+  const sel = document.getElementById('selEmp');
+  if (sel) {
+    sel.innerHTML = '<option value="">Emplacement…</option>' + PO.emplacements.map(e => e.nom).sort((a, b) => a.localeCompare(b, 'fr', { numeric: true })).map(n => `<option>${n}</option>`).join('');
+    sel.onchange = () => {
+      const t = EMPS.find(x => x.e.nom === sel.value); if (!t) return;
+      EMPS.forEach(x => { x.m.material.color.setHex(x.coul); x.m.material.opacity = 0.55; });
+      t.m.material.color.setHex(0xff3b8d); t.m.material.opacity = 0.9; calques.emplacements.visible = true;
+      vueSur(t.e.c[0], t.e.c[1], 70, 0.95); montrerFiche(t.m.userData.fiche());
+    };
+  }
 }
 const numBloc = (b) => b.num ?? NUM[b.id];
 let etiqBlocs = [];
@@ -664,7 +708,8 @@ const hex = (c) => '#' + c.toString(16).padStart(6, '0');
   let h = '<b>Légende</b>';
   for (const k of Object.keys(CATS)) h += `<div class="lg"><i style="background:${hex(CATS[k].c)}"></i>${CATS[k].nom}</div>`;
   for (const [n, c] of COULEURS_AUTRES) h += `<div class="lg"><i style="background:${hex(c)}"></i>${n}</div>`;
-  h += '<small>Piscine couverte, accueil, entrée, parking et zone des mobil-homes : positions relevées sur l\'orthophoto IGN, à confirmer sur place. Toits : deux ou quatre pans (pente ≈ 30°), plats pour les petites annexes. Les chiffres renvoient à la liste.</small>';
+  if (window.PLAN_OFFICIEL) { h += '<b>Emplacements (plan officiel 2026)</b>'; for (const k of Object.keys(TYPES_EMP)) h += `<div class="lg"><i style="background:${hex(TYPES_EMP[k][1])}"></i>${TYPES_EMP[k][0]}</div>`; }
+  h += '<small>Emplacements, accueil, sanitaires, salle d\'animation : plan officiel du camping 2026 calé sur la photo aérienne IGN (à quelques mètres près). Piscine couverte, entrée et parking : relevés sur l\'orthophoto IGN, à confirmer sur place. Toits : deux ou quatre pans (pente ≈ 30°), plats pour les petites annexes. Les chiffres renvoient à la liste.</small>';
   $('#legende').innerHTML = h;
 }
 function majListe() {
