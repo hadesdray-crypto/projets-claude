@@ -247,6 +247,7 @@
   function ecranGerantAccueil() {
     const tuiles = [
       ['evenements', '#gerant/diffuser', 'Diffuser partout', 'orange'],
+      ['evenements', '#gerant/accueil', "Donner l'appli (code à scanner)", ''],
       ['evenements', '#gerant/evenements', 'Publier un événement', 'violet'],
       ['evenements', '#gerant/offres', 'Offres et places libres', ''],
       ['reglages', '#gerant/reseaux', 'Mes réseaux', 'clair'],
@@ -520,6 +521,7 @@
     const b = $('#partager-appli'); if (!b) return;
     b.onclick = async () => {
       const d = { title: 'Camping Amitié & Nature', text: "L'appli du camping Amitié & Nature : programme, plan, offres.", url: lienAppli() };
+      if (window.AppCamping) return window.AppCamping.partagerTexte(d.text + ' ' + d.url);
       try { if (navigator.share) await navigator.share(d); else { await navigator.clipboard.writeText(d.url); b.textContent = 'Lien copié !'; } } catch (e) { /* annulé */ }
     };
   }
@@ -719,9 +721,15 @@
     $('#m-boutons').innerHTML = `<button class="bouton large orange" id="m-publier">Publier</button>
       ${reseaux.length ? `<p class="petit">À faire sur chaque réseau (touchez pour publier, il se coche) :</p><div class="grille-reseaux">${reseaux.map((r) => { const t = RESEAUX[r.type] || RESEAUX.autre; return `<button class="bouton reseau publier-r" data-id="${r.id}" style="background:${t.couleur};color:${couleurTexte(t.couleur)}">${echap(r.nom || t.nom)}</button>`; }).join('')}</div>` : '<p class="petit">Astuce : ajoutez vos réseaux dans « Mes réseaux » pour les cocher au fur et à mesure.</p>'}`;
     const publier = async (bouton, ou) => {
-      const m = message(); try { await navigator.clipboard.writeText(m); } catch (e) { /* pas de presse-papiers */ }
+      const m = message(); try { if (window.AppCamping) window.AppCamping.copier(m); else await navigator.clipboard.writeText(m); } catch (e) { /* pas de presse-papiers */ }
       const f = await fichier();
       const d = { text: m, files: [f] };
+      if (window.AppCamping) {   // version APK : partage par Android
+        const b64 = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.readAsDataURL(f); });
+        window.AppCamping.partager(b64, f.type, f.name, m); noter(ou);
+        if (bouton) { bouton.classList.add('fait'); bouton.textContent = '✓ ' + bouton.textContent.replace(/^✓ /, ''); }
+        $('#m-ok').textContent = 'Envoyé ! Recommencez pour un autre réseau.'; return;
+      }
       try {
         if (navigator.canShare && navigator.canShare(d)) await navigator.share(d);
         else if (navigator.share) await navigator.share({ text: m });
@@ -734,6 +742,66 @@
     ecran.querySelectorAll('.publier-r').forEach((b) => b.onclick = () => publier(b, b.dataset.id));
     $('#m-telecharger').onclick = async () => { const f = await fichier(); telecharger(f.name, f, f.type); };
     $('#m-copier').onclick = async () => { try { await navigator.clipboard.writeText(message()); $('#m-ok').textContent = 'Message copié.'; } catch (e) { $('#m-ok').textContent = 'Copie impossible : sélectionnez le texte à la main.'; } };
+  }
+
+
+  // ================= DONNER L'APPLI À L'ACCUEIL, SÉJOUR =================
+  function qrSvg(texte) {
+    if (!window.qrcode) return '';
+    const q = window.qrcode(0, 'M'); q.addData(texte); q.make();
+    return q.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
+  }
+  function ecranDonnerAppli() {
+    if (!peut('evenements')) return refus();
+    const lien = lienAppli() + '?depuis=accueil#bienvenue';
+    const wa = etat.reseaux.find((r) => r.type === 'whatsapp');
+    page(barreGerant("Donner l'appli aux campeurs") + `
+      <div class="carte qr-accueil">
+        <p class="grand-texte">Visez ce carré avec l'appareil photo du téléphone</p>
+        <div class="qr">${qrSvg(lien)}</div>
+        <p>L'appli s'ouvre tout de suite. Rien à autoriser, rien à télécharger.</p>
+      </div>
+      ${wa ? `<div class="carte qr-accueil"><p class="grand-texte">Recevoir les nouvelles sur WhatsApp</p><div class="qr">${qrSvg(wa.lien)}</div></div>` : ''}
+      <p class="petit carte">Astuce : posez la tablette sur le comptoir, écran vers le campeur.</p>`);
+    brancherQuitter();
+  }
+  // installation et séjour côté campeur
+  let invitationInstall = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invitationInstall = e; });
+  const estInstallee = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone || !!window.AppCamping;
+  const estIphone = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+  function ecranBienvenue() {
+    page(`<figure class="bandeau"><img src="images/camping/accueil.jpg" alt=""><figcaption>Bienvenue !</figcaption></figure>
+      <h1>Bienvenue au camping</h1>
+      ${estInstallee() ? '' : `<div class="carte"><h2>Garder l'appli sur votre téléphone</h2>
+        ${estIphone() ? '<p>Touchez le bouton <b>Partager</b> en bas de l\'écran, puis <b>« Sur l\'écran d\'accueil »</b>.</p>' : '<button class="bouton large orange" id="installer">Ajouter l\'appli sur mon téléphone</button><p class="petit" id="installer-aide"></p>'}
+      </div>`}
+      <form class="carte" id="form-sejour"><h2>Votre départ</h2>
+        <p>À la fin de votre séjour, l'appli vous proposera de la garder pour suivre les nouvelles du camping, ou de tout effacer.</p>
+        <label for="s-depart">Date de départ</label><input type="date" id="s-depart" min="${aujourdhui()}" value="${echap(localStorage.getItem('camping10_depart') || '')}">
+        <button class="bouton large" type="submit">C'est noté</button><p class="ok" id="s-ok" role="status"></p></form>
+      <a class="bouton large violet" href="#aujourdhui">Voir le programme du jour</a>`);
+    const i = $('#installer');
+    if (i) i.onclick = async () => {
+      if (invitationInstall) { invitationInstall.prompt(); const r = await invitationInstall.userChoice; if (r.outcome === 'accepted') i.textContent = 'Appli ajoutée !'; invitationInstall = null; }
+      else $('#installer-aide').textContent = 'Ouvrez le menu du navigateur (les 3 points en haut), puis « Ajouter à l\'écran d\'accueil ».';
+    };
+    $('#form-sejour').onsubmit = (e) => { e.preventDefault(); const d = $('#s-depart').value; if (d) localStorage.setItem('camping10_depart', d); else localStorage.removeItem('camping10_depart'); $('#s-ok').textContent = d ? 'Noté. Bon séjour !' : 'Date effacée.'; };
+  }
+  function verifierFinSejour() {
+    const d = localStorage.getItem('camping10_depart');
+    if (!d || d >= aujourdhui() || sessionStorage.getItem('camping10_role') || $('#fin-sejour')) return;
+    const f = document.createElement('div'); f.className = 'loupe'; f.id = 'fin-sejour'; f.setAttribute('role', 'dialog');
+    f.innerHTML = `<div class="carte fin-sejour"><h2>Votre séjour est terminé</h2><p>Merci et à bientôt au camping Amitié &amp; Nature !</p>
+      <button class="bouton large orange" id="garder">Garder l'appli pour suivre le camping</button>
+      <button class="bouton large clair" id="effacer">Tout effacer de mon téléphone</button></div>`;
+    document.body.appendChild(f);
+    $('#garder').onclick = () => { localStorage.removeItem('camping10_depart'); f.remove(); };
+    $('#effacer').onclick = async () => {
+      try { localStorage.clear(); sessionStorage.clear(); if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+        if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) { /* rien */ }
+      f.querySelector('.carte').innerHTML = `<h2>C'est effacé</h2><p>Il ne reste que l'icône. Pour l'enlever : <b>appui long sur l'icône</b>, puis <b>« Supprimer »</b> ou <b>« Désinstaller »</b>.</p>`;
+    };
   }
 
   // ---------- navigation ----------
@@ -753,9 +821,11 @@
       if (h[1] === 'diffuser') return ecranDiffuser(h[2], h[3]);
       if (h[1] === 'offres') return ecranOffres();
       if (h[1] === 'reseaux') return ecranMesReseaux();
+      if (h[1] === 'accueil') return ecranDonnerAppli();
       return ecranGerantAccueil();
     }
-    ({ plan: ecranPlan, balades: ecranBalades, infos: ecranInfos, contact: ecranContact, reserver: ecranReserver }[h[0]] || ecranAujourdhui)();
+    verifierFinSejour();
+    ({ bienvenue: ecranBienvenue, plan: ecranPlan, balades: ecranBalades, infos: ecranInfos, contact: ecranContact, reserver: ecranReserver }[h[0]] || ecranAujourdhui)();
   }
   window.addEventListener('hashchange', afficher);
   // photo agrandie : toucher une image marquée « zoom »
