@@ -23,17 +23,15 @@ window.DEMO = {
     { titre: 'Laverie', texte: "Machine à laver sur place. Jetons et tarifs à l'accueil." },
     { titre: 'Wi-Fi', texte: "Wi-Fi payant. Tarifs et code à l'accueil." },
     { titre: 'Animaux', texte: 'Les animaux sont acceptés (office de tourisme du Pays de Saint-Gilles).' },
-    { titre: 'Plage', texte: 'Plage des Dunes à environ 600 m à pied (plan officiel du camping).' },
+    { titre: 'Plage', texte: 'Plage des Dunes à environ 600 m à pied (plan officiel du camping). Écoles de surf sur la plage.' },
+    { titre: 'Pétanque', texte: "Terrain de pétanque du camping : la Place des Boulistes. Concours de pétanque en saison (site du camping) : dates et inscriptions à l'accueil." },
+    { titre: 'Parc des Dunes', texte: "Parc d'attractions juste à côté du camping : environ 630 m à pied par la route." },
   ],
-  // Balades à pied. « source » : calculé, sinon fictif.
+  // Balades à pied. Distance calculée sur la maquette 3D (données IGN et OpenStreetMap).
   balades: [
-    { nom: 'La plage des Dunes', depart: 'Accueil', metres: 1562, minutes: 20,
-      source: "Distance calculée sur la maquette 3D (projet 8, données IGN et OpenStreetMap), à 1,3 m/s. Chemin de dune non vérifié sur le terrain.",
-      etapes: ["Sortir par l'accueil", 'Suivre la route puis le chemin de dune', 'Arrivée sur la plage'] },
-    { nom: 'Les commerces', depart: 'Accueil', metres: 1200, minutes: 16, fictif: true,
-      etapes: ['Exemple : boulangerie, épicerie, pharmacie', 'Distance et temps fictifs'] },
-    { nom: 'Le tour du camping', depart: 'Accueil', metres: 800, minutes: 11, fictif: true,
-      etapes: ['Exemple : piscine, aires de jeux, sanitaires', 'Distance et temps fictifs'] },
+    { nom: 'La plage des Dunes', depart: 'Accueil', metres: 1416, minutes: 18,
+      source: "Distance calculée sur la maquette 3D (données IGN et OpenStreetMap), à 1,3 m/s, jusqu'au milieu de la plage. Accès le plus proche à environ 600 m (plan officiel du camping).",
+      etapes: ["Sortir par l'entrée, rue du Gournail", 'Suivre la route puis le chemin de dune', 'Arrivée sur la plage des Dunes'] },
   ],
   // Événements de départ (dates : jours après aujourd'hui).
   evenements: [

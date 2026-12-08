@@ -14,7 +14,7 @@
     vendeur:   { evenements: false, caisse: true,  boutons: false, arrivees: false, plan: false, reglages: false, commandes: true,  chiffres: true },
   };
   const TYPES = ['Soirée', 'Spectacle', 'Animation', 'Intervenant'];
-  const COULEURS = ['#789CF2', '#1d3f9e', '#FE8D4F', '#E6E6E6', '#C02B0A', '#3D2F81', '#607382', '#E6DB55', '#2f9e44', '#ffffff'];
+  const COULEURS = ['#8fd0f0', '#1d3f9e', '#f6a21a', '#E6E6E6', '#C02B0A', '#17407e', '#607382', '#E6DB55', '#2f9e44', '#ffffff'];
   const PLAN = '../8/index.html';
 
   // ---------- outils ----------
@@ -94,7 +94,7 @@
     const W = 720, H = 1020; canvas.width = W; canvas.height = H;
     try { await Promise.all([document.fonts.load('60px "Changa One"'), document.fonts.load('28px "Open Sans"'), document.fonts.load('bold 28px "Open Sans"')]); } catch (e) { /* polices de secours */ }
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#3D2F81'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#17407e'; ctx.fillRect(0, 0, W, H);
     // photo (recadrée pour remplir le cadre)
     const img = await chargerImage(ev.photo);
     const px = 30, py = 30, pw = W - 60, ph = 480;
@@ -103,15 +103,15 @@
       const k = Math.max(pw / img.width, ph / img.height), w = img.width * k, h = img.height * k;
       ctx.drawImage(img, px + (pw - w) / 2, py + (ph - h) / 2, w, h);
     } else {
-      ctx.fillStyle = '#789CF2'; ctx.fillRect(px, py, pw, ph);
+      ctx.fillStyle = '#8fd0f0'; ctx.fillRect(px, py, pw, ph);
       ctx.fillStyle = '#1d3f9e'; ctx.font = '40px "Changa One", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Photo', W / 2, py + ph / 2); ctx.textAlign = 'left';
     }
     ctx.restore();
     // étiquette du type
     ctx.font = '34px "Changa One", sans-serif';
     const tt = (ev.type || 'Animation').toUpperCase(), tw = ctx.measureText(tt).width + 44;
-    ctx.fillStyle = '#FE8D4F'; arrondi(ctx, 50, py + ph - 34, tw, 64, 32); ctx.fill();
-    ctx.fillStyle = '#3D2F81'; ctx.fillText(tt, 72, py + ph + 10);
+    ctx.fillStyle = '#f6a21a'; arrondi(ctx, 50, py + ph - 34, tw, 64, 32); ctx.fill();
+    ctx.fillStyle = '#17407e'; ctx.fillText(tt, 72, py + ph + 10);
     // titre
     let y = py + ph + 100;
     ctx.fillStyle = '#ffffff'; let taille = 64; ctx.font = taille + 'px "Changa One", sans-serif';
@@ -126,8 +126,8 @@
     ctx.fillStyle = '#ffffff'; ctx.font = '30px "Open Sans", sans-serif';
     lignes(ctx, ev.texte, W - 100).slice(0, Math.max(0, Math.floor((H - 90 - y) / 40))).forEach((l) => { ctx.fillText(l, 50, y); y += 40; });
     // bandeau bas
-    ctx.fillStyle = '#FE8D4F'; ctx.fillRect(0, H - 70, W, 70);
-    ctx.fillStyle = '#3D2F81'; ctx.font = '32px "Changa One", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#f6a21a'; ctx.fillRect(0, H - 70, W, 70);
+    ctx.fillStyle = '#17407e'; ctx.font = '32px "Changa One", sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('Camping Amitié & Nature', W / 2, H - 24); ctx.textAlign = 'left';
   }
   function canvasAffiche(ev) {
@@ -178,15 +178,48 @@
   }
 
   function ecranBalades() {
-    page(`<h1>Balades</h1><p>À pied, depuis le camping.</p>
+    const A = window.AUTOUR || { lieux: [], agenda: [], depart: [0, 0] };
+    const CATS = [['tout', 'Tout'], ['pied', 'À pied'], ['plage', 'Plages'], ['surf', 'Surf'], ['loisirs', 'Loisirs'], ['nature', 'Nature'], ['marche', 'Marchés'], ['culture', 'Patrimoine'], ['sortie', 'Sorties'], ['sport', 'Sport']];
+    const km = (m) => m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' km';
+    const mn = (m, v) => { const t = Math.max(1, Math.round(m / v)); return t < 60 ? t + ' min' : Math.floor(t / 60) + ' h ' + deux(t % 60); };
+    const iti = (l, mode) => `https://www.openstreetmap.org/directions?engine=${mode}&route=${A.depart[0]}%2C${A.depart[1]}%3B${l.lat}%2C${l.lon}`;
+    const tri = A.lieux.slice().sort((a, b) => (a.pied || a.auto || a.vol) - (b.pied || b.auto || b.vol));
+    const carte = (l) => {
+      const ch = [];
+      if (l.pied && l.pied <= 4000) ch.push(`<span>À pied ${mn(l.pied, 75)}</span>`);
+      if (l.velo && l.velo <= 16000) ch.push(`<span>Vélo ${mn(l.velo, 250)}</span>`);
+      if (l.auto && l.auto > 1500) ch.push(`<span>Voiture ${l.autoMin} min</span>`);
+      const dist = l.pied ? `${km(l.pied)} à pied par la route` : l.auto ? `${km(l.auto)} par la route` : `${km(l.vol)} à vol d'oiseau`;
+      return `<div class="carte autour" data-cat="${l.cat}" data-pied="${l.pied && l.pied <= 2500 ? 1 : 0}">
+        <h2>${echap(l.nom)}</h2><p class="petit">${echap(l.ville)}</p>
+        <p class="chiffres">${ch.join('')}</p>
+        <p><b>${dist}</b>${l.planOfficiel ? ` · accès le plus proche à environ ${l.planOfficiel} m (plan officiel du camping)` : ''}</p>
+        <p>${echap(l.texte)}</p><p class="petit">Quand : ${echap(l.saison)}</p>
+        <div class="rangee">${l.lat ? `<a class="bouton clair" href="${iti(l, l.pied && l.pied <= 3000 ? 'fossgis_osrm_foot' : 'fossgis_osrm_car')}" target="_blank" rel="noopener">Itinéraire</a>` : ''}${l.site ? `<a class="bouton clair" href="${echap(l.site)}" target="_blank" rel="noopener">Site</a>` : ''}</div>
+        <p class="petit">Source : ${echap(l.source)}.</p></div>`;
+    };
+    page(`<h1>Balades et sorties</h1>
+      <p>Tout ce qu'il y a à faire autour du camping, du plus près au plus loin. Distances réelles par la route depuis l'entrée du camping.</p>
+      <div class="filtres" role="group" aria-label="Choisir un type">${CATS.map(([k, t], n) => `<button class="puce-filtre${n ? '' : ' actif'}" data-f="${k}">${t}</button>`).join('')}</div>
+      <div id="liste-autour">${tri.map(carte).join('')}</div>
+      <h2>Fêtes et marchés</h2>
+      ${A.agenda.map((a) => `<div class="carte"><h3>${echap(a.titre)}</h3><p>${echap(a.quand)}</p><p class="petit">${echap(a.ou)} · ${echap(a.source)}${a.statut === 'à confirmer' ? ' · <span class="fictif">à confirmer</span>' : ''}</p></div>`).join('')}
+      <h2>Balade à pied</h2>
       ${window.DEMO.balades.map((b) => `<div class="carte balade">
         <h2>${echap(b.nom)}</h2>
         <p class="chiffres"><span>${(b.metres / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km</span><span>${b.minutes} min</span></p>
         <p>Départ : ${echap(b.depart)}</p>
         <ul>${b.etapes.map((t) => `<li>${echap(t)}</li>`).join('')}</ul>
-        ${b.fictif ? '<p class="fictif">Données fictives (exemple), non vérifiées.</p>' : `<p class="petit">${echap(b.source)}</p>`}
+        <p class="petit">${echap(b.source)}</p>
         <a class="bouton clair" href="plan.html">Voir sur le plan</a>
-      </div>`).join('')}`);
+      </div>`).join('')}
+      <p class="petit">Distances calculées avec BRouter et OpenStreetMap le 8 décembre 2026 ; temps à pied à 4,5 km/h, à vélo à 15 km/h. Horaires et dates : à vérifier auprès de chaque lieu.</p>`);
+    document.querySelector('.filtres').onclick = (ev) => {
+      const b = ev.target.closest('.puce-filtre'); if (!b) return;
+      document.querySelectorAll('.puce-filtre').forEach((x) => x.classList.toggle('actif', x === b));
+      const f = b.dataset.f;
+      document.querySelectorAll('#liste-autour .autour').forEach((c) => { c.hidden = !(f === 'tout' || (f === 'pied' ? c.dataset.pied === '1' : c.dataset.cat === f)); });
+    };
   }
 
   function blocContact() {
@@ -387,7 +420,7 @@
     whatsapp: { nom: 'WhatsApp', couleur: '#25D366' }, tiktok: { nom: 'TikTok', couleur: '#111111' },
     youtube: { nom: 'YouTube', couleur: '#FF0000' }, google: { nom: 'Fiche Google', couleur: '#4285F4' },
     x: { nom: 'X', couleur: '#000000' }, threads: { nom: 'Threads', couleur: '#000000' }, linkedin: { nom: 'LinkedIn', couleur: '#0A66C2' },
-    pinterest: { nom: 'Pinterest', couleur: '#E60023' }, snapchat: { nom: 'Snapchat', couleur: '#FFFC00' }, site: { nom: 'Site internet', couleur: '#3D2F81' },
+    pinterest: { nom: 'Pinterest', couleur: '#E60023' }, snapchat: { nom: 'Snapchat', couleur: '#FFFC00' }, site: { nom: 'Site internet', couleur: '#17407e' },
     autre: { nom: 'Autre', couleur: '#607382' },
   };
   // anciennes sauvegardes : on ajoute les nouvelles rubriques sans rien perdre
@@ -527,23 +560,23 @@
     const [W, H] = FORMATS[f]; canvas.width = W; canvas.height = H;
     try { await Promise.all([document.fonts.load('60px "Changa One"'), document.fonts.load('30px "Open Sans"')]); } catch (e) { /* secours */ }
     const ctx = canvas.getContext('2d'), u = f === 'large' ? 0.8 : f === 'histoire' ? 1.15 : 1;
-    ctx.fillStyle = '#3D2F81'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#17407e'; ctx.fillRect(0, 0, W, H);
     const img = await chargerImage(contenu.photo);
     const large = f === 'large', ph = large ? H : f === 'histoire' ? H * 0.58 : H * 0.48, pw = large ? W * 0.48 : W;
     if (img) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, pw, ph); ctx.clip(); const k = Math.max(pw / img.width, ph / img.height); ctx.drawImage(img, (pw - img.width * k) / 2, (ph - img.height * k) / 2, img.width * k, img.height * k); ctx.restore(); }
-    else { ctx.fillStyle = '#789CF2'; ctx.fillRect(0, 0, pw, ph); }
+    else { ctx.fillStyle = '#8fd0f0'; ctx.fillRect(0, 0, pw, ph); }
     const logo = await chargerImage('images/camping/logo.png');
     if (logo) { const s = 150 * u; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(30 * u + s / 2, 30 * u + s / 2, s / 2 + 6 * u, 0, 7); ctx.fill(); ctx.drawImage(logo, 30 * u, 30 * u + (s - s * logo.height / logo.width) / 2, s, s * logo.height / logo.width); }
     const x0 = large ? pw + 40 : 60 * u, larg = large ? W - pw - 80 : W - 120 * u; let y = large ? 110 : ph + 90 * u;
-    if (contenu.etiquette) { ctx.font = `${40 * u}px "Changa One", sans-serif`; const tw = ctx.measureText(contenu.etiquette).width + 50 * u; ctx.fillStyle = '#FE8D4F'; arrondi(ctx, x0, y - 50 * u, tw, 66 * u, 33 * u); ctx.fill(); ctx.fillStyle = '#3D2F81'; ctx.fillText(contenu.etiquette, x0 + 25 * u, y - 5 * u); y += 50 * u; }
+    if (contenu.etiquette) { ctx.font = `${40 * u}px "Changa One", sans-serif`; const tw = ctx.measureText(contenu.etiquette).width + 50 * u; ctx.fillStyle = '#f6a21a'; arrondi(ctx, x0, y - 50 * u, tw, 66 * u, 33 * u); ctx.fill(); ctx.fillStyle = '#17407e'; ctx.fillText(contenu.etiquette, x0 + 25 * u, y - 5 * u); y += 50 * u; }
     ctx.fillStyle = '#fff'; let t = 84 * u; ctx.font = `${t}px "Changa One", sans-serif`;
     let tl = lignes(ctx, contenu.titre, larg); if (tl.length > 2) { t *= 0.78; ctx.font = `${t}px "Changa One", sans-serif`; tl = lignes(ctx, contenu.titre, larg); }
     y += t * 0.6; tl.slice(0, 3).forEach((l) => { ctx.fillText(l, x0, y); y += t * 1.05; });
     if (contenu.ligne2) { ctx.fillStyle = '#E6DB55'; ctx.font = `${56 * u}px "Changa One", sans-serif`; lignes(ctx, contenu.ligne2, larg).slice(0, 2).forEach((l) => { ctx.fillText(l, x0, y + 10 * u); y += 62 * u; }); y += 10 * u; }
     ctx.fillStyle = '#fff'; ctx.font = `${40 * u}px "Open Sans", sans-serif`;
     lignes(ctx, contenu.texte, larg).slice(0, Math.max(0, Math.floor((H - 110 * u - y) / (50 * u)))).forEach((l) => { ctx.fillText(l, x0, y); y += 50 * u; });
-    ctx.fillStyle = '#FE8D4F'; ctx.fillRect(large ? pw : 0, H - 80 * u, large ? W - pw : W, 80 * u);
-    ctx.fillStyle = '#3D2F81'; ctx.font = `${40 * u}px "Changa One", sans-serif`; ctx.textAlign = 'center';
+    ctx.fillStyle = '#f6a21a'; ctx.fillRect(large ? pw : 0, H - 80 * u, large ? W - pw : W, 80 * u);
+    ctx.fillStyle = '#17407e'; ctx.font = `${40 * u}px "Changa One", sans-serif`; ctx.textAlign = 'center';
     ctx.fillText('Camping Amitié & Nature', large ? pw + (W - pw) / 2 : W / 2, H - 26 * u); ctx.textAlign = 'left';
   }
   const versFichier = (canvas, nom) => new Promise((ok) => canvas.toBlob((b) => ok(new File([b], nom, { type: 'image/jpeg' })), 'image/jpeg', 0.88));

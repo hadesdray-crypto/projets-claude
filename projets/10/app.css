@@ -210,3 +210,11 @@ body.plein .entete, body.plein .barre-basse { display: none; } body.plein { padd
 }
 .ligne-tk { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; text-decoration: none; color: var(--texte); min-height: 56px; }
 .ligne-tk .petit { grid-column: 1 / -1; }
+
+/* Balades et sorties */
+.filtres { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.puce-filtre { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--gris); background: #fff; font: 600 .95rem var(--corps); color: var(--texte); cursor: pointer; }
+.puce-filtre.actif { background: var(--bleu-fonce); border-color: var(--bleu-fonce); color: #fff; }
+.autour .chiffres { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.autour .chiffres span { font-family: var(--titres); background: var(--bleu); color: var(--texte); padding: 4px 14px; border-radius: 999px; }
+.autour .rangee { display: flex; flex-wrap: wrap; gap: 8px; }

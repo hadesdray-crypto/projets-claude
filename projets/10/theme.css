@@ -3,19 +3,20 @@
 @font-face { font-family: 'Open Sans'; src: url(polices/open-sans.woff2) format('woff2'); font-weight: 300 800; font-display: swap; }
 
 :root {
-  --bleu: #789CF2;
-  --bleu-fonce: #1d3f9e;
-  --orange: #FE8D4F;
+  --bleu: #8fd0f0;   /* ciel du logo */
+  --bleu-fonce: #1f4f9c;   /* mer du logo */
+  --orange: #f6a21a;   /* soleil du logo */
   --gris: #E6E6E6;
   --rouge: #C02B0A;
-  --violet: #3D2F81;
+  --violet: #17407e;
   --ardoise: #607382;
   --jaune: #E6DB55;
+  --vert: #6eaa06;   /* emplacements du plan officiel */
   --texte: #1c1c28;
   --fond: #f6f6f8;
   --blanc: #fff;
   --rayon: 18px;
-  --ombre: 0 4px 14px rgba(29, 63, 158, .14);
+  --ombre: 0 4px 14px rgba(31, 79, 156, .14);
   --titres: 'Changa One', 'Arial Black', sans-serif;
   --corps: 'Open Sans', Arial, sans-serif;
 }

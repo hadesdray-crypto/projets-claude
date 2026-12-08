@@ -200,7 +200,7 @@
     function elementBouton(b, balise = 'button') {
       const el = document.createElement(balise);
       el.className = 'bouton-caisse forme-' + (b.forme || 'arrondi') + ' police-' + (b.police || 'titres') + ' taille-' + (b.taille || 'grand');
-      el.style.background = b.couleur || '#789CF2'; el.style.color = A.couleurTexte(b.couleur || '#789CF2');
+      el.style.background = b.couleur || '#8fd0f0'; el.style.color = A.couleurTexte(b.couleur || '#8fd0f0');
       const avecPhoto = b.photo && b.affichage !== 'texte', avecTexte = !b.photo || b.affichage !== 'photo';
       const pu = prixUnit(b, [], new Date());
       const epuise = b.stock !== null && b.stock !== undefined && Number(b.stock) <= 0;
@@ -664,7 +664,7 @@
       if (!A.peut('boutons')) return A.refus();
       const nouveau = idB === 'nouveau', ex = E().boutons.find((x) => x.id === idB);
       if (!nouveau && !ex) { location.hash = '#gerant/caisse'; return; }
-      const b = nouveau ? { nom: 'Nouveau', prix: 1, categorie: 'Divers', couleur: '#789CF2', forme: 'arrondi', police: 'titres', taille: 'grand', affichage: 'texte', photo: '', tva: 10, achat: null, prep: 0, stock: null, seuil: 5, options: [], contenance: '', hh: { actif: false, debut: '17:00', fin: '19:00', remise: 20 } } : JSON.parse(JSON.stringify(ex));
+      const b = nouveau ? { nom: 'Nouveau', prix: 1, categorie: 'Divers', couleur: '#8fd0f0', forme: 'arrondi', police: 'titres', taille: 'grand', affichage: 'texte', photo: '', tva: 10, achat: null, prep: 0, stock: null, seuil: 5, options: [], contenance: '', hh: { actif: false, debut: '17:00', fin: '19:00', remise: 20 } } : JSON.parse(JSON.stringify(ex));
       const choix = (nom, valeurs, actuel) => `<div class="choix" role="radiogroup">${valeurs.map(([v, t]) => `<label class="option"><input type="radio" name="${nom}" value="${v}" ${String(v) === String(actuel) ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
       A.page(A.barreGerant(nouveau ? 'Nouveau produit' : 'Régler le produit') + `
         <div class="deux-colonnes"><form class="carte" id="form-b">
