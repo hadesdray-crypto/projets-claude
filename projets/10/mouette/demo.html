@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La mouette du camping — essai</title>
+<link rel="stylesheet" href="../theme.css">
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body { background: linear-gradient(#bfe7fb, #eaf7fd 60%, #f6e7c4 100%); font-family: var(--corps); }
+  header { display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: #17407e; color: #fff; }
+  header h1 { color: #fff; font-size: 1.2rem; margin: 0; }
+  #logo { width: 58px; height: 49px; position: relative; flex: none; cursor: pointer; }
+  #logo img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #fond { opacity: 0; }
+  #scene { position: absolute; inset: 0; pointer-events: none; }
+  #oiseau { position: absolute; left: 0; top: 0; width: 176px; height: 149px; transform-origin: 50% 50%; pointer-events: auto; cursor: pointer; }
+  #bulle { pointer-events: auto; position: absolute; max-width: min(320px, calc(100% - 24px)); background: #fff; border-radius: 18px; padding: 12px 14px; box-shadow: 0 6px 20px rgba(23,64,126,.25); font-size: 1.05rem; color: #1c1c28; }
+  #bulle .rangee { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  #bulle button { min-height: 44px; border: 0; border-radius: 999px; padding: 0 14px; background: #1f4f9c; color: #fff; font: 1rem var(--titres); cursor: pointer; }
+  #bulle button.clair { background: #e8eef6; color: #17407e; }
+  .aide { position: absolute; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); text-align: center; color: #17407e; font-weight: 700; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div id="logo" role="button" aria-label="Appeler la mouette" tabindex="0">
+    <img id="fond" src="logo-fond.webp" alt="">
+    <img id="plein" src="../images/camping/logo.png" alt="Logo du camping">
+  </div>
+  <h1>Camping Amitié &amp; Nature</h1>
+</header>
+<div id="scene"><canvas id="oiseau" width="704" height="596" hidden aria-label="La mouette"></canvas>
+  <div id="bulle" hidden role="status"></div></div>
+<p class="aide" id="aide">Touche le logo : la mouette sort.</p>
+<script>
+(function () {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const img = (n) => { const i = new Image(); i.src = n + '.webp'; return i; };
+  const CORPS = img('corps'), LOIN = img('aile-loin'), PRES = img('aile-pres');
+  const cv = $('#oiseau'), ctx = cv.getContext('2d');
+  // articulations des ailes (en pixels de l'image 704 × 596)
+  const PIV_LOIN = [352, 268], PIV_PRES = [488, 268];
+  let battement = 0, force = 1;
+  function dessiner(t) {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    const a = Math.sin(t) * force;            // -1..1
+    ctx.save(); ctx.translate(...PIV_LOIN); ctx.rotate(a * 0.28); ctx.scale(1, 1 - Math.max(0, -a) * 0.35); ctx.translate(-PIV_LOIN[0], -PIV_LOIN[1]); ctx.drawImage(LOIN, 0, 0); ctx.restore();
+    ctx.drawImage(CORPS, 0, 0);
+    ctx.save(); ctx.translate(...PIV_PRES); ctx.rotate(-a * 0.32); ctx.scale(1, 1 - Math.max(0, a) * 0.3); ctx.translate(-PIV_PRES[0], -PIV_PRES[1]); ctx.drawImage(PRES, 0, 0); ctx.restore();
+  }
+  // position de l'oiseau (coin haut gauche du dessin, en pixels d'écran), taille, angle
+  let pos = { x: 0, y: 0, s: 1, r: 0 }, etat = 'logo', anim = null, depart = 0;
+  function placer() { cv.style.transform = `translate(${pos.x}px, ${pos.y}px) rotate(${pos.r}rad) scale(${pos.s})`; }
+  function logoRect() { const r = $('#logo').getBoundingClientRect(); return r; }
+  // la mouette occupe exactement le logo : son image fait 176 × 149 comme le logo d'origine
+  function posLogo() { const r = logoRect(); const s = r.width / 176; return { x: r.left + (s - 1) * 88, y: r.top + (s - 1) * 74.5, s, r: 0 }; }
+  function posRepos() { const W = innerWidth, H = innerHeight; const s = Math.min(1.1, W / 360); return { x: W * 0.5 - 88, y: H * 0.32 - 74, s, r: -0.05 }; }
+  const lisse = (u) => u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+  function voler(de, a, duree, fin) {
+    const t0 = performance.now();
+    anim = (t) => {
+      const u = Math.min(1, (t - t0) / duree), e = lisse(u);
+      const arc = Math.sin(u * Math.PI) * -60;
+      pos = { x: de.x + (a.x - de.x) * e, y: de.y + (a.y - de.y) * e + arc, s: de.s + (a.s - de.s) * e, r: (a.x > de.x ? -0.12 : 0.12) * Math.sin(u * Math.PI) };
+      force = 1; placer();
+      if (u >= 1) { anim = null; fin && fin(); }
+    };
+  }
+  function boucle(t) {
+    battement += etat === 'vol' ? 0.32 : 0.06;
+    if (anim) anim(t);
+    else if (etat === 'sortie') { // plane doucement sur place
+      const r = posRepos(); pos.x = r.x + Math.sin(t / 1300) * 10; pos.y = r.y + Math.sin(t / 900) * 6; pos.r = Math.sin(t / 1100) * 0.04; force = 0.35; placer();
+    }
+    if (etat !== 'logo') dessiner(battement);
+    requestAnimationFrame(boucle);
+  }
+  requestAnimationFrame(boucle);
+  function parler(txt) {
+    try { const u = new SpeechSynthesisUtterance(txt); u.lang = 'fr-FR'; u.rate = 1; const v = speechSynthesis.getVoices().find((x) => /^fr/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { /* pas de voix */ }
+  }
+  function bulle(html, dire) {
+    const b = $('#bulle'), r = posRepos(); b.innerHTML = html; b.hidden = false;
+    b.style.left = Math.max(12, Math.min(innerWidth - b.offsetWidth - 12, r.x + 88 * r.s - b.offsetWidth / 2)) + 'px';
+    b.style.top = (r.y + 149 * r.s + 10) + 'px';
+    if (dire) parler(dire);
+    b.querySelectorAll('[data-q]').forEach((x) => x.onclick = () => repondre(x.dataset.q));
+    const f = b.querySelector('#rentrer'); if (f) f.onclick = rentrer;
+  }
+  const ACCUEIL = 'Bonjour ! Je suis la mouette du camping. Je peux t\'aider : le temps, les choses à faire, où manger. Que veux-tu savoir ?';
+  function repondre(q) {
+    const R = {
+      meteo: 'Pour la météo, je regarde le ciel du jour dans l\'appli, et je te le dis tout de suite.',
+      faire: 'Juste à côté, il y a le parc des Dunes, à six cents mètres à pied. Et la plage des Dunes, avec des écoles de surf.',
+      manger: 'Le dépôt de pain le matin au camping, le camion à pizzas, et des restaurants près de la plage.',
+    };
+    bulle(`<p>${R[q]}</p><div class="rangee"><button data-q="meteo">Météo</button><button data-q="faire">Que faire ?</button><button data-q="manger">Manger</button><button class="clair" id="rentrer">Rentre</button></div>`, R[q]);
+  }
+  function sortir() {
+    if (etat !== 'logo') return;
+    etat = 'vol'; cv.hidden = false; $('#aide').hidden = true;
+    pos = posLogo(); placer(); dessiner(0);
+    $('#plein').style.transition = 'opacity .25s'; $('#fond').style.transition = 'opacity .25s';
+    $('#plein').style.opacity = 0; $('#fond').style.opacity = 1;
+    voler(posLogo(), posRepos(), 1400, () => {
+      etat = 'sortie';
+      bulle(`<p>${ACCUEIL}</p><div class="rangee"><button data-q="meteo">Météo</button><button data-q="faire">Que faire ?</button><button data-q="manger">Manger</button><button class="clair" id="rentrer">Rentre</button></div>`, ACCUEIL);
+    });
+  }
+  function rentrer() {
+    if (etat !== 'sortie') return;
+    $('#bulle').hidden = true; try { speechSynthesis.cancel(); } catch (e) { /* rien */ }
+    etat = 'vol';
+    voler({ ...pos }, posLogo(), 1200, () => {
+      etat = 'logo'; cv.hidden = true; $('#plein').style.opacity = 1; $('#fond').style.opacity = 0; $('#aide').hidden = false;
+    });
+  }
+  $('#logo').onclick = sortir; $('#logo').onkeydown = (e) => { if (e.key === 'Enter') sortir(); };
+  cv.onclick = () => { if (etat === 'sortie') bulle(`<p>Hé, ça chatouille ! Tu veux savoir quelque chose ?</p><div class="rangee"><button data-q="meteo">Météo</button><button data-q="faire">Que faire ?</button><button data-q="manger">Manger</button><button class="clair" id="rentrer">Rentre</button></div>`, 'Hé, ça chatouille !'); };
+  window.__mouette = { sortir, rentrer, etat: () => etat };
+})();
+</script>
+</body>
+</html>
