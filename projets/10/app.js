@@ -3,6 +3,7 @@
 (function () {
   'use strict';
   const CLE = 'camping10';
+  const VERSION_APPLI = '2026.12.08-3'; // doit être identique à « version » dans version.json
   const ROLES = {
     gerant: 'Gérant', reception: 'Réception', animateur: 'Animateur', vendeur: 'Vendeur',
   };
@@ -301,6 +302,7 @@
       ['reglages', '#gerant/reglages', 'Codes et sauvegarde', 'clair'],
     ].filter((t) => peut(t[0]));
     page(barreGerant('Mode gérant') + `<div class="tuiles">${tuiles.map((t) => `<a class="bouton tuile ${t[3]}" href="${t[1]}" data-droit="${t[0]}">${t[2]}</a>`).join('')}</div>
+      <a class="bouton large clair" href="#mises-a-jour">Mises à jour</a>
       <p class="petit carte">Les données restent sur cet appareil. Pas de synchronisation entre appareils pour l'instant : utilisez Exporter / Importer.</p>`);
     brancherQuitter();
   }
@@ -788,6 +790,156 @@
   const CAISSE = window.CaisseModule({
     get etat() { return etat; }, get ecran() { return ecran; }, $, echap, euros, id, page, barreGerant, brancherQuitter, refus, peut, telecharger, lienAppli, couleurTexte, reduirePhoto, COULEURS, enregistrer,
   });
+
+  // ---------- mises à jour (dans l'appli, sans rien retélécharger) ----------
+  // Clés localStorage UTILISÉES (ne jamais effacer) : 'camping10' (toutes les données), 'camping10_depart', 'camping10_vendeur', 'camping10_maj_plus_tard'.
+  // Clés OBSOLÈTES : seules celles listées ici sont effacées. Ajouter ici les clés d'anciennes versions quand on en abandonne une.
+  const CLES_OBSOLETES = [];
+  // Champs OBSOLÈTES de l'objet de données principal (aucun pour l'instant : ventes, tickets, clôtures, événements, réglages, réseaux sont tous utilisés).
+  const CHAMPS_OBSOLETES = [];
+  function nettoyer() {
+    try {
+      CLES_OBSOLETES.forEach((k) => localStorage.removeItem(k));
+      if (CHAMPS_OBSOLETES.length) { CHAMPS_OBSOLETES.forEach((c) => { delete etat[c]; }); enregistrer(); }
+    } catch (e) { /* rien */ }
+  }
+  const PLUS_TARD = 'camping10_maj_plus_tard', DOUZE_HEURES = 12 * 3600 * 1000;
+  const partsVersion = (v) => String(v).split(/[.\-]/).map((n) => parseInt(n, 10) || 0);
+  function plusRecente(a, b) { // vrai si a est plus récente que b
+    const x = partsVersion(a), y = partsVersion(b);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; }
+    return false;
+  }
+  let infoDistante = null, majEnCours = false;
+  async function lireVersionDistante() {
+    try {
+      const r = await fetch('version.json', { cache: 'no-store' });
+      if (!r.ok) return null;
+      const j = await r.json();
+      if (!j || typeof j.version !== 'string') return null;
+      j.changements = Array.isArray(j.changements) ? j.changements : [];
+      return (infoDistante = j);
+    } catch (e) { return null; }
+  }
+  function reporte(version) { try { const p = JSON.parse(localStorage.getItem(PLUS_TARD)); return !!p && p.version === version && p.jusqua > Date.now(); } catch (e) { return false; } }
+  // résultat : 'nouvelle' | 'a-jour' | 'hors-ligne'
+  async function verifierMiseAJour(manuel) {
+    if (majEnCours) return 'nouvelle';
+    const j = await lireVersionDistante();
+    if (!j) return 'hors-ligne';
+    if (!plusRecente(j.version, VERSION_APPLI)) return 'a-jour';
+    if (manuel || !reporte(j.version)) ouvrirFenetreMaj(j);
+    return 'nouvelle';
+  }
+  function ouvrirFenetreMaj(j) {
+    if ($('#maj-fond')) return;
+    const fond = document.createElement('div'); fond.id = 'maj-fond'; fond.className = 'maj-fond';
+    fond.innerHTML = `<div class="maj-boite" role="dialog" aria-modal="true" aria-labelledby="maj-titre" aria-describedby="maj-corps">
+      <h2 id="maj-titre">Nouvelle version</h2>
+      <div class="maj-corps" id="maj-corps" tabindex="0">
+        <p>Une nouvelle version de l'appli est prête${j.date ? ' (' + echap(j.date) + ')' : ''}. Voici ce qui a changé :</p>
+        <ul>${j.changements.map((c) => `<li>${echap(c)}</li>`).join('')}</ul>
+        <div id="maj-progres" hidden><p id="maj-etape" role="status"></p><div class="maj-barre" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Chargement"><div id="maj-rempli"></div></div><p id="maj-pct" class="petit"></p></div>
+      </div>
+      <div class="maj-boutons"><button class="bouton large orange" id="maj-go">Mettre à jour</button><button class="bouton large clair" id="maj-plus-tard">Plus tard</button></div></div>`;
+    document.body.appendChild(fond);
+    const fermer = () => { fond.remove(); };
+    const plusTard = () => { try { localStorage.setItem(PLUS_TARD, JSON.stringify({ version: j.version, jusqua: Date.now() + DOUZE_HEURES })); } catch (e) { /* rien */ } fermer(); };
+    $('#maj-plus-tard').onclick = plusTard;
+    fond.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !majEnCours) plusTard(); });
+    $('#maj-go').onclick = () => lancerMiseAJour(j);
+    $('#maj-go').focus();
+  }
+  function progres(etape, pct) {
+    $('#maj-progres').hidden = false;
+    $('#maj-etape').textContent = etape; $('#maj-pct').textContent = pct + ' %';
+    $('#maj-rempli').style.width = pct + '%';
+    $('#maj-progres .maj-barre').setAttribute('aria-valuenow', String(pct));
+    $('#maj-progres').scrollIntoView({ block: 'nearest' });
+  }
+  const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  function rechargerFrais() {
+    const u = new URL(location.href); u.searchParams.set('maj', Date.now()); location.replace(u.toString());
+  }
+  async function lancerMiseAJour(j) {
+    majEnCours = true;
+    $('#maj-go').disabled = true; $('#maj-plus-tard').disabled = true;
+    $('#maj-go').textContent = 'Mise à jour en cours...';
+    progres('Étape 1 sur 3 : téléchargement des nouveaux fichiers', 0);
+    try { await mettreAJourFichiers(); } catch (e) { /* on recharge quand même pour ne pas bloquer */ }
+  }
+  async function mettreAJourFichiers() {
+    if (!('serviceWorker' in navigator) || location.protocol === 'file:') {
+      progres('Étape 3 sur 3 : redémarrage', 100); await attendre(400); return rechargerFrais();
+    }
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg) { progres('Étape 3 sur 3 : redémarrage', 100); await attendre(400); return rechargerFrais(); }
+    let dernierTotal = 0;
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      const m = e.data; if (!m || m.type !== 'progression' || !m.total) return;
+      dernierTotal = m.total;
+      progres(`Étape 1 sur 3 : téléchargement des nouveaux fichiers (${m.fait} sur ${m.total})`, Math.min(80, Math.round(80 * m.fait / m.total)));
+    });
+    let rechargement = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (rechargement) return; rechargement = true; progres('Étape 3 sur 3 : redémarrage', 100); setTimeout(rechargerFrais, 500); });
+    await reg.update().catch(() => {});
+    // on attend que le nouveau programme soit installé (au plus 60 s)
+    const nouveau = await new Promise((ok) => {
+      const fin = setTimeout(() => ok(null), 60000);
+      const suivre = (w) => {
+        if (w.state === 'installed') { clearTimeout(fin); return ok(w); }
+        w.addEventListener('statechange', () => { if (w.state === 'installed') { clearTimeout(fin); ok(w); } else if (w.state === 'redundant') { clearTimeout(fin); ok(null); } });
+      };
+      if (reg.waiting) return suivre(reg.waiting);
+      if (reg.installing) return suivre(reg.installing);
+      reg.addEventListener('updatefound', () => { if (reg.installing) suivre(reg.installing); }, { once: true });
+      setTimeout(() => { if (!reg.installing && !reg.waiting) { clearTimeout(fin); ok(null); } }, 6000);
+    });
+    if (!nouveau) {
+      // pas de nouveau programme : on vide le cache courant pour que les fichiers se rechargent depuis le réseau
+      progres('Étape 2 sur 3 : nettoyage', 85); nettoyer();
+      if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+      progres('Étape 3 sur 3 : redémarrage', 100); await attendre(500); return rechargerFrais();
+    }
+    progres('Étape 2 sur 3 : nettoyage de ce qui ne sert plus', 90);
+    nettoyer(); await attendre(500);
+    progres('Étape 3 sur 3 : redémarrage', 95);
+    nouveau.postMessage({ type: 'SKIP_WAITING' });
+    setTimeout(() => { if (!rechargement) rechargerFrais(); }, 8000); // sécurité
+  }
+
+  function ecranMisesAJour() {
+    const apk = window.AppCamping && typeof window.AppCamping.versionApk === 'function';
+    let vApk = ''; if (apk) { try { vApk = String(window.AppCamping.versionApk()); } catch (e) { vApk = ''; } }
+    page(`<h1>Mises à jour</h1>
+      <div class="carte"><h2>Votre appli</h2>
+        <p>Version de l'appli : <b>${echap(VERSION_APPLI)}</b></p>
+        ${apk ? `<p>Version de l'appli sur le téléphone : <b>${echap(vApk || 'inconnue')}</b></p>` : ''}
+        <p id="mj-date" class="petit"></p>
+        <button class="bouton large orange" id="mj-verif">Vérifier maintenant</button>
+        <p id="mj-msg" role="status" class="ok"></p></div>
+      <div class="carte"><h2>Ce qui a changé récemment</h2><ul id="mj-liste"><li>Chargement...</li></ul></div>`);
+    const montrer = (j) => {
+      if (!j) { $('#mj-liste').innerHTML = '<li>La liste n\'est pas disponible sans connexion.</li>'; return; }
+      $('#mj-date').textContent = j.date ? 'Dernière version publiée : ' + j.date : '';
+      $('#mj-liste').innerHTML = j.changements.map((c) => `<li>${echap(c)}</li>`).join('') || '<li>Rien à signaler.</li>';
+    };
+    (infoDistante ? Promise.resolve(infoDistante) : lireVersionDistante()).then(montrer);
+    $('#mj-verif').onclick = async () => {
+      const b = $('#mj-verif'); b.disabled = true; $('#mj-msg').textContent = 'Vérification...';
+      const r = await verifierMiseAJour(true);
+      montrer(infoDistante);
+      if (window.AppCamping && typeof window.AppCamping.verifierMiseAJourApk === 'function') { try { window.AppCamping.verifierMiseAJourApk(); } catch (e) { /* rien */ } }
+      $('#mj-msg').textContent = r === 'a-jour' ? 'Votre appli est à jour.' : r === 'nouvelle' ? 'Une nouvelle version est disponible.' : 'Impossible de vérifier : pas de connexion.';
+      b.disabled = false;
+    };
+  }
+  // vérification : au démarrage, toutes les 30 minutes, et au retour sur l'appli
+  setTimeout(() => verifierMiseAJour(false), 1500);
+  setInterval(() => verifierMiseAJour(false), 30 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifierMiseAJour(false); });
+  nettoyer();
+
   // ---------- navigation ----------
   function afficher() {
     $('#feuille-menu').hidden = true;
@@ -822,7 +974,7 @@
     if (h[0] === 'commande') return CAISSE.client(h[1], h[2]);
     if (h[0] === 'macommande') return CAISSE.maCommande();
     verifierFinSejour();
-    ({ reseaux: ecranSocialCampeur, bienvenue: ecranBienvenue, plan: ecranPlan, balades: ecranBalades, infos: ecranInfos, contact: ecranContact, reserver: ecranReserver }[h[0]] || ecranAujourdhui)();
+    ({ 'mises-a-jour': ecranMisesAJour, reseaux: ecranSocialCampeur, bienvenue: ecranBienvenue, plan: ecranPlan, balades: ecranBalades, infos: ecranInfos, contact: ecranContact, reserver: ecranReserver }[h[0]] || ecranAujourdhui)();
   }
   window.addEventListener('hashchange', afficher);
   // photo agrandie : toucher une image marquée « zoom »
