@@ -154,7 +154,11 @@
       ${duJour.length ? `<ol class="programme carte">${duJour.map((e) => `<li><b>${echap(heureTexte(e.heure))}</b> ${echap(e.titre)} <span class="type">${echap(e.type)}</span></li>`).join('')}</ol>` : '<p class="carte">Rien de prévu aujourd\'hui.</p>'}
       <div class="affiches" id="affiches-jour"></div>
       ${aVenir.length ? '<h2>Les prochains jours</h2><div class="affiches petites" id="affiches-avenir"></div>' : ''}
+      ${blocOffresDispos()}
+      ${blocSuivre()}
+      ${boutonPartagerAppli()}
     `);
+    brancherPartagerAppli();
     duJour.forEach((e) => $('#affiches-jour').appendChild(canvasAffiche(e)));
     aVenir.forEach((e) => $('#affiches-avenir').appendChild(canvasAffiche(e)));
   }
@@ -192,7 +196,9 @@
       <h2>Le camping en photos</h2>
       <div class="galerie">${PHOTOS.map((p) => `<figure><img class="zoom" src="images/camping/${p[0]}" alt="${echap(p[1])}" loading="lazy"><figcaption>${echap(p[1])}</figcaption></figure>`).join('')}</div>
       <div class="carte"><h2>Tarifs</h2><img class="emplacement-image zoom" src="images/camping/tarifs.jpg" alt="Tableau des tarifs des emplacements et des mobil-homes" loading="lazy"><p class="petit">Touchez le tableau pour l'agrandir.</p></div>
-      <div class="carte"><h2>Contact</h2>${blocContact()}</div>`);
+      <div class="carte"><h2>Contact</h2>${blocContact()}</div>
+      ${blocSuivre()}${boutonPartagerAppli()}`);
+    brancherPartagerAppli();
   }
   const PHOTOS = [
     ['piscine.jpg', 'La piscine couverte'], ['mobilhomes-allee.jpg', 'Les mobil-homes sous les arbres'],
@@ -240,7 +246,10 @@
 
   function ecranGerantAccueil() {
     const tuiles = [
-      ['evenements', '#gerant/evenements', 'Publier un événement', 'orange'],
+      ['evenements', '#gerant/diffuser', 'Diffuser partout', 'orange'],
+      ['evenements', '#gerant/evenements', 'Publier un événement', 'violet'],
+      ['evenements', '#gerant/offres', 'Offres et places libres', ''],
+      ['reglages', '#gerant/reseaux', 'Mes réseaux', 'clair'],
       ['caisse', '#gerant/caisse', 'Caisse', ''],
       ['arrivees', '#gerant/arrivees', 'Arrivées du jour', 'violet'],
       ['plan', '#gerant/plan', 'Plan (modifier)', ''],
@@ -432,7 +441,7 @@
 
   // --- codes et sauvegarde ---
   function telecharger(nom, contenu, type) {
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([contenu], { type })); a.download = nom;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(contenu instanceof Blob ? contenu : new Blob([contenu], { type })); a.download = nom;
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
   function ecranReglages() {
@@ -468,6 +477,265 @@
     };
   }
 
+
+  // ================= RÉSEAUX, OFFRES, DISPONIBILITÉS, DIFFUSION =================
+  const RESEAUX = {
+    facebook: { nom: 'Facebook', couleur: '#1877F2' }, instagram: { nom: 'Instagram', couleur: '#C13584' },
+    whatsapp: { nom: 'WhatsApp', couleur: '#25D366' }, tiktok: { nom: 'TikTok', couleur: '#111111' },
+    youtube: { nom: 'YouTube', couleur: '#FF0000' }, google: { nom: 'Fiche Google', couleur: '#4285F4' },
+    x: { nom: 'X', couleur: '#000000' }, threads: { nom: 'Threads', couleur: '#000000' }, linkedin: { nom: 'LinkedIn', couleur: '#0A66C2' },
+    pinterest: { nom: 'Pinterest', couleur: '#E60023' }, snapchat: { nom: 'Snapchat', couleur: '#FFFC00' }, site: { nom: 'Site internet', couleur: '#3D2F81' },
+    autre: { nom: 'Autre', couleur: '#607382' },
+  };
+  // anciennes sauvegardes : on ajoute les nouvelles rubriques sans rien perdre
+  etat.reseaux = etat.reseaux || [];
+  etat.offres = etat.offres || [];
+  etat.dispos = etat.dispos || { mobilhomes: '', emplacements: '', texte: '', maj: '' };
+  etat.diffusions = etat.diffusions || [];
+  const offresEnCours = () => etat.offres.filter((o) => (!o.au || o.au >= aujourdhui()) && (!o.du || o.du <= aujourdhui()));
+  const lienAppli = () => location.href.split('#')[0].replace(/index\.html$/, '');
+
+  function blocSuivre() {
+    if (!etat.reseaux.length) return '';
+    return `<h2>Suivez le camping</h2><div class="grille-reseaux">${etat.reseaux.map((r) => {
+      const t = RESEAUX[r.type] || RESEAUX.autre;
+      return `<a class="bouton reseau" style="background:${t.couleur};color:${couleurTexte(t.couleur)}" href="${echap(r.lien)}" target="_blank" rel="noopener">${echap(r.nom || t.nom)}</a>`;
+    }).join('')}</div>`;
+  }
+  function blocOffresDispos() {
+    const o = offresEnCours(), d = etat.dispos;
+    let h = '';
+    if (o.length) h += `<h2>Offres du moment</h2>${o.map((x) => `<div class="carte offre">${x.photo ? `<img class="zoom" src="${echap(x.photo)}" alt="">` : ''}<div><h3>${echap(x.titre)}</h3>${x.prix ? `<p class="prix-offre">${echap(x.prix)}</p>` : ''}<p>${echap(x.texte)}</p>${x.au ? `<p class="petit">Jusqu'au ${echap(dateLongue(x.au))}</p>` : ''}</div></div>`).join('')}`;
+    if (d.mobilhomes !== '' || d.emplacements !== '' || d.texte) h += `<h2>Places disponibles</h2><div class="carte dispos">
+      ${d.mobilhomes !== '' ? `<p><b class="grand">${echap(d.mobilhomes)}</b> mobil-home${Number(d.mobilhomes) > 1 ? 's' : ''} libre${Number(d.mobilhomes) > 1 ? 's' : ''}</p>` : ''}
+      ${d.emplacements !== '' ? `<p><b class="grand">${echap(d.emplacements)}</b> emplacement${Number(d.emplacements) > 1 ? 's' : ''} libre${Number(d.emplacements) > 1 ? 's' : ''}</p>` : ''}
+      ${d.texte ? `<p>${echap(d.texte)}</p>` : ''}${d.maj ? `<p class="petit">Mis à jour le ${echap(dateLongue(d.maj))}</p>` : ''}
+      <a class="bouton large orange" href="#reserver">Réserver</a></div>`;
+    return h;
+  }
+  function boutonPartagerAppli() {
+    return `<button class="bouton large clair" id="partager-appli">Envoyer l'appli à un ami</button>`;
+  }
+  function brancherPartagerAppli() {
+    const b = $('#partager-appli'); if (!b) return;
+    b.onclick = async () => {
+      const d = { title: 'Camping Amitié & Nature', text: "L'appli du camping Amitié & Nature : programme, plan, offres.", url: lienAppli() };
+      try { if (navigator.share) await navigator.share(d); else { await navigator.clipboard.writeText(d.url); b.textContent = 'Lien copié !'; } } catch (e) { /* annulé */ }
+    };
+  }
+
+  // --- mes réseaux (gérant) ---
+  function ecranMesReseaux() {
+    if (!peut('reglages')) return refus();
+    page(barreGerant('Mes réseaux') + `
+      <p>Ajoutez chaque réseau du camping. Les campeurs verront un bouton pour le suivre.</p>
+      <form class="carte" id="form-r">
+        <label>1. Quel réseau ?</label>
+        <div class="grille-reseaux choix-reseau">${Object.keys(RESEAUX).map((k) => `<label class="option-reseau"><input type="radio" name="type" value="${k}" ${k === 'facebook' ? 'checked' : ''}><span style="background:${RESEAUX[k].couleur};color:${couleurTexte(RESEAUX[k].couleur)}">${RESEAUX[k].nom}</span></label>`).join('')}</div>
+        <label for="r-lien">2. Collez le lien de la page</label><input id="r-lien" type="text" inputmode="url" autocapitalize="off" required placeholder="https://…">
+        <label for="r-nom">3. Nom affiché (facultatif)</label><input id="r-nom" maxlength="30" placeholder="Ex. : Notre chaîne WhatsApp">
+        <button class="bouton large orange" type="submit">Ajouter</button>
+        <p class="ok" id="r-ok" role="status"></p>
+      </form>
+      <h2>Réseaux ajoutés</h2>
+      <div>${etat.reseaux.map((r) => `<div class="carte ligne-ev"><div><b>${echap(r.nom || (RESEAUX[r.type] || RESEAUX.autre).nom)}</b><br><span class="petit">${echap(r.lien)}</span></div><button class="bouton rouge suppr-r" data-id="${r.id}">Retirer</button></div>`).join('') || '<p class="carte">Aucun pour l\'instant.</p>'}</div>`);
+    brancherQuitter();
+    $('#form-r').onsubmit = (e) => {
+      e.preventDefault();
+      let lien = $('#r-lien').value.trim(); if (!/^https?:\/\//i.test(lien)) lien = 'https://' + lien;
+      etat.reseaux.push({ id: id(), type: $('#form-r').querySelector('input[name="type"]:checked').value, lien, nom: $('#r-nom').value.trim() });
+      if (enregistrer()) { ecranMesReseaux(); $('#r-ok').textContent = 'Ajouté !'; }
+    };
+    ecran.querySelectorAll('.suppr-r').forEach((b) => b.onclick = () => { if (confirm('Retirer ce réseau ?')) { etat.reseaux = etat.reseaux.filter((r) => r.id !== b.dataset.id); enregistrer(); ecranMesReseaux(); } });
+  }
+
+  // --- offres et disponibilités (gérant) ---
+  function ecranOffres() {
+    if (!peut('evenements')) return refus();
+    const d = etat.dispos;
+    page(barreGerant('Offres et places libres') + `
+      <form class="carte" id="form-d"><h2>Places libres</h2>
+        <div class="rangee"><div><label for="d-mh">Mobil-homes libres</label><input id="d-mh" type="number" min="0" inputmode="numeric" value="${echap(d.mobilhomes)}"></div>
+        <div><label for="d-em">Emplacements libres</label><input id="d-em" type="number" min="0" inputmode="numeric" value="${echap(d.emplacements)}"></div></div>
+        <label for="d-txt">Petit mot (facultatif)</label><input id="d-txt" maxlength="120" value="${echap(d.texte)}" placeholder="Ex. : Encore de la place pour le week-end !">
+        <button class="bouton large" type="submit">Enregistrer</button>
+        <a class="bouton large orange" href="#gerant/diffuser/dispos">Diffuser sur les réseaux</a>
+        <p class="ok" id="d-ok" role="status"></p></form>
+      <form class="carte" id="form-o"><h2>Nouvelle offre</h2>
+        <div class="rangee"><label class="bouton orange fichier">Prendre une photo<input type="file" accept="image/*" capture="environment" id="o-cam"></label>
+        <label class="bouton clair fichier">Choisir une photo<input type="file" accept="image/*" id="o-photo"></label></div>
+        <img id="o-apercu" class="apercu-photo" alt="" hidden>
+        <label for="o-titre">Titre</label><input id="o-titre" required maxlength="50" placeholder="Ex. : -20 % sur les mobil-homes">
+        <label for="o-prix">Prix ou remise (facultatif)</label><input id="o-prix" maxlength="30" placeholder="Ex. : 49 € la nuit">
+        <label for="o-texte">Texte</label><textarea id="o-texte" maxlength="200"></textarea>
+        <div class="rangee"><div><label for="o-du">Du</label><input type="date" id="o-du" value="${aujourdhui()}"></div><div><label for="o-au">Au</label><input type="date" id="o-au"></div></div>
+        <button class="bouton large orange" type="submit">Publier l'offre</button></form>
+      <h2>Offres</h2>
+      <div>${etat.offres.map((o) => `<div class="carte ligne-ev"><div><b>${echap(o.titre)}</b><br><span class="petit">${o.au ? 'jusqu\'au ' + echap(dateLongue(o.au)) : 'sans date de fin'}</span></div>
+        <div class="rangee"><a class="bouton orange" href="#gerant/diffuser/offre/${o.id}">Diffuser</a><button class="bouton rouge suppr-o" data-id="${o.id}">Supprimer</button></div></div>`).join('') || '<p class="carte">Aucune offre.</p>'}</div>`);
+    brancherQuitter();
+    $('#form-d').onsubmit = (e) => {
+      e.preventDefault();
+      etat.dispos = { mobilhomes: $('#d-mh').value, emplacements: $('#d-em').value, texte: $('#d-txt').value.trim(), maj: aujourdhui() };
+      if (enregistrer()) $('#d-ok').textContent = 'Enregistré. Les campeurs le voient dans « Aujourd\'hui ».';
+    };
+    let photo = '';
+    const surPhoto = async (inp) => { if (!inp.files[0]) return; try { photo = await reduirePhoto(inp.files[0]); const a = $('#o-apercu'); a.src = photo; a.hidden = false; } catch (e) { alert('Photo illisible.'); } };
+    $('#o-photo').onchange = (e) => surPhoto(e.target); $('#o-cam').onchange = (e) => surPhoto(e.target);
+    $('#form-o').onsubmit = (e) => {
+      e.preventDefault();
+      const o = { id: id(), titre: $('#o-titre').value.trim(), prix: $('#o-prix').value.trim(), texte: $('#o-texte').value.trim(), du: $('#o-du').value, au: $('#o-au').value, photo };
+      if (!o.titre) return;
+      etat.offres.push(o); if (enregistrer()) location.hash = '#gerant/diffuser/offre/' + o.id;
+    };
+    ecran.querySelectorAll('.suppr-o').forEach((b) => b.onclick = () => { if (confirm('Supprimer cette offre ?')) { etat.offres = etat.offres.filter((o) => o.id !== b.dataset.id); enregistrer(); ecranOffres(); } });
+  }
+
+  // --- textes tout prêts ---
+  const MOT_FIN = '\n\nCamping Amitié & Nature, Brétignolles-sur-Mer';
+  function texteEvenement(e) { return `${e.type ? e.type + ' : ' : ''}${e.titre}\n${dateLongue(e.date).replace(/^./, (c) => c.toUpperCase())}${e.heure ? ' à ' + heureTexte(e.heure) : ''}${e.texte ? '\n' + e.texte : ''}${MOT_FIN}`; }
+  function texteOffre(o) { return `Offre : ${o.titre}${o.prix ? '\n' + o.prix : ''}${o.texte ? '\n' + o.texte : ''}${o.au ? '\nJusqu\'au ' + dateLongue(o.au) : ''}${MOT_FIN}`; }
+  function texteDispos() {
+    const d = etat.dispos, l = [];
+    if (d.mobilhomes !== '') l.push(`${d.mobilhomes} mobil-home${Number(d.mobilhomes) > 1 ? 's' : ''} libre${Number(d.mobilhomes) > 1 ? 's' : ''}`);
+    if (d.emplacements !== '') l.push(`${d.emplacements} emplacement${Number(d.emplacements) > 1 ? 's' : ''} libre${Number(d.emplacements) > 1 ? 's' : ''}`);
+    return `Places disponibles : ${l.join(' et ') || 'demandez à l\'accueil'}${d.texte ? '\n' + d.texte : ''}\nRéservez vite !${MOT_FIN}`;
+  }
+  async function texteDuJour() {
+    const auj = aujourdhui();
+    const ev = etat.evenements.filter((e) => e.date === auj).sort((a, b) => (a.heure || '').localeCompare(b.heure || ''));
+    let meteo = '';
+    try {
+      const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=46.6055&longitude=-1.8465&daily=temperature_2m_max,precipitation_probability_max,weather_code&timezone=Europe%2FParis&forecast_days=1');
+      const j = await r.json(); const t = Math.round(j.daily.temperature_2m_max[0]), p = j.daily.precipitation_probability_max[0], c = j.daily.weather_code[0];
+      const ciel = c <= 1 ? 'grand soleil' : c <= 3 ? 'quelques nuages' : c >= 61 ? 'de la pluie' : 'un ciel gris';
+      meteo = `Météo : ${ciel}, ${t} °C${p >= 50 ? ', pensez au parapluie' : ''}.\n`;
+    } catch (e) { /* hors connexion : pas de météo */ }
+    const o = offresEnCours();
+    return `Bonjour à tous ! ${dateLongue(auj).replace(/^./, (c) => c.toUpperCase())} au camping.\n${meteo}` +
+      (ev.length ? `Au programme :\n${ev.map((e) => `• ${heureTexte(e.heure)} : ${e.titre}`).join('\n')}` : 'Journée détente, profitez de la piscine et de la plage !') +
+      (o.length ? `\n\nOffre du moment : ${o[0].titre}${o[0].prix ? ' (' + o[0].prix + ')' : ''}` : '') + MOT_FIN;
+  }
+
+  // --- visuels dans tous les formats ---
+  const FORMATS = { carre: [1080, 1080, 'Carré (publication)'], histoire: [1080, 1920, 'Vertical (story, statut)'], large: [1200, 630, 'Large (Facebook, site)'] };
+  async function dessinerVisuel(canvas, f, contenu) {
+    const [W, H] = FORMATS[f]; canvas.width = W; canvas.height = H;
+    try { await Promise.all([document.fonts.load('60px "Changa One"'), document.fonts.load('30px "Open Sans"')]); } catch (e) { /* secours */ }
+    const ctx = canvas.getContext('2d'), u = f === 'large' ? 0.8 : f === 'histoire' ? 1.15 : 1;
+    ctx.fillStyle = '#3D2F81'; ctx.fillRect(0, 0, W, H);
+    const img = await chargerImage(contenu.photo);
+    const large = f === 'large', ph = large ? H : f === 'histoire' ? H * 0.58 : H * 0.48, pw = large ? W * 0.48 : W;
+    if (img) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, pw, ph); ctx.clip(); const k = Math.max(pw / img.width, ph / img.height); ctx.drawImage(img, (pw - img.width * k) / 2, (ph - img.height * k) / 2, img.width * k, img.height * k); ctx.restore(); }
+    else { ctx.fillStyle = '#789CF2'; ctx.fillRect(0, 0, pw, ph); }
+    const logo = await chargerImage('images/camping/logo.png');
+    if (logo) { const s = 150 * u; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(30 * u + s / 2, 30 * u + s / 2, s / 2 + 6 * u, 0, 7); ctx.fill(); ctx.drawImage(logo, 30 * u, 30 * u + (s - s * logo.height / logo.width) / 2, s, s * logo.height / logo.width); }
+    const x0 = large ? pw + 40 : 60 * u, larg = large ? W - pw - 80 : W - 120 * u; let y = large ? 110 : ph + 90 * u;
+    if (contenu.etiquette) { ctx.font = `${40 * u}px "Changa One", sans-serif`; const tw = ctx.measureText(contenu.etiquette).width + 50 * u; ctx.fillStyle = '#FE8D4F'; arrondi(ctx, x0, y - 50 * u, tw, 66 * u, 33 * u); ctx.fill(); ctx.fillStyle = '#3D2F81'; ctx.fillText(contenu.etiquette, x0 + 25 * u, y - 5 * u); y += 50 * u; }
+    ctx.fillStyle = '#fff'; let t = 84 * u; ctx.font = `${t}px "Changa One", sans-serif`;
+    let tl = lignes(ctx, contenu.titre, larg); if (tl.length > 2) { t *= 0.78; ctx.font = `${t}px "Changa One", sans-serif`; tl = lignes(ctx, contenu.titre, larg); }
+    y += t * 0.6; tl.slice(0, 3).forEach((l) => { ctx.fillText(l, x0, y); y += t * 1.05; });
+    if (contenu.ligne2) { ctx.fillStyle = '#E6DB55'; ctx.font = `${56 * u}px "Changa One", sans-serif`; lignes(ctx, contenu.ligne2, larg).slice(0, 2).forEach((l) => { ctx.fillText(l, x0, y + 10 * u); y += 62 * u; }); y += 10 * u; }
+    ctx.fillStyle = '#fff'; ctx.font = `${40 * u}px "Open Sans", sans-serif`;
+    lignes(ctx, contenu.texte, larg).slice(0, Math.max(0, Math.floor((H - 110 * u - y) / (50 * u)))).forEach((l) => { ctx.fillText(l, x0, y); y += 50 * u; });
+    ctx.fillStyle = '#FE8D4F'; ctx.fillRect(large ? pw : 0, H - 80 * u, large ? W - pw : W, 80 * u);
+    ctx.fillStyle = '#3D2F81'; ctx.font = `${40 * u}px "Changa One", sans-serif`; ctx.textAlign = 'center';
+    ctx.fillText('Camping Amitié & Nature', large ? pw + (W - pw) / 2 : W / 2, H - 26 * u); ctx.textAlign = 'left';
+  }
+  const versFichier = (canvas, nom) => new Promise((ok) => canvas.toBlob((b) => ok(new File([b], nom, { type: 'image/jpeg' })), 'image/jpeg', 0.88));
+
+  // --- écran « Diffuser partout » ---
+  function ecranDiffuser(quoi, idElt) {
+    if (!peut('evenements')) return refus();
+    if (!quoi) {
+      page(barreGerant('Diffuser partout') + `<p>Que voulez-vous annoncer ?</p>
+        <div class="tuiles">
+          <a class="bouton tuile orange" href="#gerant/diffuser/jour">Le message du jour</a>
+          <a class="bouton tuile" href="#gerant/diffuser/evenement">Un événement</a>
+          <a class="bouton tuile violet" href="#gerant/offres">Une offre</a>
+          <a class="bouton tuile" href="#gerant/diffuser/dispos">Les places libres</a>
+          <a class="bouton tuile clair" href="#gerant/diffuser/libre">Un message, une photo ou une vidéo</a>
+        </div>`);
+      return brancherQuitter();
+    }
+    if (quoi === 'evenement' && !idElt) {
+      const l = etat.evenements.filter((e) => e.date >= aujourdhui()).sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure));
+      page(barreGerant('Quel événement ?') + `<div class="tuiles">${l.map((e) => `<a class="bouton tuile" href="#gerant/diffuser/evenement/${e.id}">${echap(e.titre)}<br><small>${echap(dateLongue(e.date))}</small></a>`).join('') || '<p class="carte">Aucun événement à venir.</p>'}
+        <a class="bouton tuile orange" href="#gerant/evenements">Créer un événement</a></div>`);
+      return brancherQuitter();
+    }
+    let contenu = { titre: '', ligne2: '', texte: '', photo: '', etiquette: '', message: '' };
+    if (quoi === 'evenement') { const e = etat.evenements.find((x) => x.id === idElt); if (!e) { location.hash = '#gerant/diffuser'; return; }
+      contenu = { titre: e.titre, ligne2: (dateLongue(e.date) + (e.heure ? ' · ' + heureTexte(e.heure) : '')).replace(/^./, (c) => c.toUpperCase()), texte: e.texte, photo: e.photo, etiquette: (e.type || '').toUpperCase(), message: texteEvenement(e) }; }
+    if (quoi === 'offre') { const o = etat.offres.find((x) => x.id === idElt); if (!o) { location.hash = '#gerant/offres'; return; }
+      contenu = { titre: o.titre, ligne2: o.prix, texte: o.texte, photo: o.photo || 'images/camping/mobilhome-terrasse.jpg', etiquette: 'OFFRE', message: texteOffre(o) }; }
+    if (quoi === 'dispos') { const d = etat.dispos;
+      contenu = { titre: 'Places disponibles', ligne2: [d.mobilhomes !== '' ? d.mobilhomes + (Number(d.mobilhomes) > 1 ? ' mobil-homes' : ' mobil-home') : '', d.emplacements !== '' ? d.emplacements + (Number(d.emplacements) > 1 ? ' emplacements' : ' emplacement') : ''].filter(Boolean).join(' · '), texte: d.texte || 'Réservez vite !', photo: 'images/camping/mobilhomes-allee.jpg', etiquette: 'DISPONIBLE', message: texteDispos() }; }
+    if (quoi === 'jour') contenu = { titre: "Aujourd'hui au camping", ligne2: dateLongue(aujourdhui()).replace(/^./, (c) => c.toUpperCase()), texte: '', photo: 'images/camping/accueil.jpg', etiquette: 'BONJOUR', message: '…' };
+    if (quoi === 'libre') contenu = { titre: '', ligne2: '', texte: '', photo: '', etiquette: '', message: '' };
+    let video = null;
+    page(barreGerant('Diffuser partout') + `
+      <div class="deux-colonnes">
+        <div class="carte">
+          <div class="etape"><span>1</span> Photo ou vidéo</div>
+          <div class="rangee"><label class="bouton orange fichier">Prendre une photo<input type="file" accept="image/*" capture="environment" id="m-cam"></label>
+          <label class="bouton clair fichier">Choisir photo ou vidéo<input type="file" accept="image/*,video/*" id="m-fichier"></label></div>
+          <p class="petit" id="m-video-info" hidden></p>
+          <div class="etape"><span>2</span> Le titre sur l'image</div>
+          <input id="m-titre" maxlength="60" value="${echap(contenu.titre)}" placeholder="Ex. : Soirée crêpes ce soir !">
+          <div class="etape"><span>3</span> Le message</div>
+          <textarea id="m-texte" rows="7" maxlength="1500">${echap(contenu.message)}</textarea>
+          <div class="etape"><span>4</span> Publier</div>
+          <p>Touchez <b>Publier</b>, puis choisissez l'appli (WhatsApp, Instagram, Facebook…). Le message est déjà copié : si l'appli ne l'affiche pas, faites « Coller ».</p>
+          <div id="m-boutons"></div>
+          <details class="plus"><summary>Plus d'options</summary>
+            <p>Format de l'image :</p><div class="choix">${Object.keys(FORMATS).map((k) => `<label class="option"><input type="radio" name="format" value="${k}" ${k === 'carre' ? 'checked' : ''}><span>${FORMATS[k][2]}</span></label>`).join('')}</div>
+            <button class="bouton large clair" id="m-telecharger">Enregistrer l'image sur l'appareil</button>
+            <button class="bouton large clair" id="m-copier">Copier seulement le message</button>
+          </details>
+          <p class="ok" id="m-ok" role="status"></p>
+        </div>
+        <div><h2>Aperçu</h2><canvas class="affiche" id="m-apercu"></canvas><video id="m-video" class="affiche" controls hidden></video></div>
+      </div>`);
+    brancherQuitter();
+    if (quoi === 'jour') texteDuJour().then((t) => { if ($('#m-texte')) $('#m-texte').value = t; });
+    const fmt = () => ecran.querySelector('input[name="format"]:checked').value;
+    const apercu = () => { contenu.titre = $('#m-titre').value.trim(); if (!video) dessinerVisuel($('#m-apercu'), fmt(), Object.assign({}, contenu, { texte: contenu.texte || ($('#m-texte').value.split('\n')[1] || '') })); };
+    $('#m-titre').addEventListener('input', apercu); ecran.querySelectorAll('input[name="format"]').forEach((r) => r.onchange = apercu);
+    const surFichier = async (inp) => {
+      const fi = inp.files[0]; if (!fi) return;
+      if (fi.type.startsWith('video/')) {
+        video = fi; $('#m-apercu').hidden = true; const v = $('#m-video'); v.src = URL.createObjectURL(fi); v.hidden = false;
+        const i = $('#m-video-info'); i.hidden = false; i.textContent = `Vidéo : ${(fi.size / 1048576).toFixed(1)} Mo. Elle sera publiée telle quelle avec le message.`;
+      } else { video = null; $('#m-video').hidden = true; $('#m-apercu').hidden = false; $('#m-video-info').hidden = true; try { contenu.photo = await reduirePhoto(fi); } catch (e) { alert('Photo illisible.'); } apercu(); }
+    };
+    $('#m-cam').onchange = (e) => surFichier(e.target); $('#m-fichier').onchange = (e) => surFichier(e.target);
+    apercu();
+    const message = () => $('#m-texte').value.trim();
+    const fichier = async () => video || versFichier($('#m-apercu'), 'camping-' + aujourdhui() + '-' + fmt() + '.jpg');
+    const noter = (ou) => { etat.diffusions.push({ date: new Date().toISOString(), ou, titre: $('#m-titre').value.trim() || message().slice(0, 40) }); enregistrer(); };
+    // un gros bouton « Publier » + un bouton par réseau ajouté (pour cocher ce qui est fait)
+    const reseaux = etat.reseaux.length ? etat.reseaux : [];
+    $('#m-boutons').innerHTML = `<button class="bouton large orange" id="m-publier">Publier</button>
+      ${reseaux.length ? `<p class="petit">À faire sur chaque réseau (touchez pour publier, il se coche) :</p><div class="grille-reseaux">${reseaux.map((r) => { const t = RESEAUX[r.type] || RESEAUX.autre; return `<button class="bouton reseau publier-r" data-id="${r.id}" style="background:${t.couleur};color:${couleurTexte(t.couleur)}">${echap(r.nom || t.nom)}</button>`; }).join('')}</div>` : '<p class="petit">Astuce : ajoutez vos réseaux dans « Mes réseaux » pour les cocher au fur et à mesure.</p>'}`;
+    const publier = async (bouton, ou) => {
+      const m = message(); try { await navigator.clipboard.writeText(m); } catch (e) { /* pas de presse-papiers */ }
+      const f = await fichier();
+      const d = { text: m, files: [f] };
+      try {
+        if (navigator.canShare && navigator.canShare(d)) await navigator.share(d);
+        else if (navigator.share) await navigator.share({ text: m });
+        else { telecharger(f.name, f, f.type); noter(ou); $('#m-ok').textContent = "Image enregistrée et message copié : ouvrez le réseau, ajoutez l'image et collez le message."; return; }
+        noter(ou); if (bouton) { bouton.classList.add('fait'); bouton.textContent = '✓ ' + bouton.textContent.replace(/^✓ /, ''); }
+        $('#m-ok').textContent = 'Envoyé ! Recommencez pour un autre réseau.';
+      } catch (e) { /* annulé par l'utilisateur */ }
+    };
+    $('#m-publier').onclick = (e) => publier(null, 'partout');
+    ecran.querySelectorAll('.publier-r').forEach((b) => b.onclick = () => publier(b, b.dataset.id));
+    $('#m-telecharger').onclick = async () => { const f = await fichier(); telecharger(f.name, f, f.type); };
+    $('#m-copier').onclick = async () => { try { await navigator.clipboard.writeText(message()); $('#m-ok').textContent = 'Message copié.'; } catch (e) { $('#m-ok').textContent = 'Copie impossible : sélectionnez le texte à la main.'; } };
+  }
+
   // ---------- navigation ----------
   function afficher() {
     $('#feuille-menu').hidden = true;
@@ -482,6 +750,9 @@
       if (h[1] === 'arrivees') return ecranArrivees();
       if (h[1] === 'plan') return ecranPlanGerant();
       if (h[1] === 'reglages') return ecranReglages();
+      if (h[1] === 'diffuser') return ecranDiffuser(h[2], h[3]);
+      if (h[1] === 'offres') return ecranOffres();
+      if (h[1] === 'reseaux') return ecranMesReseaux();
       return ecranGerantAccueil();
     }
     ({ plan: ecranPlan, balades: ecranBalades, infos: ecranInfos, contact: ecranContact, reserver: ecranReserver }[h[0]] || ecranAujourdhui)();

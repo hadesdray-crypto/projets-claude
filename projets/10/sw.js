@@ -1,6 +1,6 @@
 // Fonctionnement sans réseau : tous les fichiers de l'application sont mis en cache à l'installation.
 // Changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'camping10-v2';
+const VERSION = 'camping10-v3';
 const FICHIERS = [
   './', './index.html', './theme.css', './app.css', './app.js', './donnees-demo.js', './manifest.webmanifest',
   './polices/changa-one.woff2', './polices/open-sans.woff2',
