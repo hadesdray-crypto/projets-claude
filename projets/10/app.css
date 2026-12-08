@@ -355,3 +355,10 @@ body.gerant .barre-panier { bottom: 8px; }
   body.gerant .grille-caisse { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-bottom: 8px; }
   body.gerant .bouton-caisse { aspect-ratio: 1.15 / 1; }
 }
+
+/* Appli affichée dans une page du site internet (?integre=1) */
+.integre .entete, .integre .barre-basse { display: none !important; }
+.integre body { padding-bottom: 0; }
+.liens-site { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.liens-site .bouton { width: 100%; min-height: 48px; font-size: .9rem; padding: 6px 10px; text-align: center; justify-content: center; }
+@media (min-width: 700px) { .liens-site { grid-template-columns: repeat(3, 1fr); } }

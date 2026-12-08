@@ -2,6 +2,9 @@
 // Tout est stocké sur l'appareil (localStorage). Pas de serveur, pas de synchronisation.
 (function () {
   'use strict';
+  // Mode « intégré » : l'appli peut s'afficher dans une page du site internet (adresse avec ?integre=1) ;
+  // l'en-tête et la barre du bas sont alors cachés, le site garde les siens.
+  try { if (new URLSearchParams(location.search).has('integre')) document.documentElement.classList.add('integre'); } catch (e) { /* rien */ }
   const CLE = 'camping10';
   const VERSION_APPLI = '2026.12.08-11'; // doit être identique à « version » dans version.json
   const ROLES = {
@@ -360,7 +363,19 @@
     const c = window.DEMO.contact;
     return `<p>${echap(c.texte)}</p>
       ${c.telephone ? `<a class="bouton large" href="tel:${echap(c.telephone)}">Appeler</a>` : '<p class="petit">Téléphone : à renseigner.</p>'}
-      ${c.courriel ? `<a class="bouton large clair" href="mailto:${echap(c.courriel)}">Écrire</a>` : '<p class="petit">Courriel : à renseigner.</p>'}`;
+      ${c.courriel ? `<a class="bouton large clair" href="mailto:${echap(c.courriel)}">Écrire</a>` : '<p class="petit">Courriel : à renseigner.</p>'}
+      ${window.DEMO.existant && window.DEMO.existant.site ? `<a class="bouton large clair" href="${echap(window.DEMO.existant.site)}#contact" target="_blank" rel="noopener">Téléphone et courriel sur le site officiel</a>` : ''}`;
+  }
+  // Liens vers ce qui existe déjà (site officiel, documents, page Facebook) : informatif, jamais obligatoire
+  function blocExistant() {
+    const E = window.DEMO.existant; if (!E || !E.site) return '';
+    const lien = (t, u, cl) => `<a class="bouton ${cl || 'clair'}" href="${echap(u)}" target="_blank" rel="noopener">${echap(t)}</a>`;
+    return `<div class="carte"><h2>Le site du camping</h2>
+      <p>Toutes ces informations se trouvent aussi sur le site officiel du camping, avec ou sans l'appli.</p>
+      <div class="rangee">${lien('Ouvrir le site officiel', E.site, 'orange')}${E.siteAnglais ? lien('Version anglaise', E.siteAnglais) : ''}</div>
+      ${(E.rubriques || []).length ? `<div class="liens-site">${E.rubriques.map(([t, u]) => lien(t, u)).join('')}</div>` : ''}
+      ${(E.documents || []).length ? `<h3>Documents</h3><div class="liens-site">${E.documents.map(([t, u]) => lien(t, u)).join('')}</div>` : ''}
+      ${E.officeTourisme ? `<p class="petit">Le camping est aussi présenté par l'office de tourisme : ${lien('voir la fiche', E.officeTourisme)}</p>` : ''}</div>`;
   }
   function ecranInfos() {
     page(`<h1>Infos pratiques</h1>
@@ -369,7 +384,7 @@
       <div class="galerie">${PHOTOS.map((p) => `<figure><img class="zoom" src="images/camping/${p[0]}" alt="${echap(p[1])}" loading="lazy"><figcaption>${echap(p[1])}</figcaption></figure>`).join('')}</div>
       <div class="carte"><h2>Tarifs</h2><img class="emplacement-image zoom" src="images/camping/tarifs.jpg" alt="Tableau des tarifs des emplacements et des mobil-homes" loading="lazy"><p class="petit">Touchez le tableau pour l'agrandir.</p></div>
       <div class="carte"><h2>Contact</h2>${blocContact()}</div>
-      ${blocSuivre()}${boutonPartagerAppli()}`);
+      ${blocExistant()}${blocSuivre()}${boutonPartagerAppli()}`);
     brancherPartagerAppli();
   }
   const PHOTOS = [
@@ -379,7 +394,7 @@
     ['ping-pong.jpg', 'Les tables de ping-pong'], ['jeux-enfants.jpg', 'L\'aire de jeux des enfants'],
     ['coucher-soleil.jpg', 'Coucher de soleil sur la plage'], ['mer.jpg', 'Voile sur le lac et la mer'],
   ];
-  function ecranContact() { page(`<h1>Contact</h1><div class="carte">${blocContact()}</div>`); }
+  function ecranContact() { page(`<h1>Contact</h1><div class="carte">${blocContact()}</div>${blocExistant()}`); }
   function ecranReserver() {
     const l = window.DEMO.lienReserver;
     page(`<h1>Réserver</h1><div class="carte">${l ? `<a class="bouton large orange" href="${echap(l)}" target="_blank" rel="noopener">Réserver un séjour</a><p class="petit">Réservation en ligne sur le site de réservation du camping.</p>` : "<p>Réservation à l'accueil du camping.</p><p class=\"petit\">Lien de réservation en ligne : à renseigner.</p>"}</div>`);
@@ -688,7 +703,8 @@
   const lienAppli = () => location.href.split('#')[0].replace(/index\.html$/, '');
 
   function blocSuivre() {
-    if (!etat.reseaux.length) return '';
+    const E = window.DEMO.existant;
+    if (!etat.reseaux.length) return E && E.facebook ? `<h2>Suivez le camping</h2><div class="grille-reseaux"><a class="bouton reseau" style="background:${RESEAUX.facebook.couleur};color:#fff" href="${echap(E.facebook)}" target="_blank" rel="noopener">Page Facebook du camping</a></div>` : '';
     return `<h2>Suivez le camping</h2><div class="grille-reseaux">${etat.reseaux.map((r) => {
       const t = RESEAUX[r.type] || RESEAUX.autre;
       return `<a class="bouton reseau" style="background:${t.couleur};color:${couleurTexte(t.couleur)}" href="${echap(r.lien)}" target="_blank" rel="noopener">${echap(r.nom || t.nom)}</a>`;

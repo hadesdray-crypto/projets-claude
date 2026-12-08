@@ -4,6 +4,27 @@
 window.DEMO = {
   // Lien du bouton « Réserver » : à renseigner (laisser vide tant qu'il n'est pas connu).
   lienReserver: 'https://premium-camplive.com/fr/campingamitieetnature',   // lien « Réserver » du site officiel
+  // Ce qui existe déjà (vérifié le 8/12/2026). L'appli complète ces outils, elle ne les remplace pas :
+  // tout reste utilisable sans l'appli. Chaque lien est facultatif : vide = pas affiché.
+  existant: {
+    site: 'https://camping-amitie-nature.fr/',
+    siteAnglais: 'https://camping-amitie-nature.fr/en/',
+    rubriques: [
+      ['Le camping', 'https://camping-amitie-nature.fr/#camping'],
+      ['La piscine', 'https://camping-amitie-nature.fr/#piscine'],
+      ['Les locations', 'https://camping-amitie-nature.fr/#locations'],
+      ['Services et activités', 'https://camping-amitie-nature.fr/#services'],
+      ['Aux alentours', 'https://camping-amitie-nature.fr/#alentours'],
+      ['Nous contacter', 'https://camping-amitie-nature.fr/#contact'],
+    ],
+    documents: [
+      ['Grille de prix 2026', 'https://camping-amitie-nature.fr/wp-content/uploads/2026/05/GRILLE-DE-PRIX-2026.pdf'],
+      ['Contrat de réservation 2026', 'https://camping-amitie-nature.fr/wp-content/uploads/2026/02/Contrat-de-reservation-camping-Amitie-et-Nature-2026-09-02-2026-site.pdf'],
+      ['Plan du camping', 'https://camping-amitie-nature.fr/wp-content/uploads/2026/03/800x1000.pdf'],
+    ],
+    facebook: 'https://www.facebook.com/380774201987702',
+    officeTourisme: 'https://www.payssaintgilles-tourisme.fr/camping/camping-amitie-et-nature/',
+  },
   contact: {
     texte: "Accueil du camping, aux heures d'ouverture.",
     telephone: '',   // à renseigner
