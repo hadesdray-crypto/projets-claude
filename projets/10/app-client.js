@@ -739,4 +739,6 @@
 
   // Fonctionnement sans réseau (seulement servi en http/https)
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register(EST_PERSONNEL ? 'sw-personnel.js' : 'sw.js', EST_PERSONNEL ? { scope: './personnel.html' } : undefined).catch(() => {});
+  // l'appli du personnel garde aussi hors connexion le plan et la carte des environs (programme des campeurs, sans code du personnel)
+  if (EST_PERSONNEL && 'serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
