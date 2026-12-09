@@ -1,13 +1,10 @@
 {
- "code": 5,
- "nom": "0.5 essai",
+ "code": 6,
+ "nom": "0.6 essai",
  "changements": [
-  "Nouvel accueil : vraies images détourées à chaque niveau, grands bandeaux en images",
-  "Les 118 atomes : on glisse du plus simple au plus lourd, nuage d’électrons, isotopes, radioactivité, toutes les propriétés",
-  "Nouvelle forge atomique",
-  "Effets de lumière, de relief et de profondeur",
-  "Mises à jour automatiques sur place"
+  "Première mise à jour reçue directement dans l’appli, sans rien réinstaller",
+  "L’appli cherche de nouveau une mise à jour dès que la connexion revient"
  ],
  "zip": "www.zip",
- "sha256": "a321991d2e903c0339e8446f96108c32f047a1f35d7c87a7020df0eb115e844b"
+ "sha256": "909b7987ccb59df559f3d8bf106b24af5a912fdf714071a4af438c0d021ee2ed"
 }
