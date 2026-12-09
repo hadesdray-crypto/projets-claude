@@ -1,10 +1,12 @@
 {
- "code": 6,
- "nom": "0.6 essai",
+ "code": 7,
+ "nom": "0.7 essai",
  "changements": [
-  "Première mise à jour reçue directement dans l’appli, sans rien réinstaller",
-  "L’appli cherche de nouveau une mise à jour dès que la connexion revient"
+  "Atome est toujours là : on le voit parler, on le touche pour qu’il explique la page, on peut le déplacer",
+  "Ce que dit Atome s’affiche phrase par phrase",
+  "L’histoire de la matière racontée du début à la fin, en 20 chapitres, du Big Bang à la cellule à noyau",
+  "Bouton « Raconter toute l’histoire »"
  ],
  "zip": "www.zip",
- "sha256": "909b7987ccb59df559f3d8bf106b24af5a912fdf714071a4af438c0d021ee2ed"
+ "sha256": "5e18fff43a9457c90af2f95dc74e6327f156163291b597c3d24fa46162625879"
 }
