@@ -6,7 +6,7 @@
   // l'en-tête et la barre du bas sont alors cachés, le site garde les siens.
   try { if (new URLSearchParams(location.search).has('integre')) document.documentElement.classList.add('integre'); } catch (e) { /* rien */ }
   const CLE = 'camping10';
-  const VERSION_APPLI = '2026.12.10-1'; // doit être identique à « version » dans version.json
+  const VERSION_APPLI = '2026.12.10-2'; // doit être identique à « version » dans version.json
   // Aperçu : l'appli des campeurs affichée dans un cadre par le patron (« Voir comme campeur ») ; rien n'y est écrit ni envoyé.
   const APERCU = (() => { try { return new URLSearchParams(location.search).has('apercu'); } catch (e) { return false; } })();
   let EST_PERSONNEL = false;       // vrai seulement dans l'appli du personnel (personnel.html)
@@ -35,7 +35,8 @@
   const deux = (n) => String(n).padStart(2, '0');
   const dateLocale = (d) => d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate());
   const aujourdhui = () => dateLocale(new Date());
-  const euros = (n) => (Math.round(n * 100) / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+  let formatEuros = null; // le formateur coûte cher à créer : un seul pour toute l'appli
+  const euros = (n) => { if (!formatEuros) formatEuros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }); return formatEuros.format(Math.round(n * 100) / 100); };
   const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
   const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -58,7 +59,7 @@
   // <personnel>
   // données propres au personnel : ajoutées si elles manquent (par exemple quand l'appli des campeurs a créé le stockage la première)
   function completerPersonnel(e) {
-    if (!e.codes) e.codes = { gerant: '1234', reception: '1234', animateur: '1234', vendeur: '1234' };
+    window.AccesMigrer(e); // codes : seulement des empreintes, jamais en clair (acces.js)
     if (!Array.isArray(e.boutons)) e.boutons = window.DEMO.boutons.map((b) => Object.assign({ id: id() }, b));
     if (!Array.isArray(e.ventes)) e.ventes = [];
     if (!Array.isArray(e.arrivees)) e.arrivees = [];
@@ -99,10 +100,19 @@
   completerPersonnel(etat); window.CaisseMigrer(etat);
   // </personnel>
   window.PetanqueMigrer(etat); nettoyerAnciensExemples();
+  // Écritures regroupées : la première écriture d'une série part tout de suite (et dit si la mémoire est pleine) ;
+  // les suivantes, dans la même série, sont réunies en une seule écriture juste après.
+  let serieEnCours = false, ecritureEnAttente = false;
+  function ecrireEtat() {
+    try { localStorage.setItem(CLE, JSON.stringify(etat)); return true; }
+    catch (e) { alert("Mémoire de l'appareil pleine : la dernière modification n'est pas enregistrée. Utilisez des photos plus petites ou supprimez d'anciens événements."); return false; }
+  }
   function enregistrer() {
     if (APERCU) return true; // aperçu du patron : rien n'est écrit
-    try { localStorage.setItem(CLE, JSON.stringify(etat)); }
-    catch (e) { alert("Mémoire de l'appareil pleine : la dernière modification n'est pas enregistrée. Utilisez des photos plus petites ou supprimez d'anciens événements."); return false; }
+    if (!serieEnCours) {
+      serieEnCours = true; queueMicrotask(() => { serieEnCours = false; if (ecritureEnAttente) { ecritureEnAttente = false; ecrireEtat(); } });
+      if (!ecrireEtat()) return false;
+    } else ecritureEnAttente = true;
     if (apresEnregistrement) { try { apresEnregistrement(); } catch (e) { /* rien */ } }
     return true;
   }
@@ -437,38 +447,10 @@
 
   // <personnel>
   // ---------- mode gérant ----------
-  function ecranConnexion() {
-    page(`<h1>Mode gérant</h1><p>Qui êtes-vous ?</p>${etat.codesActifs ? '' : '<p class="petit">Essai : pas de code pour l\'instant.</p>'}
-      <div class="grille-roles">${Object.keys(ROLES).map((r) => `<button class="bouton violet role" data-role="${r}">${ROLES[r]}</button>`).join('')}</div>`);
-    // codes pas encore actifs (phase d'essai) : un appui suffit. Activer dans « Codes et sauvegarde ».
-    ecran.querySelectorAll('.role').forEach((b) => b.onclick = () => {
-      if (etat.codesActifs) return ecranCode(b.dataset.role);
-      sessionStorage.setItem('camping10_role', b.dataset.role); location.hash = '#gerant'; afficher();
-    });
-  }
-  function ecranCode(r) {
-    let saisie = '';
-    page(`<h1>${ROLES[r]}</h1><p>Tapez le code.</p>
-      <div class="code-affiche" aria-live="polite" id="code-points">○ ○ ○ ○</div>
-      <p class="erreur" id="code-erreur" role="alert"></p>
-      <div class="pave">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map((t) => t === '' ? '<span></span>' : `<button class="bouton clair touche" data-t="${t}" aria-label="${t === '⌫' ? 'Effacer' : t}">${t}</button>`).join('')}</div>
-      <button class="bouton clair large" id="retour-roles">Retour</button>`);
-    const maj = () => { $('#code-points').textContent = [0, 1, 2, 3].map((i) => i < saisie.length ? '●' : '○').join(' '); };
-    ecran.querySelectorAll('.touche').forEach((b) => b.onclick = () => {
-      if (b.dataset.t === '⌫') saisie = saisie.slice(0, -1); else if (saisie.length < 4) saisie += b.dataset.t;
-      maj();
-      if (saisie.length === 4) {
-        if (saisie === etat.codes[r]) { sessionStorage.setItem('camping10_role', r); location.hash = '#gerant'; afficher(); }
-        else { $('#code-erreur').textContent = 'Code faux. Recommencez.'; saisie = ''; setTimeout(maj, 300); }
-      }
-    });
-    $('#retour-roles').onclick = ecranConnexion;
-  }
-
   function barreGerant(titre) {
-    return `<div class="barre-gerant"><span class="pastille">${ROLES[role()]}</span><a class="bouton clair" href="#gerant">${role() === 'gerant' ? 'Accueil gérant' : 'Mon accueil'}</a><button class="bouton clair" id="quitter">Changer de rôle</button></div><h1>${titre}</h1>`;
+    return `<div class="barre-gerant"><span class="pastille">${ROLES[role()]}</span><a class="bouton clair" href="#gerant">${role() === 'gerant' ? 'Accueil gérant' : 'Mon accueil'}</a><button class="bouton orange" id="quitter">Changer de personne</button></div><h1>${titre}</h1>`;
   }
-  function brancherQuitter() { const q = $('#quitter'); if (q) q.onclick = () => { if (PERSONNEL.voirComme()) { PERSONNEL.revenir(); return; } sessionStorage.removeItem('camping10_role'); location.hash = '#gerant'; afficher(); }; }
+  function brancherQuitter() { const q = $('#quitter'); if (q) q.onclick = () => { if (PERSONNEL.voirComme()) { PERSONNEL.revenir(); return; } ACCES.changer(); location.hash = '#gerant'; afficher(); }; }
   function refus() { page(barreGerant('Accès refusé') + `<p class="carte">Le rôle ${ROLES[role()]} n'a pas accès à cette page.</p>`); brancherQuitter(); }
 
   function ecranGerantAccueil() {
@@ -520,7 +502,7 @@
     if (peut('evenements') && nbEv) cartes.push(carteChiffre('#gerant/evenements', nbEv, nbEv > 1 ? 'événements aujourd\'hui' : 'événement aujourd\'hui'));
     if (peut('petanque') && pc) cartes.push(carteChiffre('#gerant/petanque', echap(dateLongue(pc.date)), 'prochain concours', echap(pc.nom)));
 
-    page(`<div class="barre-gerant"><span class="pastille">${ROLES[role()]}</span><button class="bouton clair" id="quitter">Changer de rôle</button></div>
+    page(`<div class="barre-gerant"><span class="pastille">${ROLES[role()]}</span><button class="bouton orange" id="quitter">Changer de personne</button><button class="bouton clair" id="ranger-ouvrir" type="button">Ranger l'écran</button></div>
       ${bandeauPhoto({ classe: 'hero-gerant', titre: 'Bonjour ' + echap(ROLES[role()].toLowerCase()), photos: [['accueil.jpg', "L'accueil du camping"]] })}
       <h2>Le point du jour</h2>
       ${cartes.length ? `<div class="points">${cartes.join('')}</div>` : '<p class="carte">Rien de particulier pour le moment. Bonne journée !</p>'}
@@ -528,7 +510,7 @@
       ${PERSONNEL.blocVoirComme()}
       <div class="tuiles groupes-gerant">${groupes.map(([t, l]) => `<h2 class="titre-groupe">${t}</h2><div class="vignettes vignettes-gerant">${l.join('')}</div>`).join('')}</div>
       <p class="petit carte">Les données restent sur cet appareil. Pas de synchronisation entre appareils pour l'instant : utilisez Exporter / Importer.</p>`);
-    brancherQuitter(); brancherMeteo(); PERSONNEL.brancherPointDuJourPlus();
+    brancherQuitter(); brancherMeteo(); PERSONNEL.brancherPointDuJourPlus(); RANGER.apresDessin();
   }
 
   // --- réservations et messages du site ---
@@ -686,13 +668,10 @@
   }
   // <personnel>
   // --- codes et sauvegarde ---
-  function ecranReglages() {
+  function ecranReglages(message) {
     if (!peut('reglages')) return refus();
     page(barreGerant('Codes et sauvegarde') + `
-      <form class="carte" id="form-codes"><h2>Codes (4 chiffres)</h2>
-        ${Object.keys(ROLES).map((r) => `<label for="code-${r}">${ROLES[r]}</label><input id="code-${r}" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required value="${etat.codes[r]}">`).join('')}
-        <label class="interrupteur"><input type="checkbox" id="codes-actifs" ${etat.codesActifs ? 'checked' : ''}> Demander le code (à activer au lancement réel)</label>
-        <button class="bouton large" type="submit">Enregistrer les codes</button><p class="ok" id="codes-ok" role="status"></p></form>
+      ${ACCES.blocReglages()}
       <div class="carte"><a class="bouton large orange" href="#gerant/caisse-reglages">Réglages de la caisse</a></div>
       <div class="carte" id="bloc-exemples"><h2>Pour essayer l'appli</h2>
         <p>Rien n'est inventé dans l'appli des campeurs. Pour essayer, vous pouvez ajouter des événements, des arrivées et un concours de pétanque d'exemple, puis les retirer d'un seul geste.</p>
@@ -705,11 +684,7 @@
         <label class="bouton large clair fichier">Importer un fichier JSON<input type="file" accept="application/json,.json" id="importer"></label>
         <p class="ok" id="import-ok" role="status"></p></div>`);
     brancherQuitter();
-    $('#form-codes').onsubmit = (e) => {
-      e.preventDefault();
-      const n = {}; for (const r of Object.keys(ROLES)) { const v = $('#code-' + r).value; if (!/^\d{4}$/.test(v)) { $('#codes-ok').textContent = 'Il faut 4 chiffres pour ' + ROLES[r] + '.'; return; } n[r] = v; }
-      etat.codes = n; etat.codesActifs = $('#codes-actifs').checked; if (enregistrer()) $('#codes-ok').textContent = etat.codesActifs ? 'Codes enregistrés et activés.' : 'Codes enregistrés (pas encore demandés).';
-    };
+    ACCES.brancherReglages(); if (message) $('#codes-ok').textContent = message;
     $('#ex-charger').onclick = () => { if (aDesExemples()) { $('#ex-ok').textContent = 'Les exemples sont déjà chargés.'; return; } if (chargerExemples()) { $('#ex-ok').textContent = 'Exemples chargés.'; $('#ex-retirer').hidden = false; } };
     $('#ex-retirer').onclick = () => { if (retirerExemples()) { $('#ex-ok').textContent = 'Exemples retirés.'; $('#ex-retirer').hidden = true; } };
     $('#exporter').onclick = () => telecharger('camping-sauvegarde-' + aujourdhui() + '.json', JSON.stringify(etat, null, 1), 'application/json');
@@ -721,7 +696,7 @@
           const d = JSON.parse(r.result);
           if (d.version !== 1 || !Array.isArray(d.evenements) || !Array.isArray(d.boutons) || !Array.isArray(d.ventes) || !d.codes) throw new Error('format');
           if (!confirm('Remplacer toutes les données de cet appareil par ce fichier ?')) return;
-          etat = d; window.CaisseMigrer(etat); window.PetanqueMigrer(etat); enregistrer(); $('#import-ok').textContent = 'Import terminé.';
+          etat = d; window.AccesMigrer(etat); window.CaisseMigrer(etat); window.PetanqueMigrer(etat); enregistrer(); $('#import-ok').textContent = 'Import terminé.';
         } catch (err) { $('#import-ok').textContent = "Ce fichier n'est pas une sauvegarde de l'application."; }
       };
       r.readAsText(fi);
@@ -1141,6 +1116,9 @@
     changerRole: (r) => { if (r) sessionStorage.setItem('camping10_role', r); else sessionStorage.removeItem('camping10_role'); },
   });
   apresEnregistrement = PERSONNEL.suivreEtat;
+  // accès (choix de la personne, code) et rangement de l'accueil : acces.js et ranger.js
+  const ACCES = window.AccesModule({ get etat() { return etat; }, $, echap, page, afficher, get ecran() { return ecran; }, enregistrer, rafraichirReglages: (m) => ecranReglages(m) });
+  const RANGER = window.RangerModule({ get ecran() { return ecran; }, $, role, afficher });
   // </personnel>
 
   // ---------- mises à jour (dans l'appli, sans rien retélécharger) ----------
@@ -1149,6 +1127,10 @@
   const CLES_OBSOLETES = [];
   // Clés PROTÉGÉES : jamais effacées par une mise à jour, même si quelqu'un les ajoutait par erreur à CLES_OBSOLETES.
   const CLES_PROTEGEES = ['camping10', 'camping10_depart', 'camping10_vendeur', 'camping10_maj_plus_tard', 'camping10_mouette', 'camping10_mouette_assistant', 'camping10_relais', 'camping10_relais_attente', 'camping10_relais_seq', 'camping10_relais_appareil', 'camping10_messages'];
+  // <personnel>
+  // Utilisées aussi, dans l'appli du personnel : 'camping10_personne' (la personne gardée à l'ouverture), 'camping10_ordre' (ordre de l'accueil rangé par chaque rôle).
+  CLES_PROTEGEES.push('camping10_personne', 'camping10_ordre'); // appli du personnel : la personne gardée et l'ordre de rangement de chaque accueil
+  // </personnel>
   // Champs OBSOLÈTES de l'objet de données principal (aucun pour l'instant : ventes, tickets, clôtures, événements, réglages, réseaux sont tous utilisés).
   const CHAMPS_OBSOLETES = [];
   function nettoyer() {
@@ -1314,13 +1296,13 @@
     document.body.classList.remove('en-jeu');
     if (h[0] === 'plan') { location.replace('plan.html'); return; }
     // <personnel>
-    CAISSE.nettoyer(); PERSONNEL.nettoyer(); PERSONNEL.bandeau();
+    CAISSE.nettoyer(); PERSONNEL.nettoyer(); PERSONNEL.bandeau(); RANGER.route(h);
     // </personnel>
     COMMANDE.nettoyer(); PETANQUE.nettoyer();
     document.querySelectorAll('.menu-large a').forEach((a) => a.classList.toggle('actif', a.getAttribute('href') === '#' + h[0]));
     // <personnel>
     if (h[0] === 'gerant') {
-      if (!role() || !DROITS[role()]) return ecranConnexion();
+      if ((!role() || !DROITS[role()]) && !ACCES.ouverture()) return;
       if (h[1] === 'evenements') return ecranEvenements(h[2]);
       if (h[1] === 'caisse') return CAISSE.caisse();
       if (h[1] === 'bouton') return CAISSE.bouton(h[2]);

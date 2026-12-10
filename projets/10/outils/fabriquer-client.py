@@ -26,7 +26,13 @@ FICHIERS = [
 DEBUT = re.compile(r'^\s*(//|/\*)\s*<personnel>')
 FIN = re.compile(r'^\s*(//|/\*)\s*</personnel>')
 # mots qui ne doivent jamais arriver sur le téléphone d'un campeur (voir le test dans /tmp/t/separation.py)
-INTERDITS = [(re.compile('caisse', re.I), 'caisse'), (re.compile('1234'), '1234'), (re.compile('gerant/'), 'gerant/'), (re.compile('Codes et sauvegarde'), 'Codes et sauvegarde')]
+INTERDITS = [(re.compile('caisse', re.I), 'caisse'), (re.compile('1234'), '1234'), (re.compile('gerant/'), 'gerant/'), (re.compile('Codes et sauvegarde'), 'Codes et sauvegarde'),
+            (re.compile('Qui êtes-vous'), 'Qui êtes-vous'), (re.compile('Changer de personne'), 'Changer de personne'), (re.compile("Ranger l'écran"), "Ranger l'écran"),
+            (re.compile('camping10_ordre'), 'camping10_ordre'), (re.compile('camping10_personne'), 'camping10_personne'), (re.compile('Code de démonstration'), 'Code de démonstration'),
+            (re.compile('AccesModule|AccesMigrer|RangerModule|SHA-256'), 'module des accès ou du rangement')]
+# fichiers du personnel que la page des campeurs ne doit jamais charger
+PAGE_CAMPEURS = 'index.html'
+SCRIPTS_PERSONNEL = ['acces.js', 'ranger.js', 'personnel.js', 'caisse.js', 'donnees-personnel.js']
 
 
 def retirer_personnel(texte, nom):
@@ -67,6 +73,12 @@ def main():
                     print('MOT INTERDIT « %s » dans %s ligne %d : %s' % (mot, cible, n, ligne.strip()[:100]))
                     erreurs += 1
         print('fabriqué : %s (%d lignes)' % (cible, sortie.count('\n') + 1))
+    with open(os.path.join(DOSSIER, PAGE_CAMPEURS), encoding='utf-8') as f:
+        page = f.read()
+    for nom in SCRIPTS_PERSONNEL:
+        if re.search(r'src="[^"]*' + re.escape(nom), page):
+            print('FICHIER DU PERSONNEL « %s » chargé par %s' % (nom, PAGE_CAMPEURS))
+            erreurs += 1
     if erreurs:
         sys.exit('%d mot(s) du personnel restent dans les fichiers des campeurs.' % erreurs)
 

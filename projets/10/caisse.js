@@ -68,7 +68,8 @@
     const $ = A.$, echap = A.echap, E = () => A.etat, R = () => A.etat.reglCaisse;
     const eur = (c) => A.euros(c / 100);
     const sources = []; let minuteurs = [];
-    function nettoyer() { sources.splice(0).forEach((s) => { try { s.close(); } catch (e) { /* rien */ } }); minuteurs.forEach(clearInterval); minuteurs = []; document.body.classList.remove('plein'); }
+    let auStockage = null; // écouteur « storage » de l'écran public : retiré en quittant l'écran
+    function nettoyer() { if (auStockage) { window.removeEventListener('storage', auStockage); auStockage = null; } sources.splice(0).forEach((s) => { try { s.close(); } catch (e) { /* rien */ } }); minuteurs.forEach(clearInterval); minuteurs = []; document.body.classList.remove('plein'); }
     window.addEventListener('hashchange', nettoyer);
     const aujourdhui = () => jourDe(new Date());
     const heureTxt = (iso) => iso.slice(11, 16).replace(':', ' h ');
@@ -615,7 +616,7 @@
     function ecranPublicCommandes(idApp) {
       nettoyer(); document.body.classList.add('plein');
       const mon = lireLocal().reglCaisse && lireLocal().reglCaisse.idAppareil, id = idApp || mon;
-      const distant = {}, deja = new Set(); let son = false;
+      const distant = {}, deja = new Set(); let son = false, signature = '';
       ecran().innerHTML = `<div class="ecran-public"><div class="bandeau-public"><h1>Commandes</h1><button class="bouton clair" id="son">Activer le son</button></div>
         <div class="colonnes-public"><section><h2>En préparation</h2><div id="col-prepa" class="numeros"></div></section><section class="prete"><h2>Prêtes</h2><div id="col-prete" class="numeros"></div></section></div>
         <p class="petit" id="info-reseau"></p></div>`;
@@ -623,6 +624,7 @@
         const etats = Object.assign({}, distant);
         if (id === mon) { const j = aujourdhui(); (lireLocal().commandes || []).filter((c) => c.jour === j).forEach((c) => { etats[c.num] = c.etat; }); }
         const prep = [], pret = [];
+        const sig = JSON.stringify(etats); if (sig === signature) return; signature = sig; // rien n'a changé : on ne redessine pas
         Object.entries(etats).forEach(([n, e]) => { if (e === 'prepa' || e === 'bientot') prep.push([n, e]); if (e === 'prete') pret.push(n); });
         $('#col-prepa').innerHTML = prep.sort((a, b) => a[0] - b[0]).map(([n, e]) => `<span class="num ${e}">${n}${e === 'bientot' ? '<small>bientôt</small>' : ''}</span>`).join('') || '<p>Aucune</p>';
         $('#col-prete').innerHTML = pret.sort((a, b) => a - b).map((n) => `<span class="num prete">${n}</span>`).join('') || '<p>Aucune</p>';
@@ -631,7 +633,7 @@
       };
       $('#son').onclick = () => { son = !son; $('#son').textContent = son ? 'Son activé' : 'Activer le son'; if (son) bip(1); };
       if (id) ecouter('camping-an-' + id + '-ecran', (m) => { if (m.jour === aujourdhui()) { distant[m.num] = m.etat; dessiner(true); } }, (ok) => { $('#info-reseau').textContent = ok ? 'Connecté. ' + MENTION_NTFY : 'Hors connexion : seules les commandes de cet appareil s\'affichent.'; });
-      dessiner(false); window.addEventListener('storage', () => dessiner(true));
+      dessiner(false); auStockage = () => dessiner(true); window.addEventListener('storage', auStockage);
       minuteurs.push(setInterval(() => dessiner(true), 1500));
     }
     const ecran = () => A.ecran;

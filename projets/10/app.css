@@ -409,6 +409,37 @@ body.voir-plein .entete, body.voir-plein .barre-basse { display: none; }
 .tempete .vent-tempete { background: var(--rouge); color: #fff; font-weight: 700; padding: 8px 12px; border-radius: 12px; }
 .tempete .vent-nd { color: #3e4a55; }
 .visibilite .rangee .bouton { flex: 1 1 200px; justify-content: center; text-align: center; }
+/* choix de la personne et code */
+.role { flex-direction: column; gap: 2px; text-align: center; }
+.role small { font: 400 .95rem var(--corps); opacity: .92; }
+#form-code { max-width: 420px; }
+#form-code input { font-size: 1.6rem; letter-spacing: .3em; text-align: center; }
+#form-code input::placeholder { letter-spacing: normal; font-size: 1.05rem; }
+#retour-roles { max-width: 420px; margin-top: 12px; }
+/* ranger l'écran (accueil du personnel) */
+.barre-gerant ~ .hero-gerant { margin-top: 8px; }
+.groupes-gerant .vignette, .points .point { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.rg-barre { position: sticky; top: 0; z-index: 14; background: #fff7e0; border: 3px solid var(--orange); border-radius: 16px; padding: 8px 12px; margin: 8px 0 14px; box-shadow: var(--ombre); }
+.rg-barre p { margin: 0 0 6px; font-size: .95rem; line-height: 1.3; }
+.rg-barre p:empty { display: none; }
+.rg-barre .rangee { gap: 8px; }
+.rg-barre .rangee .bouton { min-height: 44px; flex: 1 1 120px; justify-content: center; font-size: 1rem; padding: 6px 12px; text-align: center; }
+.rg-barre #rg-etat { margin: 6px 0 0; }
+.rg-cible { position: relative; }
+.mode-ranger .rg-cible { cursor: grab; outline: 3px dashed var(--orange); outline-offset: 2px; animation: rg-tremble .28s ease-in-out infinite alternate; }
+.mode-ranger .rg-cible:nth-child(even) { animation-delay: -.14s; }
+@keyframes rg-tremble { from { transform: rotate(-.6deg); } to { transform: rotate(.6deg); } }
+.mode-ranger .rg-cible.rg-glisse { animation: none; z-index: 12; cursor: grabbing; box-shadow: 0 14px 30px rgba(10, 30, 70, .45); outline-color: var(--violet); }
+.mode-ranger .point { padding-top: 98px; }
+.mode-ranger .vignettes-gerant .vignette { aspect-ratio: auto; min-height: 190px; }
+.rg-poignee { position: absolute; top: 6px; right: 6px; z-index: 3; width: 48px; height: 48px; border-radius: 12px; background: rgba(255, 255, 255, .96); box-shadow: 0 2px 8px rgba(0, 0, 0, .3); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; cursor: grab; touch-action: none; }
+.rg-poignee i { display: block; width: 26px; height: 4px; border-radius: 2px; background: var(--violet); }
+.rg-boutons { position: absolute; top: 6px; left: 6px; z-index: 3; display: flex; flex-direction: column; gap: 4px; }
+.rg-btn { min-height: 40px; padding: 4px 12px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .96); color: var(--violet); font: 700 .9rem var(--corps); box-shadow: 0 2px 8px rgba(0, 0, 0, .3); cursor: pointer; }
+.rg-btn:disabled { opacity: .45; cursor: default; }
+.rg-en-glisse, .rg-en-glisse * { -webkit-user-select: none; user-select: none; cursor: grabbing; }
+.mode-ranger #ranger-ouvrir { display: none; }
+@media (prefers-reduced-motion: reduce) { .mode-ranger .rg-cible { animation: none; } }
 /* </personnel> */
 
 /* Nom de la version sous le nom du camping (Camper ou Pro) */

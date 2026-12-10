@@ -1,7 +1,8 @@
 {
-  "version": "2026.12.10-1",
+  "version": "2026.12.10-2",
   "date": "10 décembre 2026",
   "changements": [
+    "Version Pro : choix de la personne et code à l'ouverture, réglage des codes par le patron, accueil à ranger soi-même (appui long), appli plus rapide",
     "Le nom de la version est affiché en haut : Version Camper pour les campeurs, Version Pro pour le personnel.",
     "Deux applis séparées : campeurs et personnel ; messages, demandes et boîte à idées ; liaison Wi-Fi de l'accueil ; point du jour du patron (tempête, messages, visibilité)",
     "Corrections après relecture complète : jeu, mouette, plan, pétanque, caisse, informations justes",

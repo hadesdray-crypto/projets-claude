@@ -249,18 +249,25 @@
       if (max >= 60) return { cl: 'fort', texte: 'Vent fort : rafales jusqu\'à ' + m + ' km/h.' };
       return { cl: 'calme', texte: 'Calme : rafales jusqu\'à ' + m + ' km/h (moins de 60 km/h).' };
     }
-    function brancherPointDuJourPlus() {
-      const z = $('#tempete-texte'); if (!z) return;
+    // le vent est relevé au plus une fois toutes les 10 minutes (et jamais deux relevés en même temps), quel que soit le nombre de fois où l'accueil est redessiné
+    let ventRes = null, ventPromesse = null, ventQuand = 0;
+    function releveVent() {
+      if (ventRes && Date.now() - ventQuand < 600000) return Promise.resolve(ventRes);
+      if (ventPromesse) return ventPromesse;
       const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
-      fetch(URL_VENT, { signal: ctl.signal }).then((r) => { if (!r.ok) throw new Error('http'); return r.json(); }).then((j) => {
+      ventPromesse = fetch(URL_VENT, { signal: ctl.signal }).then((r) => { if (!r.ok) throw new Error('http'); return r.json(); }).then((j) => {
         const h = j.hourly || {}, v = h.wind_gusts_10m || [], tps = h.time || [];
         const maintenant = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Paris' }).replace(' ', 'T').slice(0, 13);
         let vals = v.filter((x, i) => typeof x === 'number' && (!tps[i] || tps[i].slice(0, 13) >= maintenant));
         if (!vals.length) vals = v.filter((x) => typeof x === 'number');
         if (!vals.length) throw new Error('vide');
-        const n = niveauVent(Math.max.apply(null, vals));
-        if (document.body.contains(z)) { z.textContent = n.texte; z.className = 'vent-' + n.cl; }
-      }).catch(() => { if (document.body.contains(z)) { z.textContent = 'Météo indisponible'; z.className = 'vent-nd'; } }).finally(() => clearTimeout(t));
+        ventRes = niveauVent(Math.max.apply(null, vals)); ventQuand = Date.now(); return ventRes;
+      }).catch(() => ({ cl: 'nd', texte: 'Météo indisponible' })).finally(() => { clearTimeout(t); ventPromesse = null; });
+      return ventPromesse;
+    }
+    function brancherPointDuJourPlus() {
+      const z = $('#tempete-texte'); if (!z) return;
+      releveVent().then((n) => { if (document.body.contains(z)) { z.textContent = n.texte; z.className = 'vent-' + n.cl; } });
     }
 
     // ================= DÉMARRAGE =================

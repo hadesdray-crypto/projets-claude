@@ -7,7 +7,7 @@
   // l'en-tête et la barre du bas sont alors cachés, le site garde les siens.
   try { if (new URLSearchParams(location.search).has('integre')) document.documentElement.classList.add('integre'); } catch (e) { /* rien */ }
   const CLE = 'camping10';
-  const VERSION_APPLI = '2026.12.10-1'; // doit être identique à « version » dans version.json
+  const VERSION_APPLI = '2026.12.10-2'; // doit être identique à « version » dans version.json
   // Aperçu : l'appli des campeurs affichée dans un cadre par le patron (« Voir comme campeur ») ; rien n'y est écrit ni envoyé.
   const APERCU = (() => { try { return new URLSearchParams(location.search).has('apercu'); } catch (e) { return false; } })();
   let EST_PERSONNEL = false;       // vrai seulement dans l'appli du personnel (personnel.html)
@@ -21,7 +21,8 @@
   const deux = (n) => String(n).padStart(2, '0');
   const dateLocale = (d) => d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate());
   const aujourdhui = () => dateLocale(new Date());
-  const euros = (n) => (Math.round(n * 100) / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+  let formatEuros = null; // le formateur coûte cher à créer : un seul pour toute l'appli
+  const euros = (n) => { if (!formatEuros) formatEuros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }); return formatEuros.format(Math.round(n * 100) / 100); };
   const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
   const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -50,10 +51,19 @@
   try { etat = JSON.parse(localStorage.getItem(CLE)); } catch (e) { etat = null; }
   if (!etat || etat.version !== 1) etat = etatDeDepart();
   window.PetanqueMigrer(etat); nettoyerAnciensExemples();
+  // Écritures regroupées : la première écriture d'une série part tout de suite (et dit si la mémoire est pleine) ;
+  // les suivantes, dans la même série, sont réunies en une seule écriture juste après.
+  let serieEnCours = false, ecritureEnAttente = false;
+  function ecrireEtat() {
+    try { localStorage.setItem(CLE, JSON.stringify(etat)); return true; }
+    catch (e) { alert("Mémoire de l'appareil pleine : la dernière modification n'est pas enregistrée. Utilisez des photos plus petites ou supprimez d'anciens événements."); return false; }
+  }
   function enregistrer() {
     if (APERCU) return true; // aperçu du patron : rien n'est écrit
-    try { localStorage.setItem(CLE, JSON.stringify(etat)); }
-    catch (e) { alert("Mémoire de l'appareil pleine : la dernière modification n'est pas enregistrée. Utilisez des photos plus petites ou supprimez d'anciens événements."); return false; }
+    if (!serieEnCours) {
+      serieEnCours = true; queueMicrotask(() => { serieEnCours = false; if (ecritureEnAttente) { ecritureEnAttente = false; ecrireEtat(); } });
+      if (!ecrireEtat()) return false;
+    } else ecritureEnAttente = true;
     if (apresEnregistrement) { try { apresEnregistrement(); } catch (e) { /* rien */ } }
     return true;
   }
