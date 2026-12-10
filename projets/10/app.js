@@ -1063,11 +1063,10 @@
         <div class="qr">${qrSvg(lien)}</div>
         <p>L'appli des campeurs s'ouvre tout de suite. Rien à autoriser, rien à télécharger.</p>
       </div>
-      <div class="carte qr-accueil">
-        <p class="grand-texte">Version Android pour les campeurs</p>
+      <details class="carte"><summary>Version Android à installer (facultative)</summary>
+        <p class="petit">Pas nécessaire : le code ci-dessus suffit. Celle-ci s'installe comme une appli et demande au téléphone une autorisation d'installation.</p>
         <div class="qr">${qrSvg(lienAppli() + 'apk/Camping-Amitie-Nature.apk')}</div>
-        <p class="petit">Fichier : apk/Camping-Amitie-Nature.apk (l'appli des campeurs, sans les écrans du personnel).</p>
-      </div>
+      </details>
       ${wa ? `<div class="carte qr-accueil"><p class="grand-texte">Recevoir les nouvelles sur WhatsApp</p><div class="qr">${qrSvg(wa.lien)}</div></div>` : ''}
       <p class="petit carte">Astuce : posez la tablette sur le comptoir, écran vers le campeur.</p>`);
     brancherQuitter();
