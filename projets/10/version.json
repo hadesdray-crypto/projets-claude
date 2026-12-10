@@ -1,7 +1,8 @@
 {
-  "version": "2026.12.10-3",
+  "version": "2026.12.10-4",
   "date": "10 décembre 2026",
   "changements": [
+    "Météo, vent et mer : bande, cadran ou carte au choix, courbes des 24 dernières et 48 prochaines heures, mesures réelles quand un capteur proche existe",
     "Quand une photo manque, un dessin « Photo pas encore disponible » s'affiche à la place.",
     "Version Pro : choix de la personne et code à l'ouverture, réglage des codes par le patron, accueil à ranger soi-même (appui long), appli plus rapide",
     "Le nom de la version est affiché en haut : Version Camper pour les campeurs, Version Pro pour le personnel.",

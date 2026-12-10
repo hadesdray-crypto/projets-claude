@@ -1,9 +1,9 @@
 // Fonctionnement sans réseau de l'appli du PERSONNEL (personnel.html). Programme séparé de celui des campeurs (sw.js) :
 // il ne gère que la page personnel.html (portée « ./personnel.html »).
 // Changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'camping10-personnel-v5';
+const VERSION = 'camping10-personnel-v6';
 const FICHIERS = [
-  './personnel.html', './theme.css', './app.css', './app.js', './caisse.js', './commande.js', './petanque.js', './personnel.js', './acces.js', './ranger.js', './messages.js', './vendor/qrcode.js', './donnees-demo.js', './donnees-personnel.js', './manifest-personnel.webmanifest', './relais.js', './autour.js', './equipements.js', './restos.js', './mouette/assistant.js', './mouette/jeu.js', './mouette/mouette.css', './mouette/corps.webp', './mouette/aile-loin.webp', './mouette/aile-pres.webp', './mouette/mouette.webp', './mouette/logo-fond.webp', './polices/changa-one.woff2', './polices/open-sans.woff2', './icones/icone-192.png', './icones/icone-512.png', './images/chemin-plage.webp', './images/photo-manquante.svg', './images/demo-soiree.jpg', './images/camping/logo.png', './images/camping/accueil.jpg', './images/camping/plan.jpg', './images/camping/tarifs.jpg', './images/camping/soiree.jpg', './images/camping/piscine.jpg', './images/camping/mobilhomes-allee.jpg', './images/camping/mobilhome-terrasse.jpg', './images/camping/mobilhome-cuisine.jpg', './images/camping/mobilhome-chambre.jpg', './images/camping/mobilhome-douche.jpg', './images/camping/ping-pong.jpg', './images/camping/jeux-enfants.jpg', './images/camping/coucher-soleil.jpg', './images/camping/mer.jpg', './images/demo-pizza.jpg', './images/demo-spectacle.svg', './images/emplacement-plan.svg'
+  './personnel.html', './theme.css', './app.css', './app.js', './caisse.js', './commande.js', './petanque.js', './personnel.js', './acces.js', './ranger.js', './messages.js', './vendor/qrcode.js', './donnees-demo.js', './donnees-personnel.js', './manifest-personnel.webmanifest', './relais.js', './meteo.js', './autour.js', './equipements.js', './restos.js', './mouette/assistant.js', './mouette/jeu.js', './mouette/mouette.css', './mouette/corps.webp', './mouette/aile-loin.webp', './mouette/aile-pres.webp', './mouette/mouette.webp', './mouette/logo-fond.webp', './polices/changa-one.woff2', './polices/open-sans.woff2', './icones/icone-192.png', './icones/icone-512.png', './images/chemin-plage.webp', './images/photo-manquante.svg', './images/demo-soiree.jpg', './images/camping/logo.png', './images/camping/accueil.jpg', './images/camping/plan.jpg', './images/camping/tarifs.jpg', './images/camping/soiree.jpg', './images/camping/piscine.jpg', './images/camping/mobilhomes-allee.jpg', './images/camping/mobilhome-terrasse.jpg', './images/camping/mobilhome-cuisine.jpg', './images/camping/mobilhome-chambre.jpg', './images/camping/mobilhome-douche.jpg', './images/camping/ping-pong.jpg', './images/camping/jeux-enfants.jpg', './images/camping/coucher-soleil.jpg', './images/camping/mer.jpg', './images/demo-pizza.jpg', './images/demo-spectacle.svg', './images/emplacement-plan.svg'
 ];
 // Messages vers l'application pour montrer le chargement réel.
 async function prevenir(msg) { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage(msg); }
@@ -32,6 +32,8 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  // météo, vent et mer : les réponses des sites météo ne vont jamais dans le cache du programme (l'appli garde elle-même sa dernière relève)
+  if (new URL(e.request.url).origin !== location.origin) return;
   // version.json : réseau d'abord, le cache seulement s'il n'y a pas de réseau
   if (new URL(e.request.url).pathname.endsWith('/version.json')) {
     e.respondWith(fetch(e.request, { cache: 'no-store' }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || Response.error())));

@@ -261,8 +261,6 @@ body.plein .entete, body.plein .barre-basse { display: none; } body.plein { padd
 .hero-date::first-letter { text-transform: uppercase; }
 .hero-boutons { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; }
 .hero-boutons .bouton { min-height: 60px; font-size: 1.2rem; padding: 8px 12px; text-align: center; line-height: 1.1; }
-.pastille-meteo { position: absolute; top: 14px; right: 14px; background: rgba(255,255,255,.92); color: var(--violet); font-family: var(--titres); font-size: 1.05rem; padding: 8px 16px; border-radius: 999px; box-shadow: var(--ombre); }
-.pastille-meteo[hidden] { display: none; }
 .hero-gerant { height: clamp(190px, 28svh, 280px); }
 .hero-gerant h1 { margin-bottom: 4px; }
 .hero-gerant .hero-date { margin-bottom: 0; }
@@ -448,3 +446,126 @@ body.voir-plein .entete, body.voir-plein .barre-basse { display: none; }
 
 /* dessin quand une photo manque */
 img.photo-manquante { object-fit: contain !important; background: #f7f8f9; }
+
+/* ---------- Météo, vent et mer (meteo.js) ---------- */
+.meteo-bloc { --mt-bleu: #17407e; --mt-bleu2: #1f4f9c; --mt-mer: #2a7fae; --mt-mer2: #6fb6dd; --mt-orange: #f6a21a; --mt-fond: #f4f8fc; --mt-encre: #1c1c28; --mt-doux: #3e4a55; display: flex; flex-direction: column; gap: 8px; background: var(--mt-fond); border-radius: 18px; box-shadow: var(--ombre); padding: 14px 12px; margin: 0 0 14px; color: var(--mt-encre); text-decoration: none; border-top: 6px solid var(--mt-bleu2); min-width: 0; }
+.meteo-bloc.point-meteo { grid-column: 1 / -1; min-height: 0; margin: 0; }
+.meteo-bloc[data-mt=lien] { cursor: pointer; }
+.meteo-bloc[data-mt=lien]:focus-visible { outline: 4px solid var(--orange); outline-offset: 2px; }
+.meteo-bloc .mt-titre { font: 400 1.25rem/1.1 var(--titres); color: var(--mt-bleu); }
+.meteo-bloc .mt-ciel { font-weight: 600; color: var(--mt-doux); font-size: .95rem; margin-top: -4px; }
+.meteo-bloc .mt-vide { margin: 4px 0; font-weight: 600; color: var(--mt-doux); }
+.meteo-bloc .mt-pied { color: var(--mt-doux); font-size: .8rem; line-height: 1.3; }
+.meteo-bloc .mt-reel { margin: 0; font-size: .85rem; line-height: 1.35; background: #fff; border-left: 4px solid var(--mt-orange); border-radius: 8px; padding: 6px 10px; }
+.meteo-bloc .mt-note, .meteo-bloc .mt-petit, .meteo-bloc .mt-legende { font-size: .8rem; line-height: 1.35; color: var(--mt-doux); margin: 4px 0 0; }
+.meteo-bloc b { color: var(--mt-encre); }
+/* bande : cinq colonnes séparées par de fins traits */
+.meteo-bloc .mt-bande5 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.05fr); background: #fff; border-radius: 12px; padding: 8px 0; }
+.meteo-bloc .mt-col { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 0 4px; text-align: center; min-width: 0; border-left: 1px solid #cfdbe8; }
+.meteo-bloc .mt-col:first-child { border-left: 0; }
+.meteo-bloc .mt-lib { font-size: .72rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--mt-bleu2); }
+.meteo-bloc .mt-gr { font-size: .82rem; line-height: 1.15; color: var(--mt-doux); white-space: nowrap; }
+.meteo-bloc .mt-gr b { font: 400 1.3rem/1.1 var(--titres); color: var(--mt-bleu); }
+.meteo-bloc .mt-sub { font-size: .72rem; line-height: 1.2; color: var(--mt-doux); }
+.meteo-bloc .mt-pcad { width: 58px; height: 58px; }
+.meteo-bloc .mt-jauge-h { width: 100%; max-width: 64px; height: 12px; }
+.meteo-bloc .mt-piste-h { fill: #dbe6f0; } .meteo-bloc .mt-rempli-h { fill: var(--mt-mer); }
+.meteo-bloc .mt-minic { width: 100%; max-width: 76px; height: 28px; margin-top: 3px; }
+.meteo-bloc .mt-mc-l { fill: none; stroke: var(--mt-bleu2); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.meteo-bloc .mt-mc-p { fill: var(--mt-orange); stroke: #fff; stroke-width: 1.5; }
+/* échelle de Beaufort */
+.meteo-bloc .mt-bf-cases { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
+.meteo-bloc .mt-bf-case { display: flex; align-items: center; justify-content: center; min-height: 30px; border-radius: 6px; font-weight: 700; font-size: .78rem; border: 3px solid transparent; }
+.meteo-bloc .mt-bf-case.actuelle { border-color: var(--mt-bleu); box-shadow: 0 0 0 2px #fff inset; }
+.meteo-bloc .mt-bf-texte { margin: 4px 0 0; font-size: .85rem; line-height: 1.3; }
+/* cadran */
+.meteo-bloc .mt-cadran-ligne { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: center; }
+.meteo-bloc .mt-cadran { width: min(100%, 300px); height: auto; flex: 0 1 300px; }
+.meteo-bloc .mt-lignes { list-style: none; margin: 0; padding: 0; flex: 1 1 200px; display: flex; flex-direction: column; gap: 4px; font-size: .95rem; }
+.meteo-bloc .mt-lignes .mt-gros { font-size: 1.05rem; }
+.meteo-bloc .mt-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 1px solid rgba(23,64,126,.35); }
+.meteo-bloc .mt-sw-raf, .meteo-bloc .mt-sw-plage { background: var(--mt-orange); }
+.meteo-bloc .mt-sw-vag { background: var(--mt-mer); }
+.mt-piste { fill: none; stroke: #dbe6f0; stroke-width: 9; stroke-linecap: round; }
+.mt-jauge { fill: none; stroke: #2a7fae; stroke-width: 9; stroke-linecap: round; }
+.mt-plage { fill: none; stroke: #f6a21a; stroke-width: 6; stroke-linecap: round; }
+.mt-rose { fill: #fff; stroke: #17407e; stroke-width: 1.5; }
+.mt-grad { stroke: #17407e; stroke-width: 2; } .mt-grad.mt-fin { stroke-width: 1; stroke: #607382; }
+.mt-etiq { font: 600 11px var(--corps); fill: #3e4a55; } .mt-etiq.mt-bas { font-size: 12px; }
+.mt-cardinal { font: 600 13px var(--corps); fill: #17407e; } .mt-cardinal.mt-gras { font-weight: 800; font-size: 15px; } .mt-cardinal.mt-nord { fill: #c02b0a; }
+.mt-pcad .mt-cardinal { font-size: 12.5px; }
+.mt-fl { fill: #17407e; }
+.mt-queue { fill: #fff; stroke: #17407e; stroke-width: 3; }
+.mt-moyeu { fill: #fff; stroke: #cfdbe8; stroke-width: 1; }
+.mt-hum-piste { fill: none; stroke: #dbe6f0; stroke-width: 4; stroke-linecap: round; } .mt-hum { fill: none; stroke: #2a7fae; stroke-width: 4; stroke-linecap: round; }
+.mt-temp { font: 400 20px var(--titres); fill: #17407e; }
+/* carte */
+.meteo-bloc .mt-carte-ligne { display: flex; flex-direction: column; gap: 8px; }
+.mt-carte { width: 100%; height: auto; border-radius: 12px; background: #c3e1f2; display: block; }
+.mt-mer { fill: #c3e1f2; }
+.mt-terre { fill: #f4f8fc; stroke: #17407e; stroke-width: 1.2; stroke-linejoin: round; }
+.mt-cn { font: 600 16px var(--corps); fill: #1c1c28; paint-order: stroke; stroke: #fff; stroke-width: 3.5px; stroke-linejoin: round; }
+.mt-cn.mt-gras { font-weight: 800; } .mt-cn.mt-grand-t { font-size: 19px; fill: #17407e; } .mt-cn.mt-ital { font-style: italic; } .mt-cn.mt-vit { fill: #17407e; }
+.mt-vag { font: 700 16px var(--corps); fill: #0d3a63; paint-order: stroke; stroke: #fff; stroke-width: 3.5px; stroke-linejoin: round; }
+.mt-ville { fill: #17407e; stroke: #fff; stroke-width: 1.5; }
+.mt-camp { fill: #b0003a; stroke: #fff; stroke-width: 2; } .mt-camp-anneau { fill: none; stroke: #17407e; stroke-width: 3; }
+.mt-cap { stroke-width: 2.5; }
+.mt-cap-pp { fill: #f6a21a; stroke: #17407e; } .mt-cap-pp.mt-gris { fill: #b8c0c8; stroke: #607382; }
+.mt-cap-mf { fill: #fff; stroke: #17407e; } .mt-cap-cd { fill: #2a7fae; stroke: #fff; stroke-width: 3.5; }
+.mt-echelle { fill: none; stroke: #1c1c28; stroke-width: 2.5; }
+.mt-leg { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: .85rem; line-height: 1.3; }
+.mt-leg li { display: flex; align-items: center; gap: 8px; } .mt-leg .mt-leg-mer { display: block; }
+.mt-leg li > span { min-width: 0; }
+.mt-sym { width: 22px; height: 22px; flex: none; }
+/* marée */
+.meteo-bloc .mt-maree-bloc { background: #fff; border-radius: 12px; padding: 8px 8px 10px; }
+.meteo-bloc .mt-titre-m { margin: 0 0 4px; font: 400 1.1rem/1.2 var(--titres); color: var(--mt-bleu); }
+.meteo-bloc .mt-etat { font: 700 .8rem var(--corps); padding: 2px 8px; border-radius: 999px; background: var(--mt-mer); color: #fff; vertical-align: 2px; }
+.meteo-bloc .mt-etat.mt-descendante { background: var(--mt-bleu); }
+.mt-maree-svg { width: 100%; height: auto; display: block; }
+.mt-courbe.mt-c-maree { stroke: #2a7fae; stroke-width: 2.5; }
+.mt-zero { stroke: #607382; stroke-width: 1; stroke-dasharray: 2 3; }
+.mt-maree { fill: #fff; stroke: #17407e; stroke-width: 2.5; } .mt-maree.haute { fill: #17407e; }
+.mt-maint-r { stroke: #c02b0a; stroke-width: 2; stroke-dasharray: 5 4; } .mt-pt-r { fill: #c02b0a; stroke: #fff; stroke-width: 2; }
+.mt-maint-t { font: 700 12.5px var(--corps); fill: #c02b0a; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.meteo-bloc .mt-mar-liste { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; }
+.meteo-bloc .mt-mar-liste li { background: var(--mt-fond); border-radius: 10px; padding: 6px 8px; border-left: 5px solid var(--mt-bleu); }
+.meteo-bloc .mt-mar-liste li.basse { border-left-color: var(--mt-mer2); } .meteo-bloc .mt-mar-liste li.passee { opacity: .6; }
+.meteo-bloc .mt-mar-liste b { font: 400 1.25rem/1.1 var(--titres); color: var(--mt-bleu); }
+.meteo-bloc .mt-mh { font-size: .8rem; font-weight: 700; color: var(--mt-doux); display: block; }
+.meteo-bloc .mt-mar-liste small { color: var(--mt-doux); }
+.meteo-bloc .mt-prochaine { margin: 6px 0 0; font-size: .95rem; }
+/* page détaillée */
+.mt-choix { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; }
+.mt-choix-lib { font-weight: 700; }
+.mt-choisir { min-height: 48px; padding: 8px 18px; border-radius: 999px; border: 2px solid var(--violet); background: #fff; color: var(--violet); font: 400 1.05rem var(--titres); cursor: pointer; }
+.mt-choisir.actif { background: var(--violet); color: #fff; }
+.mt-choisir:focus-visible { outline: 4px solid var(--orange); outline-offset: 2px; }
+.mt-groupe h2 { margin-top: 0; }
+.mt-graphe { margin: 0 0 14px; }
+.mt-graphe figcaption { font-weight: 700; margin-bottom: 2px; } .mt-unite { font-weight: 400; color: #3e4a55; }
+.mt-legende-g { margin: 0 0 4px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .85rem; }
+.mt-cle { display: inline-flex; align-items: center; gap: 5px; } .mt-cle i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; }
+.mt-cle i.mt-cle-reel { width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2.5px solid #1c1c28; } .mt-cle i.mt-cle-pm { width: 10px; height: 10px; border-radius: 50%; background: #17407e; } .mt-cle i.mt-cle-bm { width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2px solid #17407e; }
+.mt-lecture { margin: 0 0 2px; min-height: 2.6em; font-size: .9rem; line-height: 1.3; }
+.mt-quand { font-weight: 700; } .mt-pt { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; } .mt-pt i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; } .mt-pt b { font-size: 1rem; }
+.mt-svg { width: 100%; max-width: 700px; height: auto; display: block; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.mt-svg:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.mt-passe { fill: #eef3f8; } .mt-quad { stroke: #e3eaf1; stroke-width: 1; } .mt-jour { stroke: #cfdbe8; stroke-width: 1; }
+.mt-axe { font: 12.5px var(--corps); fill: #3e4a55; } .mt-axe.mt-heure { font-weight: 700; fill: #17407e; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.mt-courbe { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.mt-barre { opacity: .9; }
+.mt-maint { stroke: #1c1c28; stroke-width: 1.5; stroke-dasharray: 4 3; } .mt-maint-t { }
+.mt-svg .mt-maint-t { fill: #1c1c28; }
+.mt-croix { stroke: #607382; stroke-width: 1; } .mt-marque { stroke: #fff; stroke-width: 2; }
+.mt-reelpt { fill: #fff; stroke: #1c1c28; stroke-width: 3; }
+.mt-zone { fill: transparent; }
+.mt-source { margin: 6px 0 0; font-size: .85rem; color: #3e4a55; }
+.mt-tableau summary { font-weight: 700; cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.mt-defile { overflow-x: auto; max-width: 100%; }
+.mt-tableau table { border-collapse: collapse; font-size: .8rem; min-width: 640px; } .mt-tableau th, .mt-tableau td { padding: 4px 8px; border-bottom: 1px solid #e3eaf1; text-align: right; white-space: nowrap; } .mt-tableau th[scope=row] { text-align: left; } .mt-tableau thead th { position: sticky; top: 0; background: #fff; }
+.mt-licence { font-size: .85rem; }
+@media (min-width: 700px) { .meteo-bloc .mt-gr b { font-size: 1.5rem; } .meteo-bloc .mt-lib { font-size: .8rem; } .meteo-bloc .mt-sub { font-size: .85rem; } .meteo-bloc .mt-carte-ligne { flex-direction: row; align-items: flex-start; } .meteo-bloc .mt-carte-ligne .mt-carte { flex: 1 1 60%; } .meteo-bloc .mt-carte-ligne .mt-leg { flex: 1 1 38%; } .meteo-bloc .mt-minic { max-width: 110px; } }
+.mt-maree-svg { max-width: 620px; margin: 0 auto; }
+.meteo-bloc .mt-carte-ligne .mt-carte { max-width: 760px; }
+.meteo-bloc .mt-bf { max-width: 620px; }

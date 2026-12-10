@@ -16,7 +16,7 @@
     const lire = () => { try { const o = JSON.parse(localStorage.getItem(CLE)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
     const ecrire = (o) => { try { localStorage.setItem(CLE, JSON.stringify(o)); } catch (e) { /* mémoire pleine : l'ordre ne sera pas gardé */ } };
     const enAccueil = () => !!A.ecran.querySelector('.groupes-gerant') && /^#gerant\/?$/.test(location.hash || '#gerant');
-    const idDe = (el) => el.getAttribute('href') || '';
+    const idDe = (el) => el.getAttribute('href') || el.getAttribute('data-href') || '';
     const elements = (c) => Array.from(c.children).filter((e) => e.matches('.point, .vignette'));
     function zones() {
       const z = [], p = A.ecran.querySelector('.points'); if (p) z.push({ cle: 'points', el: p });

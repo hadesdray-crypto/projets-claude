@@ -1,9 +1,9 @@
 // Fonctionnement sans réseau de l'appli des CAMPEURS : tous ses fichiers sont mis en cache à l'installation.
 // Aucun fichier du personnel n'est téléchargé ici (l'appli du personnel a son propre programme : sw-personnel.js).
 // Changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'camping10-v21';
+const VERSION = 'camping10-v22';
 const FICHIERS = [
-  './', './index.html', './theme.css', './app-client.css', './app-client.js', './petanque-client.js', './commande-client.js', './messages.js', './donnees-demo.js', './manifest.webmanifest', './plan.html', './images/photo-manquante.svg', './carte-environs.html', './carte-environs-donnees.js', './relais.js', './images/chemin-plage.webp', './autour.js', './equipements.js', './plan-donnees.js', './restos.js', './mouette/assistant.js', './mouette/jeu.js', './mouette/mouette.css', './mouette/corps.webp', './mouette/aile-loin.webp', './mouette/aile-pres.webp', './mouette/mouette.webp', './mouette/logo-fond.webp',
+  './', './index.html', './theme.css', './app-client.css', './app-client.js', './petanque-client.js', './commande-client.js', './messages.js', './donnees-demo.js', './manifest.webmanifest', './plan.html', './images/photo-manquante.svg', './carte-environs.html', './carte-environs-donnees.js', './relais.js', './meteo.js', './images/chemin-plage.webp', './autour.js', './equipements.js', './plan-donnees.js', './restos.js', './mouette/assistant.js', './mouette/jeu.js', './mouette/mouette.css', './mouette/corps.webp', './mouette/aile-loin.webp', './mouette/aile-pres.webp', './mouette/mouette.webp', './mouette/logo-fond.webp',
   './polices/changa-one.woff2', './polices/open-sans.woff2',
   './icones/icone-192.png', './icones/icone-512.png',
   './images/demo-soiree.jpg', './images/camping/logo.png', './images/camping/accueil.jpg', './images/camping/plan.jpg', './images/camping/tarifs.jpg', './images/camping/soiree.jpg', './images/camping/piscine.jpg', './images/camping/mobilhomes-allee.jpg', './images/camping/mobilhome-terrasse.jpg', './images/camping/mobilhome-cuisine.jpg', './images/camping/mobilhome-chambre.jpg', './images/camping/mobilhome-douche.jpg', './images/camping/ping-pong.jpg', './images/camping/jeux-enfants.jpg', './images/camping/coucher-soleil.jpg', './images/camping/mer.jpg', './images/demo-pizza.jpg', './images/demo-spectacle.svg', './images/emplacement-plan.svg',
@@ -35,6 +35,8 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  // météo, vent et mer : les réponses des sites météo ne vont jamais dans le cache du programme (l'appli garde elle-même sa dernière relève)
+  if (new URL(e.request.url).origin !== location.origin) return;
   // version.json : réseau d'abord, le cache seulement s'il n'y a pas de réseau
   if (new URL(e.request.url).pathname.endsWith('/version.json')) {
     e.respondWith(fetch(e.request, { cache: 'no-store' }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || Response.error())));

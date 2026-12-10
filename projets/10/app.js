@@ -9,7 +9,7 @@
   const PHOTO_MANQUANTE = 'images/photo-manquante.svg';
   document.addEventListener('error', (e) => { const i = e.target; if (i && i.tagName === 'IMG' && !i.dataset.manquante && !/logo|mouette\//.test(i.getAttribute('src') || '')) { i.dataset.manquante = '1'; i.src = PHOTO_MANQUANTE; i.alt = 'Photo pas encore disponible'; i.classList.add('photo-manquante'); } }, true);
   const CLE = 'camping10';
-  const VERSION_APPLI = '2026.12.10-3'; // doit être identique à « version » dans version.json
+  const VERSION_APPLI = '2026.12.10-4'; // doit être identique à « version » dans version.json
   // Aperçu : l'appli des campeurs affichée dans un cadre par le patron (« Voir comme campeur ») ; rien n'y est écrit ni envoyé.
   const APERCU = (() => { try { return new URLSearchParams(location.search).has('apercu'); } catch (e) { return false; } })();
   let EST_PERSONNEL = false;       // vrai seulement dans l'appli du personnel (personnel.html)
@@ -202,27 +202,11 @@
   // ---------- écrans campeurs ----------
   const ecran = $('#ecran');
   function page(html) { ecran.innerHTML = html; ecran.focus({ preventScroll: true }); window.scrollTo(0, 0); }
+  // météo, vent et mer (meteo.js) : bloc de l'accueil et page #meteo ; la relève est partagée avec le point du jour du patron
+  const METEO = window.MeteoModule({ $, echap, page, apercu: APERCU, accueil: () => EST_PERSONNEL ? '#gerant' : '#aujourdhui' });
 
   // ---------- accueils : bandeau photo, météo, tuiles ----------
   const CIEL = (c) => c === 0 ? 'Grand soleil' : c === 1 ? 'Plutôt ensoleillé' : c === 2 ? 'Éclaircies' : c === 3 ? 'Nuageux' : (c === 45 || c === 48) ? 'Brouillard' : (c >= 51 && c <= 57) ? 'Bruine' : (c >= 61 && c <= 67) ? 'Pluie' : (c >= 71 && c <= 77) ? 'Neige' : (c >= 80 && c <= 82) ? 'Averses' : c >= 95 ? 'Orage' : 'Ciel changeant';
-  let meteoPromesse = null;
-  function meteoDuJour() {
-    if (!meteoPromesse) {
-      meteoPromesse = (async () => {
-        const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
-        try {
-          const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=46.6055&longitude=-1.8465&daily=temperature_2m_max,weather_code&timezone=Europe%2FParis&forecast_days=1', { signal: ctl.signal });
-          const j = await r.json(); const d = j.daily;
-          return Math.round(d.temperature_2m_max[0]) + ' °C · ' + CIEL(d.weather_code[0]);
-        } catch (e) { return ''; } finally { clearTimeout(t); }
-      })();
-    }
-    return meteoPromesse;
-  }
-  function brancherMeteo() {
-    const p = $('#pastille-meteo'); if (!p) return;
-    meteoDuJour().then((t) => { if (t && document.body.contains(p)) { p.textContent = t; p.hidden = false; } });
-  }
   const sansMouvement = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   function diaporama() {
     const h = $('.hero-diapo'); if (!h) return;
@@ -236,7 +220,6 @@
   const bandeauPhoto = (o) => `<section class="hero ${o.classe || ''}" aria-label="${echap(o.titre)}">
       <div class="hero-diapo">${o.photos.map((p, i) => `<img src="images/camping/${p[0]}" alt="${i ? '' : echap(p[1])}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async" class="${i ? '' : 'actif'}"${p[2] ? ` style="object-position:${p[2]}"` : ''}>`).join('')}</div>
       <span class="hero-voile"></span>
-      <span class="pastille-meteo" id="pastille-meteo" hidden></span>
       <div class="hero-texte"><h1>${o.titre}</h1><p class="hero-date">${echap(dateLongue(aujourdhui()))}</p>${o.html || ''}</div></section>`;
   const vignette = (o) => `<a class="vignette ${o.cls || ''}" href="${o.href}"${o.ancre ? ` data-ancre="${o.ancre}"` : ''}${o.externe ? ' target="_blank" rel="noopener"' : ''}>${o.img ? `<img class="v-photo" src="${o.img}" alt="" loading="lazy" decoding="async"${o.pos ? ` style="object-position:${o.pos}"` : ''}>` : ''}${o.fig ? `<img class="v-fig" src="${o.fig}" alt="" loading="lazy" decoding="async">` : ''}<span class="v-voile"></span><span class="v-texte"><b>${o.titre}</b>${o.sous ? `<small>${o.sous}</small>` : ''}</span></a>`;
   function brancherAncres() {
@@ -259,6 +242,7 @@
     const boutons = `<div class="hero-boutons">${lien ? `<a class="bouton orange" href="${echap(lien)}" target="_blank" rel="noopener">Réserver un séjour</a>` : '<a class="bouton orange" href="#reserver">Réserver un séjour</a>'}<a class="bouton blanc" href="plan.html">Le plan</a></div>`;
     page(`
       ${bandeauPhoto({ classe: 'hero-campeur', titre: 'Bienvenue au camping Amitié &amp; Nature', html: boutons, photos: [['piscine.jpg', 'La piscine du camping'], ['coucher-soleil.jpg', 'Coucher de soleil sur la plage'], ['mobilhomes-allee.jpg', 'Les mobil-homes sous les arbres'], ['accueil.jpg', "L'accueil du camping"]] })}
+      ${METEO.bloc('meteo-camper')}
       <div class="vignettes">
         ${vignette({ href: '#programme', ancre: 'programme', img: 'images/camping/soiree.jpg', titre: 'Programme du jour', sous: duJour.length ? (duJour.length > 1 ? duJour.length + ' animations' : '1 animation') + " aujourd'hui" : 'Ce qui se passe' })}
         ${vignette({ href: 'plan.html', img: 'images/camping/plan.jpg', pos: 'center 30%', titre: 'Le plan', sous: 'Où est quoi, et vous' })}
@@ -282,7 +266,7 @@
       ${blocSuivre()}
       ${boutonPartagerAppli()}
     `);
-    brancherPartagerAppli(); brancherAncres(); brancherMeteo(); diaporama();
+    brancherPartagerAppli(); brancherAncres(); METEO.brancher(); diaporama();
     duJour.forEach((e) => $('#affiches-jour').appendChild(canvasAffiche(e)));
     aVenir.forEach((e) => $('#affiches-avenir').appendChild(canvasAffiche(e)));
   }
@@ -490,7 +474,7 @@
     ].map(([t, l]) => [t, l.filter(Boolean)]).filter(([, l]) => l.length);
 
     // le point du jour : seulement ce qui existe
-    const cartes = [];
+    const cartes = [METEO.bloc('point point-meteo')];
     const carteChiffre = (href, n, t, sous) => `<a class="point" href="${href}"><b>${n}</b><span>${t}</span>${sous ? `<small>${sous}</small>` : ''}</a>`;
     const nbArr = (etat.arrivees || []).filter((a) => a.date === auj).length;
     if (peut('arrivees') && nbArr) cartes.push(carteChiffre('#gerant/arrivees', nbArr, nbArr > 1 ? 'arrivées du jour' : 'arrivée du jour'));
@@ -513,7 +497,7 @@
       ${PERSONNEL.blocVoirComme()}
       <div class="tuiles groupes-gerant">${groupes.map(([t, l]) => `<h2 class="titre-groupe">${t}</h2><div class="vignettes vignettes-gerant">${l.join('')}</div>`).join('')}</div>
       <p class="petit carte">Les données restent sur cet appareil. Pas de synchronisation entre appareils pour l'instant : utilisez Exporter / Importer.</p>`);
-    brancherQuitter(); brancherMeteo(); PERSONNEL.brancherPointDuJourPlus(); RANGER.apresDessin();
+    brancherQuitter(); METEO.brancher(); PERSONNEL.brancherPointDuJourPlus(); RANGER.apresDessin();
   }
 
   // --- réservations et messages du site ---
@@ -675,6 +659,7 @@
     if (!peut('reglages')) return refus();
     page(barreGerant('Codes et sauvegarde') + `
       ${ACCES.blocReglages()}
+      ${METEO.blocReglage()}
       <div class="carte"><a class="bouton large orange" href="#gerant/caisse-reglages">Réglages de la caisse</a></div>
       <div class="carte" id="bloc-exemples"><h2>Pour essayer l'appli</h2>
         <p>Rien n'est inventé dans l'appli des campeurs. Pour essayer, vous pouvez ajouter des événements, des arrivées et un concours de pétanque d'exemple, puis les retirer d'un seul geste.</p>
@@ -687,7 +672,7 @@
         <label class="bouton large clair fichier">Importer un fichier JSON<input type="file" accept="application/json,.json" id="importer"></label>
         <p class="ok" id="import-ok" role="status"></p></div>`);
     brancherQuitter();
-    ACCES.brancherReglages(); if (message) $('#codes-ok').textContent = message;
+    METEO.brancherReglage(); ACCES.brancherReglages(); if (message) $('#codes-ok').textContent = message;
     $('#ex-charger').onclick = () => { if (aDesExemples()) { $('#ex-ok').textContent = 'Les exemples sont déjà chargés.'; return; } if (chargerExemples()) { $('#ex-ok').textContent = 'Exemples chargés.'; $('#ex-retirer').hidden = false; } };
     $('#ex-retirer').onclick = () => { if (retirerExemples()) { $('#ex-ok').textContent = 'Exemples retirés.'; $('#ex-retirer').hidden = true; } };
     $('#exporter').onclick = () => telecharger('camping-sauvegarde-' + aujourdhui() + '.json', JSON.stringify(etat, null, 1), 'application/json');
@@ -1115,7 +1100,7 @@
 
   // ---------- module du personnel (personnel.js) : messages reçus, relais, voir comme, infos et restaurants, point du jour ----------
   const PERSONNEL = window.PersonnelModule({
-    get etat() { return etat; }, get ecran() { return ecran; }, $, echap, id, page, barreGerant, brancherQuitter, refus, peut, role, ROLES, enregistrer, dateLongue, heureTexte, aujourdhui, afficher,
+    get etat() { return etat; }, get ecran() { return ecran; }, $, echap, id, page, barreGerant, brancherQuitter, refus, peut, role, ROLES, enregistrer, dateLongue, heureTexte, aujourdhui, afficher, meteo: METEO,
     changerRole: (r) => { if (r) sessionStorage.setItem('camping10_role', r); else sessionStorage.removeItem('camping10_role'); },
   });
   apresEnregistrement = PERSONNEL.suivreEtat;
@@ -1125,11 +1110,11 @@
   // </personnel>
 
   // ---------- mises à jour (dans l'appli, sans rien retélécharger) ----------
-  // Clés localStorage UTILISÉES (ne jamais effacer) : 'camping10' (toutes les données), 'camping10_depart', 'camping10_vendeur', 'camping10_maj_plus_tard', 'camping10_mouette' (jeu de la mouette : une partie par enfant), 'camping10_mouette_assistant' (réglages et position de la mouette), 'camping10_relais' (adresse du relais), 'camping10_relais_attente' (messages gardés en attente d'envoi), 'camping10_relais_seq' (position de lecture), 'camping10_relais_appareil' (identifiant anonyme de l'appareil), 'camping10_messages' (messages envoyés au camping et réponses).
+  // Clés localStorage UTILISÉES (ne jamais effacer) : 'camping10' (toutes les données), 'camping10_depart', 'camping10_vendeur', 'camping10_maj_plus_tard', 'camping10_mouette' (jeu de la mouette : une partie par enfant), 'camping10_mouette_assistant' (réglages et position de la mouette), 'camping10_relais' (adresse du relais), 'camping10_relais_attente' (messages gardés en attente d'envoi), 'camping10_relais_seq' (position de lecture), 'camping10_relais_appareil' (identifiant anonyme de l'appareil), 'camping10_messages' (messages envoyés au camping et réponses), 'camping10_meteo' (dernière relève de la météo, du vent et de la mer), 'camping10_meteo_affichage' (bande, cadran ou carte).
   // Clés OBSOLÈTES : seules celles listées ici sont effacées. Ajouter ici les clés d'anciennes versions quand on en abandonne une.
   const CLES_OBSOLETES = [];
   // Clés PROTÉGÉES : jamais effacées par une mise à jour, même si quelqu'un les ajoutait par erreur à CLES_OBSOLETES.
-  const CLES_PROTEGEES = ['camping10', 'camping10_depart', 'camping10_vendeur', 'camping10_maj_plus_tard', 'camping10_mouette', 'camping10_mouette_assistant', 'camping10_relais', 'camping10_relais_attente', 'camping10_relais_seq', 'camping10_relais_appareil', 'camping10_messages'];
+  const CLES_PROTEGEES = ['camping10', 'camping10_depart', 'camping10_vendeur', 'camping10_maj_plus_tard', 'camping10_mouette', 'camping10_mouette_assistant', 'camping10_relais', 'camping10_relais_attente', 'camping10_relais_seq', 'camping10_relais_appareil', 'camping10_messages', 'camping10_meteo', 'camping10_meteo_affichage'];
   // <personnel>
   // Utilisées aussi, dans l'appli du personnel : 'camping10_personne' (la personne gardée à l'ouverture), 'camping10_ordre' (ordre de l'accueil rangé par chaque rôle).
   CLES_PROTEGEES.push('camping10_personne', 'camping10_ordre'); // appli du personnel : la personne gardée et l'ordre de rangement de chaque accueil
@@ -1337,6 +1322,7 @@
     if (h[0] === 'ecran-commandes') return CAISSE.publicCommandes(h[1]);
     if (h[0] === 'ecran-petanque') return PETANQUE.ecranGeant(h[1]);
     // </personnel>
+    if (h[0] === 'meteo') return METEO.page();
     if (h[0] === 'commande') return COMMANDE.client(h[1], h[2]);
     if (h[0] === 'macommande') return COMMANDE.maCommande();
     if (h[0] === 'petanque') return PETANQUE.campeur(h[1]);

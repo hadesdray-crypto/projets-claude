@@ -7,7 +7,6 @@
   const TYPES_MSG = { message: 'Message', demande: 'Demande', reclamation: 'Réclamation', idee: 'Idée pour le camping' };
   const REEL = 'camping10_role_reel'; // rôle réel du patron pendant « Voir comme »
   const NOM_ROLE = { gerant: 'Gérant', reception: 'Accueil', animateur: 'Animateur', vendeur: 'Vendeur' };
-  const URL_VENT = 'https://api.open-meteo.com/v1/forecast?latitude=46.6059&longitude=-1.8453&hourly=wind_gusts_10m&forecast_days=2&timezone=Europe%2FParis';
   const URL_VIGILANCE = 'https://vigilance.meteofrance.fr/fr/vendee';
 
   window.PersonnelModule = function (A) {
@@ -249,21 +248,13 @@
       if (max >= 60) return { cl: 'fort', texte: 'Vent fort : rafales jusqu\'à ' + m + ' km/h.' };
       return { cl: 'calme', texte: 'Calme : rafales jusqu\'à ' + m + ' km/h (moins de 60 km/h).' };
     }
-    // le vent est relevé au plus une fois toutes les 10 minutes (et jamais deux relevés en même temps), quel que soit le nombre de fois où l'accueil est redessiné
-    let ventRes = null, ventPromesse = null, ventQuand = 0;
+    // le vent vient de la relève commune de la météo (meteo.js) : au plus une série d'appels toutes les 10 minutes pour tout l'écran
     function releveVent() {
-      if (ventRes && Date.now() - ventQuand < 600000) return Promise.resolve(ventRes);
-      if (ventPromesse) return ventPromesse;
-      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
-      ventPromesse = fetch(URL_VENT, { signal: ctl.signal }).then((r) => { if (!r.ok) throw new Error('http'); return r.json(); }).then((j) => {
-        const h = j.hourly || {}, v = h.wind_gusts_10m || [], tps = h.time || [];
-        const maintenant = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Paris' }).replace(' ', 'T').slice(0, 13);
-        let vals = v.filter((x, i) => typeof x === 'number' && (!tps[i] || tps[i].slice(0, 13) >= maintenant));
-        if (!vals.length) vals = v.filter((x) => typeof x === 'number');
-        if (!vals.length) throw new Error('vide');
-        ventRes = niveauVent(Math.max.apply(null, vals)); ventQuand = Date.now(); return ventRes;
-      }).catch(() => ({ cl: 'nd', texte: 'Météo indisponible' })).finally(() => { clearTimeout(t); ventPromesse = null; });
-      return ventPromesse;
+      return A.meteo.charger().catch(() => null).then(() => {
+        const r = A.meteo.rafales();
+        if (!r.length) return { cl: 'nd', texte: 'Météo indisponible' };
+        return niveauVent(Math.max.apply(null, r));
+      });
     }
     function brancherPointDuJourPlus() {
       const z = $('#tempete-texte'); if (!z) return;
