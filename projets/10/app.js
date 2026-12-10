@@ -1060,11 +1060,12 @@
     page(barreGerant("Donner l'appli aux campeurs") + `
       <div class="carte qr-accueil">
         <p class="grand-texte">Visez ce carré avec l'appareil photo du téléphone</p>
-        <div class="qr">${qrSvg(lienAppli() + 'apk/Camping-Amitie-Nature.apk')}</div>
-        <p>L'appli Android des campeurs (Version Camper) se télécharge. Ouvrir le fichier, puis « Installer ». La première fois, Android demande d'autoriser l'installation depuis le navigateur : c'est la règle d'Android pour toute appli qui ne vient pas du Play Store.</p>
-      </div>
-      <details class="carte"><summary>Téléphone sans Android (iPhone) : ouvrir l'appli sans l'installer</summary>
         <div class="qr">${qrSvg(lien)}</div>
+        <p>L'appli des campeurs s'ouvre tout de suite. Rien à autoriser, rien à télécharger.</p>
+      </div>
+      <details class="carte"><summary>Version Android à installer (facultative)</summary>
+        <p class="petit">Pas nécessaire : le code ci-dessus suffit. Celle-ci s'installe comme une appli et demande au téléphone une autorisation d'installation.</p>
+        <div class="qr">${qrSvg(lienAppli() + 'apk/Camping-Amitie-Nature.apk')}</div>
       </details>
       ${wa ? `<div class="carte qr-accueil"><p class="grand-texte">Recevoir les nouvelles sur WhatsApp</p><div class="qr">${qrSvg(wa.lien)}</div></div>` : ''}
       <p class="petit carte">Astuce : posez la tablette sur le comptoir, écran vers le campeur.</p>`);
