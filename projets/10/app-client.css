@@ -346,3 +346,6 @@ a.puce-filtre { display: inline-flex; align-items: center; text-decoration: none
 /* Nom de la version sous le nom du camping (Camper ou Pro) */
 .nom-bloc { display: inline-flex; flex-direction: column; line-height: 1.1; min-width: 0; }
 .version-appli { font: 700 .72rem var(--corps); letter-spacing: .04em; color: var(--orange); text-transform: uppercase; }
+
+/* dessin quand une photo manque */
+img.photo-manquante { object-fit: contain !important; background: #f7f8f9; }

@@ -5,8 +5,11 @@
   // Mode « intégré » : l'appli peut s'afficher dans une page du site internet (adresse avec ?integre=1) ;
   // l'en-tête et la barre du bas sont alors cachés, le site garde les siens.
   try { if (new URLSearchParams(location.search).has('integre')) document.documentElement.classList.add('integre'); } catch (e) { /* rien */ }
+  // Photo absente ou introuvable : dessin « Photo pas encore disponible » à la place (une seule fois par image)
+  const PHOTO_MANQUANTE = 'images/photo-manquante.svg';
+  document.addEventListener('error', (e) => { const i = e.target; if (i && i.tagName === 'IMG' && !i.dataset.manquante && !/logo|mouette\//.test(i.getAttribute('src') || '')) { i.dataset.manquante = '1'; i.src = PHOTO_MANQUANTE; i.alt = 'Photo pas encore disponible'; i.classList.add('photo-manquante'); } }, true);
   const CLE = 'camping10';
-  const VERSION_APPLI = '2026.12.10-2'; // doit être identique à « version » dans version.json
+  const VERSION_APPLI = '2026.12.10-3'; // doit être identique à « version » dans version.json
   // Aperçu : l'appli des campeurs affichée dans un cadre par le patron (« Voir comme campeur ») ; rien n'y est écrit ni envoyé.
   const APERCU = (() => { try { return new URLSearchParams(location.search).has('apercu'); } catch (e) { return false; } })();
   let EST_PERSONNEL = false;       // vrai seulement dans l'appli du personnel (personnel.html)
@@ -384,7 +387,7 @@
         <h2>${echap(b.nom)}</h2>
         <p class="chiffres"><span>${(b.metres / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km</span><span>${b.minutes} min</span></p>
         <p>Départ : ${echap(b.depart)}</p>
-        ${b.image ? `<img class="emplacement-image zoom" src="${b.image}" alt="Chemin à pied du camping à la plage des Dunes, sur la photo aérienne" loading="lazy">` : ''}
+        ${b.image ? `<img class="emplacement-image zoom" src="${b.image}" alt="Chemin à pied du camping à la plage des Dunes, sur la photo aérienne" loading="lazy">` : `<img class="emplacement-image photo-manquante" src="${PHOTO_MANQUANTE}" alt="Photo pas encore disponible" loading="lazy">`}
         <ul>${b.etapes.map((t) => `<li>${echap(t)}</li>`).join('')}</ul>
         <p class="petit">${echap(b.source)}</p>
         <a class="bouton clair" href="plan.html">Voir sur le plan</a>
@@ -734,7 +737,7 @@
   function blocOffresDispos() {
     const o = offresEnCours(), d = etat.dispos;
     let h = '';
-    if (o.length) h += `<h2>Offres du moment</h2>${o.map((x) => `<div class="carte offre">${x.photo ? `<img class="zoom" src="${echap(x.photo)}" alt="">` : ''}<div><h3>${echap(x.titre)}</h3>${x.prix ? `<p class="prix-offre">${echap(x.prix)}</p>` : ''}<p>${echap(x.texte)}</p>${x.au ? `<p class="petit">Jusqu'au ${echap(dateLongue(x.au))}</p>` : ''}</div></div>`).join('')}`;
+    if (o.length) h += `<h2>Offres du moment</h2>${o.map((x) => `<div class="carte offre"><img class="zoom${x.photo ? '' : ' photo-manquante'}" src="${x.photo ? echap(x.photo) : PHOTO_MANQUANTE}" alt="${x.photo ? '' : 'Photo pas encore disponible'}"><div><h3>${echap(x.titre)}</h3>${x.prix ? `<p class="prix-offre">${echap(x.prix)}</p>` : ''}<p>${echap(x.texte)}</p>${x.au ? `<p class="petit">Jusqu'au ${echap(dateLongue(x.au))}</p>` : ''}</div></div>`).join('')}`;
     if (d.mobilhomes !== '' || d.emplacements !== '' || d.texte) h += `<h2>Places disponibles</h2><div class="carte dispos">
       ${d.mobilhomes !== '' ? `<p><b class="grand">${echap(d.mobilhomes)}</b> mobil-home${Number(d.mobilhomes) > 1 ? 's' : ''} libre${Number(d.mobilhomes) > 1 ? 's' : ''}</p>` : ''}
       ${d.emplacements !== '' ? `<p><b class="grand">${echap(d.emplacements)}</b> emplacement${Number(d.emplacements) > 1 ? 's' : ''} libre${Number(d.emplacements) > 1 ? 's' : ''}</p>` : ''}

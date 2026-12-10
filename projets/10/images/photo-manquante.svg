@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 250" role="img" aria-label="Photo pas encore disponible">
+<rect width="380" height="250" fill="#f7f8f9"/>
+<g transform="translate(10,8) scale(0.94)" stroke-linejoin="round" stroke-linecap="round">
+<ellipse cx="90" cy="220" rx="42" ry="5" fill="#eceef1"/>
+<path d="M72 118 L88 118 L86 168 L83 207 L76 207 L74 168 Z" fill="#b9bec4"/>
+<path d="M74 205 L93 207 C96 210 95 214 90 214 L74 214 Z" fill="#6f757d"/>
+<path d="M90 62 L99 63 L104 94 L97 97 Z" fill="#9aa0a8"/>
+<path d="M97 93 L104 94 L124 108 L120 112 Z" fill="#9aa0a8"/>
+<g transform="rotate(22 122 110)"><path d="M121 107 C125 105 132 105 137 106 C139 107 139 110 137 111 C132 113 125 113 121 112 Z" fill="#cdd1d6"/></g>
+<path d="M84 118 L100 118 L98 168 L96 207 L89 207 L86 168 Z" fill="#9aa0a8"/>
+<path d="M88 205 L107 207 C110 210 109 214 104 214 L88 214 Z" fill="#6f757d"/>
+<path d="M70 68 C70 61 76 58 84 58 L92 58 C99 60 101 68 101 76 L100 118 C100 125 96 128 91 128 L77 128 C72 128 70 124 70 118 Z" fill="#b4b9bf"/>
+<rect x="80" y="45" width="10" height="16" rx="3" fill="#dfe2e6"/>
+<ellipse cx="86" cy="33" rx="13" ry="15" fill="#dfe2e6"/>
+<path d="M98 31 L102 37 L98 39" fill="#dfe2e6"/>
+<circle cx="93" cy="30" r="1.6" fill="#6f757d"/>
+<path d="M73 26 C73 13 99 12 99 24 L99 26 Z" fill="#6f757d"/>
+<path d="M75 24 L56 28 C55 24 62 21 75 20 Z" fill="#6f757d"/>
+<path d="M79 61 L91 62 L96 95 L88 98 Z" fill="#c2c6cc"/>
+<path d="M88 94 L96 94 L117 110 L113 114 Z" fill="#c2c6cc"/>
+<g transform="rotate(22 115 112)">
+<path d="M114 109 C118 107 126 107 131 108 C133 109 133 112 131 113 C126 115 118 115 114 114 Z" fill="#dfe2e6"/>
+<path d="M131 108.5 L131 113 M127 108 L127 114 M123 108 L123 114" stroke="#c2c6cc" stroke-width="0.8" fill="none"/>
+<path d="M117 109 C117 104 120 101 123 101.5 C124.5 102 124 104 122.5 104.5 C121 105.5 120.5 107 120.5 109.5 Z" fill="#dfe2e6" stroke="#c2c6cc" stroke-width="0.8"/>
+</g>
+<g fill="none" stroke="#3f444a" stroke-width="3"><rect x="176" y="62" width="140" height="112" rx="12" fill="#ffffff"/><path d="M190 158 L228 114 L252 138 L270 122 L302 158"/><circle cx="282" cy="90" r="9"/></g>
+<path d="M318 24 C318 6 356 6 356 28 C356 44 337 46 337 62" fill="none" stroke="#7d838b" stroke-width="4"/>
+<circle cx="337" cy="78" r="4.5" fill="#7d838b"/>
+</g>
+<text x="190" y="240" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#6f757d">Photo pas encore disponible</text>
+</svg>

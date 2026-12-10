@@ -76,3 +76,11 @@
     }).join(''));
   }
 })();
+
+// Photo absente ou introuvable : dessin « Photo pas encore disponible » à la place
+document.addEventListener('error', function (e) {
+  var i = e.target;
+  if (i && i.tagName === 'IMG' && !i.dataset.manquante && !/logo/.test(i.getAttribute('src') || '')) {
+    i.dataset.manquante = '1'; i.src = '../images/photo-manquante.svg'; i.alt = 'Photo pas encore disponible'; i.style.objectFit = 'contain';
+  }
+}, true);
