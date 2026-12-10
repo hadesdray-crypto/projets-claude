@@ -7,7 +7,7 @@
   // l'en-tête et la barre du bas sont alors cachés, le site garde les siens.
   try { if (new URLSearchParams(location.search).has('integre')) document.documentElement.classList.add('integre'); } catch (e) { /* rien */ }
   const CLE = 'camping10';
-  const VERSION_APPLI = '2026.12.08-12'; // doit être identique à « version » dans version.json
+  const VERSION_APPLI = '2026.12.10-1'; // doit être identique à « version » dans version.json
   // Aperçu : l'appli des campeurs affichée dans un cadre par le patron (« Voir comme campeur ») ; rien n'y est écrit ni envoyé.
   const APERCU = (() => { try { return new URLSearchParams(location.search).has('apercu'); } catch (e) { return false; } })();
   let EST_PERSONNEL = false;       // vrai seulement dans l'appli du personnel (personnel.html)

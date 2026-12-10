@@ -410,3 +410,7 @@ body.voir-plein .entete, body.voir-plein .barre-basse { display: none; }
 .tempete .vent-nd { color: #3e4a55; }
 .visibilite .rangee .bouton { flex: 1 1 200px; justify-content: center; text-align: center; }
 /* </personnel> */
+
+/* Nom de la version sous le nom du camping (Camper ou Pro) */
+.nom-bloc { display: inline-flex; flex-direction: column; line-height: 1.1; min-width: 0; }
+.version-appli { font: 700 .72rem var(--corps); letter-spacing: .04em; color: var(--orange); text-transform: uppercase; }

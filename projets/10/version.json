@@ -1,22 +1,13 @@
 {
-  "version": "2026.12.08-12",
-  "date": "8 décembre 2026",
+  "version": "2026.12.10-1",
+  "date": "10 décembre 2026",
   "changements": [
+    "Le nom de la version est affiché en haut : Version Camper pour les campeurs, Version Pro pour le personnel.",
     "Deux applis séparées : campeurs et personnel ; messages, demandes et boîte à idées ; liaison Wi-Fi de l'accueil ; point du jour du patron (tempête, messages, visibilité)",
     "Corrections après relecture complète : jeu, mouette, plan, pétanque, caisse, informations justes",
     "Nouvelle carte des environs sans internet : 573 lieux à environ 1 h de route (plages, parcs, zoos, musées, patrimoine), avec Google Maps, OpenStreetMap et Copier l'adresse.",
     "Chaque adresse a trois boutons : Google Maps, OpenStreetMap et Copier l'adresse.",
     "Nouvel accueil plus beau : photos du camping, tuiles, réserver en un geste ; accueil du personnel avec le point du jour ; écran Où manger ; écran Réservations et messages",
-    "Le chemin à pied jusqu'à la plage des Dunes sur la photo aérienne : 810 m, environ 11 minutes.",
-    "La mouette du logo : elle sort quand on la touche, répond aux questions (météo, quoi faire, où manger, sanitaires…) et propose aux enfants de sauver son petit",
-    "Section pétanque : concours, équipes, tirage au sort, scores, classement, palmarès, écran géant, règles officielles",
-    "Infos vérifiées sur le site officiel du camping : dépôt de pain le matin, espace bébé, paiements acceptés (Vacaf, chèques vacances…), plage à 500 m, accessibilité ; bouton « Réserver » vers la réservation en ligne du camping.",
-    "Plan : équipements de chaque bloc sanitaire (laverie, accès handicapés, douches, bacs à vaisselle, vidange camping-car…) avec ce qui est vérifié et ce qui reste à confirmer ; le gérant peut tout compléter.",
-    "Nouveau plan du camping, simple et rapide, avec « Vous êtes ici ».",
-    "Caisse complète : TVA, tickets, clôtures de caisse et chiffres.",
-    "Commandes prêtes avec un numéro et une notification pour le client.",
-    "Balades et sorties avec les vraies distances : parc des Dunes, surf, marchés et fêtes.",
-    "Nouvelles couleurs, celles du logo du camping.",
-    "Mises à jour directement dans l'appli, sans rien retélécharger."
+    "Le chemin à pied jusqu'à la plage des Dunes sur la photo aérienne : 810 m, environ 11 minutes."
   ]
 }

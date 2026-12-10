@@ -342,3 +342,7 @@ a.puce-filtre { display: inline-flex; align-items: center; text-decoration: none
 #e-texte { width: 100%; }
 .annonce-resto { margin: 4px 0; padding: 4px 10px; border-radius: 10px; font-size: .95rem; }
 .annonce-resto.ferme { background: #fde4de; } .annonce-resto.ouvert { background: #e4f6e8; }
+
+/* Nom de la version sous le nom du camping (Camper ou Pro) */
+.nom-bloc { display: inline-flex; flex-direction: column; line-height: 1.1; min-width: 0; }
+.version-appli { font: 700 .72rem var(--corps); letter-spacing: .04em; color: var(--orange); text-transform: uppercase; }
