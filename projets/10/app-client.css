@@ -470,3 +470,93 @@ img.photo-manquante { object-fit: contain !important; background: #f7f8f9; }
 .mt-maree-svg { max-width: 620px; margin: 0 auto; }
 .meteo-bloc .mt-carte-ligne .mt-carte { max-width: 760px; }
 .meteo-bloc .mt-bf { max-width: 620px; }
+
+/* ---------- Météo : encadré du coin, onglets, carte de la marée (meteo.js) ---------- */
+.mt-coin { position: absolute; top: 12px; right: 12px; z-index: 3; display: flex; text-decoration: none; color: #17407e; -webkit-tap-highlight-color: transparent; }
+.mt-coin:focus-visible { outline: 4px solid var(--orange); outline-offset: 3px; border-radius: 999px; }
+.mt-pil { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,.94); box-shadow: 0 2px 10px rgba(0,0,0,.35); font: 600 13.5px/1.1 var(--corps); color: #1c1c28; white-space: nowrap; }
+.mt-pil b { font: 400 16px/1 var(--titres); color: #17407e; }
+.mt-sep { font-style: normal; color: #607382; }
+.mt-pf { width: 20px; height: 20px; flex: none; }
+.mt-cc { width: 56px; height: 56px; display: block; filter: drop-shadow(0 2px 6px rgba(0,0,0,.4)); }
+.mt-cc-fond { fill: rgba(255,255,255,.95); stroke: #17407e; stroke-width: 1.5; }
+.mt-cc-centre { fill: #fff; stroke: #cfdbe8; stroke-width: 1; }
+.mt-cc-t { font: 400 15px var(--titres); fill: #17407e; }
+.mt-cv { width: 64px; height: 56px; display: block; border-radius: 12px; border: 2px solid #fff; box-shadow: 0 2px 10px rgba(0,0,0,.4); background: #c3e1f2; overflow: hidden; box-sizing: border-box; }
+.mt-halo .mt-fl { stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; }
+.point-meteo { grid-column: 1 / -1; min-height: 0; cursor: pointer; border-top-color: var(--mt-bleu, #1f4f9c); }
+.point-meteo:focus-visible { outline: 4px solid var(--orange); outline-offset: 2px; }
+.point-meteo .mt-pj-ligne { font-size: 1.05rem; }
+.point-meteo b { font: 400 1.2rem/1.1 var(--titres); }
+.meteo-bloc.mt-plat { background: none; box-shadow: none; border-top: 0; padding: 0; margin: 0; border-radius: 0; }
+.mt-onglets { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; padding: 6px 2px 10px; margin: 0 0 6px; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.mt-onglet { flex: none; min-height: 48px; padding: 8px 18px; border-radius: 999px; border: 2px solid var(--violet); background: #fff; color: var(--violet); font: 400 1.05rem var(--titres); cursor: pointer; scroll-snap-align: start; white-space: nowrap; }
+.mt-onglet.actif { background: var(--violet); color: #fff; }
+.mt-onglet:focus-visible, .mt-bouton-vent:focus-visible { outline: 4px solid var(--orange); outline-offset: 2px; }
+.mt-seg { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.mt-resume { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mt-resume li { background: #f4f8fc; border-radius: 10px; padding: 8px 10px; border-left: 5px solid #17407e; line-height: 1.35; }
+.mt-gros-vent { font-size: 1.1rem; margin: 0 0 6px; }
+.mt-h3 { font: 400 1.1rem/1.2 var(--titres); color: #17407e; margin: 14px 0 6px; }
+.mt-phrase { font-weight: 700; font-size: 1.02rem; line-height: 1.4; margin: 10px 0 4px; }
+.mt-verdict { margin: 0 0 8px; font-size: 1.05rem; }
+.mt-fiab { margin: 0 0 6px; padding-left: 20px; line-height: 1.5; }
+.mt-badge { display: inline-block; padding: 6px 16px; border-radius: 999px; font: 400 1.1rem var(--titres); color: #fff; }
+.mt-badge.sur { background: #1c7a46; } .mt-badge.incertaine { background: #b45309; }
+.mt-fiches { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+.mt-fiche { background: #f4f8fc; border-radius: 12px; padding: 10px 12px; border-left: 5px solid #17407e; min-width: 0; }
+.mt-fiche h3 { margin: 0 0 6px; font: 400 1.05rem/1.2 var(--titres); color: #17407e; }
+.mt-fiche dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: .9rem; line-height: 1.3; }
+.mt-fiche dt { font-weight: 700; } .mt-fiche dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.mt-tab-mod { border-collapse: collapse; font-size: .9rem; width: 100%; min-width: 420px; } .mt-tab-mod th, .mt-tab-mod td { padding: 6px 8px; border-bottom: 1px solid #e3eaf1; text-align: right; } .mt-tab-mod th[scope=row], .mt-tab-mod thead th:first-child { text-align: left; }
+/* carte de la marée près du camping */
+.mt-pres-barre { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 8px; }
+.mt-bouton-vent { min-height: 48px; padding: 8px 26px; border-radius: 999px; border: 2px solid #17407e; background: #fff; color: #17407e; font: 400 1.1rem var(--titres); cursor: pointer; }
+.mt-bouton-vent.actif { background: #17407e; color: #fff; }
+.mt-bouton-vent:disabled { opacity: .5; cursor: default; }
+.mt-pres-carte { position: relative; border-radius: 12px; overflow: hidden; background: #eaefdc; max-width: 760px; }
+.mt-pres { display: block; width: 100%; height: auto; transition: opacity .35s; }
+.mt-pres-carte.vent .mt-pres { opacity: .28; }
+.mt-p-terre { fill: #eaefdc; }
+.mt-p-plage { fill: #f6e6b3; } .mt-p-roche { fill: #a9a398; }
+.mt-p-sable { fill: #e6d196; } .mt-p-roche-e { fill: #b8b0a2; }
+.mt-p-eau { fill: #5aa9d6; fill-opacity: .93; }
+.mt-p-haute, .mt-p-basse { fill: none; stroke: #0f2f66; stroke-width: 2.6px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.mt-p-basse { stroke-dasharray: 7 5; }
+.mt-p-bord-o, .mt-p-bord, .mt-p-chemin-o, .mt-p-chemin { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.mt-p-bord-o { stroke: #0f2f66; stroke-width: 8.5px; } .mt-p-bord { stroke: #fff; stroke-width: 5px; }
+.mt-p-chemin-o { stroke: #fff; stroke-width: 8px; } .mt-p-chemin { stroke: #f08a00; stroke-width: 4.5px; }
+.mt-p-mesure { stroke: #1c1c28; stroke-width: 1.6px; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.mt-p-entree-a { fill: #fff; stroke: #17407e; stroke-width: 10; } .mt-p-entree { fill: #b0003a; }
+.mt-p-t { font: 600 70px var(--corps); fill: #1c1c28; paint-order: stroke; stroke: #fff; stroke-width: 15px; stroke-linejoin: round; }
+.mt-p-gras { font-weight: 800; } .mt-p-ital { font-style: italic; } .mt-p-mer { fill: #0d3a63; font-size: 90px; font-style: italic; } .mt-p-chemint { fill: #8a4400; } .mt-p-bordt { fill: #0d3a63; }
+.mt-p-echelle { fill: none; stroke: #1c1c28; stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.mt-pres-carte .mt-fl { fill: #17407e; }
+.mt-leg-p { margin: 10px 0 0; }
+.mt-lg { display: inline-block; width: 30px; height: 14px; flex: none; border-radius: 3px; box-sizing: border-box; }
+.mt-lg-mer { background: #5aa9d6; } .mt-lg-hach { background: repeating-linear-gradient(45deg, #2a7fae 0 2px, #bfe0f3 2px 6px); } .mt-lg-sable { background: #f6e6b3; border: 1px solid #c9b46c; } .mt-lg-roche { background: #b8b0a2; } .mt-lg-terre { background: #eaefdc; border: 1px solid #b7c29c; }
+.mt-lg-haute { height: 0; border-top: 3px solid #0f2f66; border-radius: 0; } .mt-lg-basse { height: 0; border-top: 3px dashed #0f2f66; border-radius: 0; }
+.mt-lg-bord { height: 8px; background: #fff; border: 2px solid #0f2f66; } .mt-lg-chemin { height: 5px; background: #f08a00; }
+.mt-dist { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.mt-dist li { background: #f4f8fc; border-radius: 10px; padding: 8px 10px; border-left: 5px solid #17407e; display: flex; flex-direction: column; gap: 1px; }
+.mt-dist li.mt-dist-now { border-left-color: #f08a00; background: #fff6e8; }
+.mt-dist span { font-weight: 700; font-size: .9rem; } .mt-dist b { font: 400 1.5rem/1.1 var(--titres); color: #17407e; } .mt-dist small { color: #3e4a55; font-size: .85rem; }
+.mt-vignettes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 760px; }
+.mt-vign { margin: 0; background: #fff; border-radius: 10px; overflow: hidden; border: 1px solid #cfdbe8; }
+.mt-pres-mini { display: block; width: 100%; height: auto; }
+.mt-vign figcaption { display: flex; flex-direction: column; padding: 4px 6px 6px; font-size: .85rem; line-height: 1.25; } .mt-vign figcaption b { font-size: .95rem; color: #17407e; }
+.mt-souffle { position: absolute; inset: 0; overflow: hidden; pointer-events: none; display: none; }
+.mt-pres-carte.vent .mt-souffle { display: block; }
+.mt-souffle-in { position: absolute; width: 142%; height: 142%; left: -21%; top: -21%; transform-origin: 50% 50%; }
+.mt-souffle-in span { position: absolute; left: -20%; height: 5px; border-radius: 3px; background: linear-gradient(90deg, rgba(23,64,126,0), #17407e 75%); animation: mt-souffler var(--dur, 3s) linear infinite; }
+@keyframes mt-souffler { from { left: -20%; } to { left: 110%; } }
+.mt-souffle-val { position: absolute; left: 10px; bottom: 10px; margin: 0; padding: 6px 14px; border-radius: 999px; background: #fff; color: #1c1c28; font-size: .95rem; box-shadow: 0 2px 8px rgba(0,0,0,.3); display: none; z-index: 2; }
+.mt-pres-carte.vent .mt-souffle-val { display: block; }
+@media (prefers-reduced-motion: reduce) { .mt-souffle-in span { animation: none; left: calc(var(--p) * 85%); } .mt-pres { transition: none; } }
+
+.mt-choix-etat:empty { display: none; }
+.mt-choix { gap: 6px; } .mt-choix .mt-choisir { padding: 8px 14px; min-height: 46px; font-size: 1rem; } .mt-choix-lib { font-size: .95rem; }
+.mt-vign figcaption small { color: #3e4a55; font-size: .8rem; }
+.mt-tab-mod { min-width: 0; font-size: .85rem; } .mt-tab-mod th, .mt-tab-mod td { padding: 5px 5px; }
+.mt-maree-svg .mt-axe { font-size: 13.5px; }
+.mt-maree-svg .mt-maint-t { font-size: 13.5px; } .point-meteo { padding: 10px 14px; }

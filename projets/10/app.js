@@ -9,7 +9,7 @@
   const PHOTO_MANQUANTE = 'images/photo-manquante.svg';
   document.addEventListener('error', (e) => { const i = e.target; if (i && i.tagName === 'IMG' && !i.dataset.manquante && !/logo|mouette\//.test(i.getAttribute('src') || '')) { i.dataset.manquante = '1'; i.src = PHOTO_MANQUANTE; i.alt = 'Photo pas encore disponible'; i.classList.add('photo-manquante'); } }, true);
   const CLE = 'camping10';
-  const VERSION_APPLI = '2026.12.10-4'; // doit être identique à « version » dans version.json
+  const VERSION_APPLI = '2026.12.11-1'; // doit être identique à « version » dans version.json
   // Aperçu : l'appli des campeurs affichée dans un cadre par le patron (« Voir comme campeur ») ; rien n'y est écrit ni envoyé.
   const APERCU = (() => { try { return new URLSearchParams(location.search).has('apercu'); } catch (e) { return false; } })();
   let EST_PERSONNEL = false;       // vrai seulement dans l'appli du personnel (personnel.html)
@@ -219,7 +219,7 @@
   }
   const bandeauPhoto = (o) => `<section class="hero ${o.classe || ''}" aria-label="${echap(o.titre)}">
       <div class="hero-diapo">${o.photos.map((p, i) => `<img src="images/camping/${p[0]}" alt="${i ? '' : echap(p[1])}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async" class="${i ? '' : 'actif'}"${p[2] ? ` style="object-position:${p[2]}"` : ''}>`).join('')}</div>
-      <span class="hero-voile"></span>
+      <span class="hero-voile"></span>${o.coin || ''}
       <div class="hero-texte"><h1>${o.titre}</h1><p class="hero-date">${echap(dateLongue(aujourdhui()))}</p>${o.html || ''}</div></section>`;
   const vignette = (o) => `<a class="vignette ${o.cls || ''}" href="${o.href}"${o.ancre ? ` data-ancre="${o.ancre}"` : ''}${o.externe ? ' target="_blank" rel="noopener"' : ''}>${o.img ? `<img class="v-photo" src="${o.img}" alt="" loading="lazy" decoding="async"${o.pos ? ` style="object-position:${o.pos}"` : ''}>` : ''}${o.fig ? `<img class="v-fig" src="${o.fig}" alt="" loading="lazy" decoding="async">` : ''}<span class="v-voile"></span><span class="v-texte"><b>${o.titre}</b>${o.sous ? `<small>${o.sous}</small>` : ''}</span></a>`;
   function brancherAncres() {
@@ -241,8 +241,7 @@
     const pc = prochainConcours();
     const boutons = `<div class="hero-boutons">${lien ? `<a class="bouton orange" href="${echap(lien)}" target="_blank" rel="noopener">Réserver un séjour</a>` : '<a class="bouton orange" href="#reserver">Réserver un séjour</a>'}<a class="bouton blanc" href="plan.html">Le plan</a></div>`;
     page(`
-      ${bandeauPhoto({ classe: 'hero-campeur', titre: 'Bienvenue au camping Amitié &amp; Nature', html: boutons, photos: [['piscine.jpg', 'La piscine du camping'], ['coucher-soleil.jpg', 'Coucher de soleil sur la plage'], ['mobilhomes-allee.jpg', 'Les mobil-homes sous les arbres'], ['accueil.jpg', "L'accueil du camping"]] })}
-      ${METEO.bloc('meteo-camper')}
+      ${bandeauPhoto({ classe: 'hero-campeur', titre: 'Bienvenue au camping Amitié &amp; Nature', html: boutons, coin: METEO.coin(), photos: [['piscine.jpg', 'La piscine du camping'], ['coucher-soleil.jpg', 'Coucher de soleil sur la plage'], ['mobilhomes-allee.jpg', 'Les mobil-homes sous les arbres'], ['accueil.jpg', "L'accueil du camping"]] })}
       <div class="vignettes">
         ${vignette({ href: '#programme', ancre: 'programme', img: 'images/camping/soiree.jpg', titre: 'Programme du jour', sous: duJour.length ? (duJour.length > 1 ? duJour.length + ' animations' : '1 animation') + " aujourd'hui" : 'Ce qui se passe' })}
         ${vignette({ href: 'plan.html', img: 'images/camping/plan.jpg', pos: 'center 30%', titre: 'Le plan', sous: 'Où est quoi, et vous' })}
@@ -474,7 +473,7 @@
     ].map(([t, l]) => [t, l.filter(Boolean)]).filter(([, l]) => l.length);
 
     // le point du jour : seulement ce qui existe
-    const cartes = [METEO.bloc('point point-meteo')];
+    const cartes = [METEO.pointCarte()];
     const carteChiffre = (href, n, t, sous) => `<a class="point" href="${href}"><b>${n}</b><span>${t}</span>${sous ? `<small>${sous}</small>` : ''}</a>`;
     const nbArr = (etat.arrivees || []).filter((a) => a.date === auj).length;
     if (peut('arrivees') && nbArr) cartes.push(carteChiffre('#gerant/arrivees', nbArr, nbArr > 1 ? 'arrivées du jour' : 'arrivée du jour'));
@@ -490,7 +489,7 @@
     if (peut('petanque') && pc) cartes.push(carteChiffre('#gerant/petanque', echap(dateLongue(pc.date)), 'prochain concours', echap(pc.nom)));
 
     page(`<div class="barre-gerant"><span class="pastille">${ROLES[role()]}</span><button class="bouton orange" id="quitter">Changer de personne</button><button class="bouton clair" id="ranger-ouvrir" type="button">Ranger l'écran</button></div>
-      ${bandeauPhoto({ classe: 'hero-gerant', titre: 'Bonjour ' + echap(ROLES[role()].toLowerCase()), photos: [['accueil.jpg', "L'accueil du camping"]] })}
+      ${bandeauPhoto({ classe: 'hero-gerant', titre: 'Bonjour ' + echap(ROLES[role()].toLowerCase()), coin: METEO.coin(), photos: [['accueil.jpg', "L'accueil du camping"]] })}
       <h2>Le point du jour</h2>
       ${cartes.length ? `<div class="points">${cartes.join('')}</div>` : '<p class="carte">Rien de particulier pour le moment. Bonne journée !</p>'}
       ${PERSONNEL.pointDuJourPlus()}
@@ -1110,11 +1109,11 @@
   // </personnel>
 
   // ---------- mises à jour (dans l'appli, sans rien retélécharger) ----------
-  // Clés localStorage UTILISÉES (ne jamais effacer) : 'camping10' (toutes les données), 'camping10_depart', 'camping10_vendeur', 'camping10_maj_plus_tard', 'camping10_mouette' (jeu de la mouette : une partie par enfant), 'camping10_mouette_assistant' (réglages et position de la mouette), 'camping10_relais' (adresse du relais), 'camping10_relais_attente' (messages gardés en attente d'envoi), 'camping10_relais_seq' (position de lecture), 'camping10_relais_appareil' (identifiant anonyme de l'appareil), 'camping10_messages' (messages envoyés au camping et réponses), 'camping10_meteo' (dernière relève de la météo, du vent et de la mer), 'camping10_meteo_affichage' (bande, cadran ou carte).
+  // Clés localStorage UTILISÉES (ne jamais effacer) : 'camping10' (toutes les données), 'camping10_depart', 'camping10_vendeur', 'camping10_maj_plus_tard', 'camping10_mouette' (jeu de la mouette : une partie par enfant), 'camping10_mouette_assistant' (réglages et position de la mouette), 'camping10_relais' (adresse du relais), 'camping10_relais_attente' (messages gardés en attente d'envoi), 'camping10_relais_seq' (position de lecture), 'camping10_relais_appareil' (identifiant anonyme de l'appareil), 'camping10_messages' (messages envoyés au camping et réponses), 'camping10_meteo' (dernière relève de la météo, du vent et de la mer), 'camping10_meteo_affichage' (bande, cadran ou carte), 'camping10_meteo_hist' (vent prévu et mesuré, 30 jours au plus).
   // Clés OBSOLÈTES : seules celles listées ici sont effacées. Ajouter ici les clés d'anciennes versions quand on en abandonne une.
   const CLES_OBSOLETES = [];
   // Clés PROTÉGÉES : jamais effacées par une mise à jour, même si quelqu'un les ajoutait par erreur à CLES_OBSOLETES.
-  const CLES_PROTEGEES = ['camping10', 'camping10_depart', 'camping10_vendeur', 'camping10_maj_plus_tard', 'camping10_mouette', 'camping10_mouette_assistant', 'camping10_relais', 'camping10_relais_attente', 'camping10_relais_seq', 'camping10_relais_appareil', 'camping10_messages', 'camping10_meteo', 'camping10_meteo_affichage'];
+  const CLES_PROTEGEES = ['camping10', 'camping10_depart', 'camping10_vendeur', 'camping10_maj_plus_tard', 'camping10_mouette', 'camping10_mouette_assistant', 'camping10_relais', 'camping10_relais_attente', 'camping10_relais_seq', 'camping10_relais_appareil', 'camping10_messages', 'camping10_meteo', 'camping10_meteo_affichage', 'camping10_meteo_hist'];
   // <personnel>
   // Utilisées aussi, dans l'appli du personnel : 'camping10_personne' (la personne gardée à l'ouverture), 'camping10_ordre' (ordre de l'accueil rangé par chaque rôle).
   CLES_PROTEGEES.push('camping10_personne', 'camping10_ordre'); // appli du personnel : la personne gardée et l'ordre de rangement de chaque accueil

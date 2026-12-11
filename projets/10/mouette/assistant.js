@@ -352,7 +352,7 @@
     const W = innerWidth, H = innerHeight, R = [];
     const vis = (r) => r.width > 1 && r.height > 1 && r.bottom > 0 && r.top < H && r.right > 0 && r.left < W;
     document.querySelectorAll('main a, main button, main input, main select, main textarea, main img, main canvas, main summary, main .vignette, main svg, .entete a, .entete img, .barre-basse, .feuille-dedans').forEach((e) => {
-      if (couche && couche.contains(e)) return; const r = e.getBoundingClientRect(); if (vis(r)) R.push(r);
+      if (couche && couche.contains(e)) return; if (e.closest('.hero-diapo')) return; /* photo de fond de l'accueil : pas un obstacle */ const r = e.getBoundingClientRect(); if (vis(r)) R.push(r);
     });
     const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeValue.trim() && n.parentElement && !n.parentElement.closest('#mouette-couche, script, style, noscript, [hidden]')) ? 1 : 2 });
     const rg = document.createRange();

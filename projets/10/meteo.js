@@ -1,4 +1,4 @@
-// Météo, vent et mer : bloc de l'accueil (bande, cadran ou carte au choix) et page détaillée « #meteo ».
+// Météo, vent et mer : petit encadré dans le coin de l'image d'accueil (pilule, cadran ou vignette de carte au choix) et station complète « #meteo » en onglets.
 // Données gratuites, sans compte, relevées depuis le téléphone : Open-Meteo (prévision et mer, licence CC BY 4.0) et,
 // quand une balise est proche, la mesure réelle du réseau Pioupiou. Une seule relève toutes les 10 minutes au plus,
 // gardée dans le stockage local pour l'affichage immédiat et hors connexion. Aucune bibliothèque externe : tout est en SVG.
@@ -6,9 +6,13 @@
   'use strict';
   const CAMP = { lat: 46.6059, lon: -1.8453 };
   const LARGE = { lat: 46.60, lon: -1.88 }; // point en mer tout proche, si le point du camping tombe à terre pour les vagues
-  const CLE_CACHE = 'camping10_meteo', CLE_CHOIX = 'camping10_meteo_affichage';
+  const CLE_CACHE = 'camping10_meteo', CLE_CHOIX = 'camping10_meteo_affichage', CLE_HIST = 'camping10_meteo_hist';
   const DIX_MIN = 600000, UNE_MIN = 60000, DEUX_H = 7200000, H = 3600000;
   const FORMES = [['bande', 'Bande'], ['cadran', 'Cadran'], ['carte', 'Carte']];
+  // plusieurs modèles gratuits d'Open-Meteo pour le vent au camping (une seule requête, dans la même relève que les autres)
+  const MODELES = [['meteofrance_seamless', 'Météo-France'], ['ecmwf_ifs025', 'Centre européen (ECMWF)'], ['icon_seamless', 'Allemagne (DWD ICON)'], ['gfs_seamless', 'États-Unis (NOAA GFS)']];
+  const URL_MODELES = 'https://api.open-meteo.com/v1/forecast?latitude=46.6059&longitude=-1.8453&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m&models=' + MODELES.map((x) => x[0]).join(',') + '&forecast_days=3&timezone=Europe%2FParis&wind_speed_unit=kmh';
+  const JOURS_HIST = 30, SEUIL_JUSTE = 5, SEUIL_SUR = 6, MIN_COMPARES = 24; // 30 jours gardés ; juste à 5 km/h près ; modèles d'accord à moins de 6 km/h ; 24 heures comparées au minimum
   const URL_PREV = 'https://api.open-meteo.com/v1/forecast?latitude=46.6059&longitude=-1.8453&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,pressure_msl,precipitation,weather_code&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,pressure_msl,precipitation&past_days=1&forecast_days=3&timezone=Europe%2FParis&wind_speed_unit=kmh';
   const urlMer = (p) => 'https://marine-api.open-meteo.com/v1/marine?latitude=' + p.lat + '&longitude=' + p.lon + '&current=wave_height,wave_period,wave_direction,sea_surface_temperature&hourly=wave_height,wave_period,wave_direction,sea_surface_temperature,sea_level_height_msl&past_days=1&forecast_days=3&timezone=Europe%2FParis';
   const URL_PIOUPIOU = 'https://api.pioupiou.fr/v1/live/all';
@@ -122,6 +126,12 @@
       const vide = CLES_MER.every((k) => d.v[k].every((x) => x == null)) && d.cur.wave_height == null;
       return vide ? null : d;
     }
+    function normModeles(j) { // vent prévu par chaque modèle : { t, v: { identifiant: [km/h par heure] } }
+      const d = normaliser(j, [], []); if (!d || !d.t.length) return null;
+      const v = {}; let any = false;
+      MODELES.forEach(([id]) => { const a = j.hourly['wind_speed_10m_' + id]; v[id] = Array.isArray(a) && a.length === d.t.length ? a.map((x) => nb(x) ? x : null) : null; if (v[id] && v[id].some((x) => x != null)) any = true; else v[id] = null; });
+      return any ? { t: d.t, v } : null;
+    }
     function choisirBalise(j) { // la balise la plus proche (moins de 15 km) ; on garde sa dernière mesure, récente ou non
       const L = j && j.data; if (!Array.isArray(L)) return null;
       let recent = null, proche = null;
@@ -167,6 +177,7 @@
         })());
       }
       if (aReleverSource(c, 'ti', maintenant)) { essai('ti'); taches.push(aller(URL_MAREE).then((j) => { const d = normaliser(j, ['sea_level_height_msl'], []); if (d && d.v.sea_level_height_msl.some((x) => x != null)) c.ti = { t: Date.now(), d }; })); }
+      if (aReleverSource(c, 'mo', maintenant)) { essai('mo'); taches.push(aller(URL_MODELES).then((j) => { const d = normModeles(j); if (d) c.mo = { t: Date.now(), d }; })); }
       if (aReleverSource(c, 'pp', maintenant)) { essai('pp'); taches.push(aller(URL_PIOUPIOU).then((j) => { c.pp = { t: Date.now(), d: choisirBalise(j) }; })); }
       if (avecCarte && aReleverSource(c, 'ca', maintenant)) {
         essai('ca');
@@ -180,8 +191,73 @@
         }));
       }
       if (!taches.length) return Promise.resolve(c);
-      enCours = Promise.all(taches.map((p) => p.catch(() => null))).then(() => { ecrireCache(c); return c; }).finally(() => { enCours = null; rendre(); });
+      enCours = Promise.all(taches.map((p) => p.catch(() => null))).then(() => { try { majHist(c); } catch (e) { /* l'historique ne doit jamais bloquer la météo */ } ecrireCache(c); return c; }).finally(() => { enCours = null; rendre(); });
       return enCours;
+    }
+
+    // ---------- historique léger du vent prévu et mesuré (stockage local, 30 jours au plus) ----------
+    // p[heure] = [Open-Meteo, Météo-France, ECMWF, ICON, GFS] : vent prévu en km/h pour cette heure (celui fait environ 3 h avant)
+    // m[heure] = [somme, nombre, dernière mesure] : mesures réelles de la balise Pioupiou pendant cette heure
+    let HIST = null;
+    const cleHeure = (t) => Math.round(t / H);
+    function lireHist() {
+      if (A.apercu && HIST) return HIST;
+      let h = null;
+      try { h = JSON.parse(localStorage.getItem(CLE_HIST)); } catch (e) { /* historique absent */ }
+      HIST = h && typeof h === 'object' && h.p && typeof h.p === 'object' && h.m && typeof h.m === 'object' ? h : { p: {}, m: {} };
+      return HIST;
+    }
+    function ecrireHist(h) {
+      HIST = h;
+      if (A.apercu) return;
+      try { localStorage.setItem(CLE_HIST, JSON.stringify(h)); } catch (e) { /* mémoire pleine : l'historique ne sera pas gardé */ }
+    }
+    function majHist(c) {
+      const h = lireHist(), now = Date.now(), kn = cleHeure(now);
+      const noter = (k, col, v) => {
+        if (!nb(v) || k <= kn || k > kn + 48) return;
+        const e = h.p[k] || (h.p[k] = [null, null, null, null, null]);
+        if (k - kn > 3 || e[col] == null) e[col] = Math.round(v * 10) / 10; // la prévision se fige quand l'heure est à moins de 3 h
+      };
+      const om = c.om && c.om.d, mo = c.mo && c.mo.d;
+      if (om) om.t.forEach((t, i) => noter(cleHeure(t), 0, om.v.wind_speed_10m[i]));
+      if (mo) MODELES.forEach(([id], j) => { if (mo.v[id]) mo.t.forEach((t, i) => noter(cleHeure(t), j + 1, mo.v[id][i])); });
+      const pp = c.pp && c.pp.d;
+      if (pp && pp.t && now - pp.t < DEUX_H && nb(pp.moy)) {
+        const k = cleHeure(pp.t), e = h.m[k] || (h.m[k] = [0, 0, 0]);
+        if (e[2] !== pp.t) { e[0] += pp.moy; e[1] += 1; e[2] = pp.t; }
+      }
+      [h.p, h.m].forEach((o) => Object.keys(o).forEach((k) => { if (Number(k) < kn - JOURS_HIST * 24) delete o[k]; }));
+      ecrireHist(h);
+    }
+    const moyenne = (a) => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
+    // comparaison prévision / mesure réelle : col 0 = prévision Open-Meteo du camping, 1 à 4 = modèles ; jours = fenêtre (null = tout l'historique)
+    function comparaison(col, jours) {
+      const h = lireHist(), kn = cleHeure(Date.now()), ecarts = [];
+      Object.keys(h.m).forEach((k) => {
+        const e = h.m[k], p = h.p[k]; k = Number(k);
+        if (!p || !e[1] || !nb(p[col]) || k > kn || (jours && k < kn - jours * 24)) return;
+        ecarts.push(Math.abs(p[col] - e[0] / e[1]));
+      });
+      const n = ecarts.length;
+      return { n, moy: moyenne(ecarts), juste: n ? ecarts.filter((x) => x <= SEUIL_JUSTE).length / n * 100 : null };
+    }
+    // accord entre modèles sur les 24 prochaines heures : { n, moy, ecartMoy, ecartMax, sur, d (série pour la courbe) } ou null
+    function accordModeles(mo) {
+      if (!mo) return null;
+      const now = Date.now(), ids = MODELES.map((x) => x[0]).filter((id) => mo.v[id]);
+      if (ids.length < 2) return null;
+      const t = [], v = { moy: [] }; ids.forEach((id) => { v[id] = []; });
+      const moys = [], ecs = [];
+      mo.t.forEach((ti, i) => {
+        if (ti < now - 2 * H || ti > now + 24 * H) return;
+        const vals = ids.map((id) => mo.v[id][i]).filter(nb);
+        t.push(ti); ids.forEach((id) => v[id].push(nb(mo.v[id][i]) ? mo.v[id][i] : null));
+        if (vals.length >= 2) { const mm = moyenne(vals); v.moy.push(mm); if (ti >= now - H / 2) { moys.push(mm); ecs.push(Math.max.apply(null, vals) - Math.min.apply(null, vals)); } } else v.moy.push(null);
+      });
+      if (!ecs.length) return null;
+      const em = moyenne(ecs);
+      return { n: ecs.length, moy: moyenne(moys), min: Math.min.apply(null, moys), max: Math.max.apply(null, moys), ecartMoy: em, ecartMax: Math.max.apply(null, ecs), sur: em <= SEUIL_SUR, ids, d: { t, v } };
     }
 
     // ---------- valeurs du moment ----------
@@ -207,7 +283,7 @@
       const c = lireCache(), ms = Date.now(), om = c.om && c.om.d, ma = c.ma && c.ma.d;
       const ppProche = c.pp && c.pp.d || null, pp = ppProche && ppProche.t && ms - ppProche.t < DEUX_H ? ppProche : null;
       const m = {
-        om, ma, pp, ppProche, tide: c.ti && c.ti.d ? { d: c.ti.d, lieu: 'sg' } : (ma ? { d: ma, lieu: 'camp' } : null), ca: c.ca && c.ca.d, lieuMer: c.ma && c.ma.lieu, maj: Math.max((c.om && c.om.t) || 0, (c.ma && c.ma.t) || 0) || 0,
+        om, ma, mo: c.mo && c.mo.d, moT: (c.mo && c.mo.t) || 0, omT: (c.om && c.om.t) || 0, maT: (c.ma && c.ma.t) || 0, tiT: (c.ti && c.ti.t) || 0, pp, ppProche, tide: c.ti && c.ti.d ? { d: c.ti.d, lieu: 'sg' } : (ma ? { d: ma, lieu: 'camp' } : null), ca: c.ca && c.ca.d, lieuMer: c.ma && c.ma.lieu, maj: Math.max((c.om && c.om.t) || 0, (c.ma && c.ma.t) || 0) || 0,
         air: val(om, 'temperature_2m', ms), app: val(om, 'apparent_temperature', ms), hum: val(om, 'relative_humidity_2m', ms), vent: val(om, 'wind_speed_10m', ms), raf: val(om, 'wind_gusts_10m', ms), dir: val(om, 'wind_direction_10m', ms),
         pres: val(om, 'pressure_msl', ms), pluie: val(om, 'precipitation', ms), ciel: om && om.cur && nb(om.cur.weather_code) ? CIEL(om.cur.weather_code) : '',
         vagues: val(ma, 'wave_height', ms), periode: val(ma, 'wave_period', ms), eau: val(ma, 'sea_surface_temperature', ms),
@@ -455,8 +531,9 @@
       if (!m.pp) return '';
       return '<p class="mt-reel"><b>Mesure réelle</b>, balise Pioupiou « ' + echap(m.pp.nom) + ' » à ' + fr(m.pp.km, 1) + ' km du camping, ' + ilYa(m.pp.t) + ' : vent ' + (nb(m.pp.moy) ? fr(m.pp.moy, 0) + ' km/h' : '—') + (nb(m.pp.max) ? ', rafales ' + fr(m.pp.max, 0) + ' km/h' : '') + (nb(m.pp.dir) ? ', ' + echap(ventDe(m.pp.dir)) : '') + '.</p>';
     }
-    // contenu intérieur du bloc, selon le choix (bande, cadran ou carte)
-    function interieur(lien, grand) {
+    const quandA = (ms) => { const auj = jourCle(Date.now()), j = jourCle(ms); return j === auj ? 'à ' + heureTxt(ms) : j === jourCle(Date.now() + 24 * H) ? 'demain à ' + heureTxt(ms) : fmtCourt.format(ms) + ' à ' + heureTxt(ms); };
+    // grand affichage (écran « Maintenant ») : la bande, le cadran ou la carte au choix
+    function interieur() {
       const m = etat(), forme = lireChoix();
       let corps = '';
       if (!m.ok) corps = '<p class="mt-vide" role="status">' + (enCours ? 'Chargement de la météo…' : 'Météo indisponible pour le moment') + '</p>';
@@ -465,15 +542,62 @@
         corps = carte(m);
         if (!corps) { corps = bande(m); lireTerre().then((ok) => { if (ok) rendre(); }); }
       } else corps = bande(m);
-      const pied = m.ok ? '<small class="mt-pied">' + (m.maj ? 'Dernière mise à jour à ' + heureTxt(m.maj) : '') + (lien ? ' · Toucher pour le détail' : '') + '</small>' : '';
-      return '<span class="mt-titre">Météo, vent et mer</span>' + (m.ok && m.ciel ? '<span class="mt-ciel">' + echap(m.ciel) + '</span>' : '') + corps + (m.ok ? reel(m) + (grand ? '' : panneauMaree(m, false)) + pied : '');
+      const pied = m.ok ? '<small class="mt-pied">' + (m.maj ? 'Dernière mise à jour à ' + heureTxt(m.maj) : '') + '</small>' : '';
+      return '<span class="mt-titre">Météo, vent et mer</span>' + (m.ok && m.ciel ? '<span class="mt-ciel">' + echap(m.ciel) + '</span>' : '') + corps + (m.ok ? reel(m) + pied : '');
     }
-    // bloc de l'accueil : un seul toucher ouvre la page détaillée
-    function bloc(classes) {
-      return '<div class="meteo-bloc meteo-zone ' + (classes || '') + '" role="link" tabindex="0" data-href="#meteo" data-mt="lien" aria-label="Météo, vent et mer : voir le détail">' + interieur(true) + '</div>';
+
+    // ---------- petit encadré dans le coin de l'image d'accueil ----------
+    const miniFleche = (dir) => '<svg class="mt-pf" viewBox="0 0 20 20" aria-hidden="true">' + fleche(10, 10, dir, 18, 3.4, 7.5, 1.2, 'mt-fl') + '</svg>';
+    function texteCoin(m) {
+      if (!m.ok) return 'Météo, vent et mer : ' + (enCours ? 'chargement' : 'indisponible pour le moment') + '. Toucher pour ouvrir.';
+      return 'Météo : ' + (nb(m.air) ? fr(m.air, 0) + ' °C, ' : '') + texteVent(m).toLowerCase() + (nb(m.vagues) ? ', vagues ' + fr(m.vagues, 1) + ' m' : '') + '. Toucher pour ouvrir la station météo.';
+    }
+    function coinPilule(m) { // A : « 9° · flèche 28 km/h · vagues 1,8 m »
+      return '<span class="mt-pil" data-forme="bande"><b>' + (nb(m.air) ? fr(m.air, 0) + '°' : '—') + '</b><i class="mt-sep">·</i>' + miniFleche(m.dir) + '<b>' + fr(m.vent, 0) + '</b>&nbsp;km/h' +
+        (nb(m.vagues) ? '<i class="mt-sep">·</i>vagues&nbsp;<b>' + fr(m.vagues, 1) + '</b>&nbsp;m' : '') + '</span>';
+    }
+    function coinCadran(m) { // B : petit cadran rond de 56 px, flèche du vent et température
+      let s = '<svg class="mt-cc" viewBox="0 0 56 56" data-forme="cadran" aria-hidden="true"><circle class="mt-cc-fond" cx="28" cy="28" r="26.5"/>';
+      for (let k = 0; k < 8; k++) { const a = k * 45, p1 = polaire(28, 28, 26.5, a), p2 = polaire(28, 28, k % 2 ? 23.5 : 21, a); s += '<line class="mt-grad mt-fin" x1="' + arrondi(p1[0]) + '" y1="' + arrondi(p1[1]) + '" x2="' + arrondi(p2[0]) + '" y2="' + arrondi(p2[1]) + '"/>'; }
+      s += fleche(28, 28, m.dir, 46, 3.6, 13, 1.3, 'mt-fl') + '<circle class="mt-cc-centre" cx="28" cy="28" r="15"/><text class="mt-cc-t" x="28" y="33.5" text-anchor="middle">' + (nb(m.air) ? fr(m.air, 0) + '°' : '—') + '</text></svg>';
+      return s;
+    }
+    function coinCarte(m) { // C : vignette de carte de 64 x 56 px, côte, camping et flèche du vent
+      const T = window.CARTE_ENVIRONS; if (!T || !T.terre) return null;
+      const b = T.bornes, X = (lon) => (lon - b[1]) / (b[3] - b[1]) * T.larg, Y = (lat) => (b[2] - lat) / (b[2] - b[0]) * T.haut;
+      const cx = X(CAMP.lon), cy = Y(CAMP.lat), w = 46, h = w * 56 / 64;
+      const f = nb(m.dir) ? fleche(cx, cy, m.dir, 17, 3.4, 7, 1.2, 'mt-fl') : '';
+      return '<svg class="mt-cv" viewBox="' + arrondi(cx - w * 0.58) + ' ' + arrondi(cy - h / 2) + ' ' + w + ' ' + arrondi(h) + '" data-forme="carte" aria-hidden="true"><rect class="mt-mer" x="' + arrondi(cx - w) + '" y="' + arrondi(cy - h) + '" width="' + w * 2 + '" height="' + arrondi(h * 2) + '"/><path class="mt-terre" style="stroke-width:.5" d="' + T.terre + '"/>' +
+        '<g class="mt-halo">' + f + '</g>' + f + '<circle class="mt-camp" style="stroke-width:1" cx="' + arrondi(cx) + '" cy="' + arrondi(cy) + '" r="2.3"/></svg>';
+    }
+    function coinInterieur() {
+      const m = etat(), forme = lireChoix();
+      if (!m.ok) return '<span class="mt-pil" data-forme="bande">' + (enCours ? 'Météo…' : 'Météo indisponible') + '</span>';
+      if (forme === 'cadran') return coinCadran(m);
+      if (forme === 'carte') { const c = coinCarte(m); if (c) return c; lireTerre().then((ok) => { if (ok) rendre(); }); }
+      return coinPilule(m);
+    }
+    // à poser dans l'image d'accueil : un seul toucher ouvre la station météo
+    function coin() {
+      return '<a class="meteo-zone mt-coin" data-vue="coin" data-mt="lien" href="#meteo" aria-label="' + echap(texteCoin(etat())) + '">' + coinInterieur() + '</a>';
+    }
+    // carte compacte du point du jour (version Pro) : une ligne, plus la marée
+    function pointInterieur() {
+      const m = etat();
+      if (!m.ok) return '<span>Météo, vent et mer</span><small>' + (enCours ? 'Chargement…' : 'Indisponible pour le moment') + '</small>';
+      const info = m.tide ? infoMaree(m.tide) : null, haute = info && info.ext.find((x) => x.t > Date.now() && x.haute);
+      const ligne = [nb(m.air) ? '<b>' + fr(m.air, 0) + ' °C</b>' : '', nb(m.vent) ? 'vent ' + fr(m.vent, 0) + ' km/h ' + echap(ventDe(m.dir)) : '', nb(m.vagues) ? 'vagues ' + fr(m.vagues, 1) + ' m' : ''].filter(Boolean).join(' · ');
+      const maree = info && (info.etat || haute) ? 'Marée ' + (info.etat || '') + (haute ? (info.etat ? ', ' : '') + 'haute ' + quandA(haute.t) : '') : '';
+      return '<span>Météo, vent et mer</span><span class="mt-pj-ligne">' + ligne + '</span>' + (maree ? '<small>' + maree + '</small>' : '');
+    }
+    function pointCarte() {
+      return '<div class="meteo-zone point point-meteo" data-vue="point" data-mt="lien" data-href="#meteo" role="link" tabindex="0" aria-label="Météo, vent et mer : voir la station">' + pointInterieur() + '</div>';
     }
     function rendre() {
-      document.querySelectorAll('.meteo-zone').forEach((z) => { z.innerHTML = interieur(z.dataset.mt === 'lien', z.dataset.mt === 'page'); });
+      document.querySelectorAll('.meteo-zone').forEach((z) => {
+        if (z.dataset.vue === 'coin') { z.innerHTML = coinInterieur(); z.setAttribute('aria-label', texteCoin(etat())); }
+        else if (z.dataset.vue === 'point') z.innerHTML = pointInterieur();
+      });
       const pg = document.getElementById('mt-page');
       if (pg && !pg.dataset.fige) { const y = window.scrollY; dessinerPage(pg); window.scrollTo(0, y); }
     }
@@ -481,16 +605,16 @@
       if (minuterie) return;
       minuterie = setInterval(() => { if (!document.querySelector('.meteo-zone')) { clearInterval(minuterie); minuterie = 0; return; } if (!document.hidden) charger(); }, UNE_MIN);
     }
-    // à appeler après le dessin d'un écran qui contient le bloc
+    // à appeler après le dessin d'un écran qui contient l'encadré
     function brancher() {
       if (!document.querySelector('.meteo-zone')) return;
       if (lireChoix() === 'carte') lireTerre().then((ok) => { if (ok) rendre(); });
       charger(); armer();
     }
-    // le bloc entier est un lien vers la page détaillée (un élément à part, pour ne pas gêner la mouette ni le rangement)
+    // l'encadré entier est un lien vers la station (un élément à part, pour ne pas gêner la mouette ni le rangement)
     const ouvrir = () => { location.hash = '#meteo'; };
-    document.addEventListener('click', (e) => { const z = e.target.closest && e.target.closest('.meteo-bloc[data-mt="lien"]'); if (z && !e.defaultPrevented) ouvrir(); });
-    document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.meteo-bloc[data-mt="lien"]')) { e.preventDefault(); ouvrir(); } });
+    document.addEventListener('click', (e) => { const z = e.target.closest && e.target.closest('.meteo-zone[data-mt="lien"]'); if (z && !e.defaultPrevented) { if (z.tagName === 'A') e.preventDefault(); ouvrir(); } });
+    document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.meteo-zone[data-mt="lien"]:not(a)')) { e.preventDefault(); ouvrir(); } });
     window.addEventListener('hashchange', () => setTimeout(() => { if (minuterie && !document.querySelector('.meteo-zone')) { clearInterval(minuterie); minuterie = 0; } }, 0));
 
     // ---------- choix de l'affichage ----------
@@ -618,45 +742,263 @@
       }
       return '<details class="carte mt-tableau"><summary>Voir les valeurs en tableau (toutes les 3 heures)</summary><div class="mt-defile"><table><thead><tr><th scope="col">Heure</th><th scope="col">Vent (km/h)</th><th scope="col">Rafales (km/h)</th><th scope="col">Direction (°)</th><th scope="col">Air (°C)</th><th scope="col">Humidité (%)</th><th scope="col">Pression (hPa)</th><th scope="col">Pluie (mm/h)</th><th scope="col">Vagues (m)</th><th scope="col">Période (s)</th><th scope="col">Eau (°C)</th><th scope="col">Niveau de la mer (m)</th></tr></thead><tbody>' + lignes.join('') + '</tbody></table></div></details>';
     }
+    // ---------- carte de la marée près du camping : vraies données IGN BD TOPO et OpenStreetMap ----------
+    // projection locale : x = longitude × cos 46,6° (en mètres), y = latitude, l'origine est l'entrée du camping ; 1 unité = 1 mètre
+    const KX = Math.cos(46.6 * Math.PI / 180) * 111320, KY = 111320;
+    const VUE = { x0: -1750, y0: -1000, l: 2000, h: 1700 };
+    let GEO = null;
+    const mFmt = (v) => (Math.round(v / 10) * 10).toLocaleString('fr-FR').replace(/[  ]/g, ' ');
+    function plusProche(p, ln) { // point d'une ligne le plus proche de p : { d, q }
+      let best = { d: Infinity, q: null };
+      for (let i = 0; i < ln.length - 1; i++) {
+        const a = ln[i], b = ln[i + 1], vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy;
+        const t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / l2)) : 0, q = [a[0] + t * vx, a[1] + t * vy], d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+        if (d < best.d) best = { d, q };
+      }
+      return best;
+    }
+    const plusProcheDe = (p, lignes) => lignes.reduce((b, ln) => { const r = plusProche(p, ln); return r.d < b.d ? r : b; }, { d: Infinity, q: null });
+    function cote(p, ln) { // > 0 : du côté de la terre (à droite de la limite haute, orientée du sud au nord)
+      const r = plusProche(p, ln); let bi = 0, bd = Infinity;
+      for (let i = 0; i < ln.length - 1; i++) { const d = plusProche(p, [ln[i], ln[i + 1]]).d; if (d < bd) { bd = d; bi = i; } }
+      const a = ln[bi], b = ln[bi + 1]; return r.q ? (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) : 0;
+    }
+    function geoMaree() {
+      if (GEO) return GEO;
+      const D = window.CARTE_MAREE;
+      if (!D || !Array.isArray(D.limites) || !Array.isArray(D.entree) || !Array.isArray(D.estran)) return null;
+      const E = D.entree, pr = (p) => [(p[0] - E[0]) * KX, (E[1] - p[1]) * KY];
+      const pt = (q) => arrondi(q[0]) + ' ' + arrondi(q[1]);
+      const anneaux = (g) => g && g.type === 'Polygon' ? [g.coordinates] : g && g.type === 'MultiPolygon' ? g.coordinates : [];
+      const dessin = (L) => L.map((e) => anneaux(e.geo).map((poly) => poly.map((r) => 'M' + r.map((p) => pt(pr(p))).join('L') + 'Z').join('')).join('')).join('');
+      const lignes = (niv) => { const o = []; D.limites.forEach((l) => { if (l.niveau !== niv || !l.geo) return; const cs = l.geo.coordinates; (l.geo.type === 'MultiLineString' ? cs : [cs]).forEach((ln) => { if (ln.length > 1) o.push(ln.map(pr)); }); }); return o; };
+      const haute = lignes('haute'), basse = lignes('basse');
+      if (!haute.length || !basse.length) return null;
+      const longue = (L) => L.reduce((a, b) => b.length > a.length ? b : a, L[0]);
+      const sudNord = (ln) => ln[0][1] < ln[ln.length - 1][1] ? ln.slice().reverse() : ln; // y vers le bas : le sud a le plus grand y
+      const B = sudNord(longue(basse)), Hh = sudNord(longue(haute));
+      const trace = (L) => L.map((ln) => 'M' + ln.map(pt).join('L')).join('');
+      const route = Array.isArray(D.chemin) && D.chemin.length > 1 ? D.chemin.map(pr) : null;
+      const centre = (e) => { const r = anneaux(e.geo)[0] && anneaux(e.geo)[0][0]; if (!r) return null; const q = r.map(pr); return [moyenne(q.map((x) => x[0])), moyenne(q.map((x) => x[1]))]; };
+      GEO = {
+        B, Hh, haute, basse, route, metres: D.chemin_m, source: D.source,
+        sable: dessin(D.estran.filter((e) => e.nature === 'Sable')), rocheE: dessin(D.estran.filter((e) => e.nature !== 'Sable')),
+        plages: dessin(D.plages || []), rochers: dessin(D.rochers || []),
+        noms: (D.plages || []).filter((e) => e.nom).map((e) => ({ nom: e.nom, c: centre(e) })).filter((e) => e.c && e.c[0] > VUE.x0 + 200 && e.c[0] < VUE.x0 + VUE.l - 200 && e.c[1] > VUE.y0 + 100 && e.c[1] < VUE.y0 + VUE.h - 100 && cote(e.c, Hh) > 0),
+        zone: 'M' + B.map(pt).join('L') + 'L' + Hh.slice().reverse().map(pt).join('L') + 'Z',
+        traceHaute: trace(haute), traceBasse: trace(basse), traceRoute: route ? 'M' + route.map(pt).join('L') : '',
+        dHaute: plusProcheDe([0, 0], haute), dBasse: plusProcheDe([0, 0], basse), cache: {},
+      };
+      return GEO;
+    }
+    // bord de l'eau pour une fraction f de la marée (0 = plus basses eaux, 1 = plus hautes eaux) : chaque point de la limite basse glisse vers le point le plus proche de la limite haute
+    function bordEau(g, f) {
+      const k = Math.round(f * 100); if (g.cache[k]) return g.cache[k];
+      const ff = k / 100, e = g.B.map((v) => { const q = plusProche(v, g.Hh).q; return [v[0] + ff * (q[0] - v[0]), v[1] + ff * (q[1] - v[1])]; });
+      const a = e[0], z = e[e.length - 1];
+      return (g.cache[k] = { pts: e, ligne: 'M' + e.map((p) => arrondi(p[0]) + ' ' + arrondi(p[1])).join('L'), eau: 'M' + e.map((p) => arrondi(p[0]) + ' ' + arrondi(p[1])).join('L') + 'L-6000 ' + arrondi(z[1]) + 'L-6000 ' + arrondi(a[1]) + 'Z', dist: plusProche([0, 0], e) });
+    }
+    // fraction de la marée du moment : niveau entre le minimum (0) et le maximum (1) de la journée
+    function fractionMaree(tide) {
+      if (!tide) return null;
+      const d = tide.d, h = d.v.sea_level_height_msl, auj = jourCle(Date.now()), v = [];
+      d.t.forEach((t, i) => { if (jourCle(t) === auj && nb(h[i])) v.push(h[i]); });
+      const n = niveauA(d, Date.now()); if (v.length < 6 || !nb(n)) return null;
+      const mn = Math.min.apply(null, v), mx = Math.max.apply(null, v); if (mx - mn < 0.05) return null;
+      return Math.max(0, Math.min(1, (n - mn) / (mx - mn)));
+    }
+    let idHach = 0;
+    function carteMareeSvg(g, f, o) { // o.mini : vignette sans étiquettes
+      const id = 'hach' + (++idHach), V = VUE, mini = !!(o && o.mini), x1 = V.x0 + V.l, y1 = V.y0 + V.h, bord = f != null ? bordEau(g, f) : null;
+      let s = '<svg class="mt-pres' + (mini ? ' mt-pres-mini' : '') + '" viewBox="' + V.x0 + ' ' + V.y0 + ' ' + V.l + ' ' + V.h + '" role="img" aria-label="' + echap((o && o.alt) || 'Carte de la marée près du camping : zone d\'estran, limites de marée haute et basse, chemin à pied.') + '">';
+      s += '<defs><pattern id="' + id + '" width="46" height="46" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="46" height="46" fill="#bfe0f3" fill-opacity=".55"/><line x1="0" y1="0" x2="0" y2="46" stroke="#2a7fae" stroke-width="12"/></pattern></defs>';
+      s += '<rect class="mt-p-terre" x="' + V.x0 + '" y="' + V.y0 + '" width="' + V.l + '" height="' + V.h + '"/>';
+      s += '<path class="mt-p-plage" fill-rule="evenodd" d="' + g.plages + '"/><path class="mt-p-roche" fill-rule="evenodd" d="' + g.rochers + '"/>';
+      s += '<path class="mt-p-sable" fill-rule="evenodd" d="' + g.sable + '"/><path class="mt-p-roche-e" fill-rule="evenodd" d="' + g.rocheE + '"/>';
+      s += '<path fill="url(#' + id + ')" d="' + g.zone + '"/>';
+      if (bord) s += '<path class="mt-p-eau" d="' + bord.eau + '"/>';
+      s += '<path class="mt-p-basse" d="' + g.traceBasse + '"/><path class="mt-p-haute" d="' + g.traceHaute + '"/>';
+      if (bord) s += '<path class="mt-p-bord-o" d="' + bord.ligne + '"/><path class="mt-p-bord" d="' + bord.ligne + '"/>';
+      if (g.traceRoute) s += '<path class="mt-p-chemin-o" d="' + g.traceRoute + '"/><path class="mt-p-chemin" d="' + g.traceRoute + '"/>';
+      if (!mini && bord) s += '<line class="mt-p-mesure" x1="0" y1="0" x2="' + arrondi(bord.dist.q[0]) + '" y2="' + arrondi(bord.dist.q[1]) + '"/>';
+      s += '<circle class="mt-p-entree-a" cx="0" cy="0" r="' + (mini ? 70 : 46) + '"/><circle class="mt-p-entree" cx="0" cy="0" r="' + (mini ? 36 : 24) + '"/>';
+      if (!mini) {
+        s += '<text class="mt-p-t mt-p-gras" x="60" y="-72" text-anchor="end">Camping, entrée</text>';
+        if (g.route) { const m = g.route[Math.floor(g.route.length * 0.55)]; s += '<text class="mt-p-t mt-p-chemint" x="' + arrondi(m[0] + 60) + '" y="' + arrondi(m[1] + 150) + '">À pied : ' + mFmt(g.metres || 0) + ' m</text>'; }
+        g.noms.forEach((n) => { s += '<text class="mt-p-t mt-p-ital" x="' + arrondi(n.c[0]) + '" y="' + arrondi(n.c[1]) + '" text-anchor="middle">' + echap(n.nom) + '</text>'; });
+        s += '<text class="mt-p-t mt-p-mer" x="' + (V.x0 + 130) + '" y="' + (V.y0 + Math.round(V.h * 0.8)) + '">Mer</text>';
+        if (bord) s += '<text class="mt-p-t mt-p-bordt" x="' + arrondi(Math.max(V.x0 + 40, bord.dist.q[0] - 40)) + '" y="' + arrondi(bord.dist.q[1] - 70) + '" text-anchor="end">eau maintenant<tspan x="' + arrondi(Math.max(V.x0 + 40, bord.dist.q[0] - 40)) + '" dy="78">(estimation)</tspan></text>';
+        const bx = V.x0 + 90, by = y1 - 90;
+        s += '<path class="mt-p-echelle" d="M' + bx + ' ' + (by - 34) + 'V' + by + 'H' + (bx + 500) + 'V' + (by - 34) + 'M' + (bx + 250) + ' ' + by + 'V' + (by - 20) + '"/><text class="mt-p-t" x="' + (bx + 250) + '" y="' + (by - 48) + '" text-anchor="middle">500 m</text>';
+        s += '<text class="mt-p-t mt-p-gras" x="' + (x1 - 70) + '" y="' + (V.y0 + 100) + '" text-anchor="middle">N</text><path class="mt-fl" transform="translate(' + (x1 - 70) + ' ' + (V.y0 + 210) + ')" d="' + formeFleche(180, 30, 62, 8) + '"/>';
+      }
+      return s + '</svg>';
+    }
+    function vignetteMaree(g, f, titre, sous, petit, alt) {
+      return '<figure class="mt-vign">' + carteMareeSvg(g, f, { mini: true, alt }) + '<figcaption><span>' + titre + '</span><b>' + sous + '</b><small>' + petit + '</small></figcaption></figure>';
+    }
+    function traineesVent(m) {
+      const v = m.vent, trav = ((m.dir + 180) % 360 + 360) % 360, dur = Math.max(1.1, Math.min(7, 60 / Math.max(v, 3)));
+      let sp = ''; for (let i = 0; i < 26; i++) { const p = ((i * 0.618) % 1), top = ((i * 37 + 11) % 97) + 1; sp += '<span style="top:' + top + '%;width:' + (9 + (i % 3) * 5) + '%;--p:' + p.toFixed(2) + ';animation-delay:-' + (p * dur).toFixed(2) + 's"></span>'; }
+      return '<div class="mt-souffle" aria-hidden="true"><div class="mt-souffle-in" style="transform:rotate(' + Math.round(trav - 90) + 'deg);--dur:' + dur.toFixed(2) + 's">' + sp + '</div></div>';
+    }
+    function presCamping(m) {
+      const g = geoMaree();
+      if (!g) return '<p class="mt-vide" role="status">La carte de la marée près du camping est indisponible.</p>';
+      const f = fractionMaree(m.tide), now = Date.now(), info = m.tide ? infoMaree(m.tide) : null;
+      const bord = f != null ? bordEau(g, f) : null, ext = info ? info.ext : [];
+      const hautes = ext.find((x) => x.t > now && x.haute), basses = ext.find((x) => x.t > now && !x.haute);
+      const dH = g.dHaute.d, dB = g.dBasse.d, minutes = g.metres ? Math.round(g.metres / 75) : null;
+      const leg = (cls, txt) => '<li><i class="mt-lg ' + cls + '"></i><span>' + txt + '</span></li>';
+      const dist = '<ul class="mt-dist">' +
+        '<li><span>Limite de marée haute</span><b>' + mFmt(dH) + ' m</b><small>à vol d\'oiseau depuis l\'entrée</small></li>' +
+        '<li class="mt-dist-now"><span>Bord de l\'eau maintenant</span>' + (bord ? '<b>' + mFmt(bord.dist.d) + ' m</b><small>estimation, ' + (info && info.etat ? 'marée ' + info.etat : 'selon le niveau de la marée') + '</small>' : '<b>—</b><small>niveau de la marée indisponible</small>') + '</li>' +
+        '<li><span>Limite de marée basse</span><b>' + mFmt(dB) + ' m</b><small>à vol d\'oiseau depuis l\'entrée</small></li>' +
+        '<li><span>À pied jusqu\'à la plage</span><b>' + (g.metres ? mFmt(g.metres) + ' m' : '—') + '</b><small>' + (minutes ? 'environ ' + minutes + ' min (estimation à 4,5 km/h)' : 'chemin relevé') + '</small></li></ul>';
+      const vignettes = '<div class="mt-vignettes">' +
+        vignetteMaree(g, 1, 'Marée haute', hautes ? quandTexte(hautes.t) : '—', 'eau à ' + mFmt(dH) + ' m', 'Bord de l\'eau à marée haute : la limite de marée haute, à ' + mFmt(dH) + ' mètres de l\'entrée.') +
+        vignetteMaree(g, f != null ? f : 0.5, 'Maintenant', heureTxt(now), bord ? 'eau à ' + mFmt(bord.dist.d) + ' m (estimation)' : 'niveau indisponible', 'Bord de l\'eau maintenant, estimation.') +
+        vignetteMaree(g, 0, 'Marée basse', basses ? quandTexte(basses.t) : '—', 'eau à ' + mFmt(dB) + ' m', 'Bord de l\'eau à marée basse : la limite de marée basse, à ' + mFmt(dB) + ' mètres de l\'entrée.') + '</div>';
+      const peutVent = nb(m.vent) && nb(m.dir);
+      return '<div class="mt-pres-barre"><button type="button" class="mt-bouton-vent' + (ventCarte && peutVent ? ' actif' : '') + '" id="mt-vent-bouton" aria-pressed="' + (ventCarte && peutVent) + '"' + (peutVent ? '' : ' disabled') + '>Vent</button><span class="mt-note">' + (peutVent ? 'Touchez pour voir le vent passer sur la carte ; touchez encore pour revenir.' : 'Vent indisponible pour le moment.') + '</span></div>' +
+        '<div class="mt-pres-carte' + (ventCarte && peutVent ? ' vent' : '') + '" id="mt-pres-carte">' + carteMareeSvg(g, f) + (peutVent ? traineesVent(m) + '<p class="mt-souffle-val" role="status">Vent ' + echap(ventDe(m.dir)) + ' : <b>' + fr(m.vent, 0) + '</b> km/h</p>' : '') + '</div>' +
+        '<ul class="mt-leg mt-leg-p">' +
+        leg('mt-lg-mer', 'Mer') + leg('mt-lg-hach', 'Zone d\'estran : sous l\'eau à marée haute, à découvert à marée basse') + leg('mt-lg-sable', 'Sable sec') + leg('mt-lg-roche', 'Rochers') + leg('mt-lg-terre', 'Terre') +
+        leg('mt-lg-haute', 'Trait plein : limite de marée haute (plus hautes eaux)') + leg('mt-lg-basse', 'Pointillé : limite de marée basse (plus basses eaux)') + leg('mt-lg-bord', 'Trait blanc épais : bord de l\'eau maintenant (estimation)') + leg('mt-lg-chemin', 'Orange : chemin à pied depuis l\'entrée') + '</ul>' +
+        '<h3 class="mt-h3">Distances depuis l\'entrée du camping</h3>' + dist +
+        '<h3 class="mt-h3">Marée haute, maintenant, marée basse</h3>' + vignettes +
+        '<p class="mt-phrase">À marée haute, la zone hachurée est sous l\'eau ; à marée basse elle devient du sable et l\'eau est à environ 1 km.</p>' +
+        '<p class="mt-note">Le bord de l\'eau maintenant est une estimation : il est placé entre les deux limites selon le niveau de la marée du moment (' + (f != null ? Math.round(f * 100) + ' % entre le plus bas et le plus haut de la journée' : 'niveau indisponible') + '), calculé par modèle. Les distances sont à vol d\'oiseau, mesurées sur les données. Marées estimées par modèle : elles peuvent différer de l\'annuaire officiel.</p>' +
+        '<p class="mt-source">Crédits : IGN BD TOPO, OpenStreetMap.</p>';
+    }
+    function brancherPres(zone) {
+      const b = zone.querySelector('#mt-vent-bouton'), c = zone.querySelector('#mt-pres-carte'); if (!b || !c) return;
+      const basculer = () => { ventCarte = !ventCarte; c.classList.toggle('vent', ventCarte); b.classList.toggle('actif', ventCarte); b.setAttribute('aria-pressed', String(ventCarte)); };
+      b.addEventListener('click', basculer);
+      c.addEventListener('click', () => { if (ventCarte) basculer(); });
+    }
+
+    // ---------- écrans de la station ----------
+    const ONGLETS = [['maintenant', 'Maintenant'], ['vent', 'Vent'], ['mer', 'Mer et marée'], ['carte', 'Carte'], ['capteurs', 'Capteurs'], ['fiabilite', 'Fiabilité']];
+    let onglet = 'maintenant', vueCarte = 'autour', ventCarte = false;
+    const plat = (x) => '<div class="meteo-bloc mt-plat">' + x + '</div>';
+    function resume(m) {
+      const info = m.tide ? infoMaree(m.tide) : null, ac = accordModeles(m.mo), haute = info && info.ext.find((x) => x.t > Date.now() && x.haute);
+      const l = [];
+      l.push('<li><b>Vent</b> ' + (nb(m.vent) ? echap(ventDe(m.dir)) + (nb(m.dir) ? ' (' + lettresVent(m.dir) + ', ' + fr(m.dir, 0) + '°)' : '') + ' : ' + fr(m.vent, 0) + ' km/h, rafales ' + fr(m.raf, 0) + ' km/h, force ' + forceBf(m.vent) + ' de Beaufort' : 'indisponible') + '</li>');
+      l.push('<li><b>Mer</b> ' + (nb(m.vagues) ? 'vagues ' + fr(m.vagues, 1) + ' m' + (nb(m.periode) ? ', période ' + fr(m.periode, 0) + ' s' : '') + (nb(m.eau) ? ', eau ' + fr(m.eau, 0) + ' °C' : '') : 'indisponible') + '</li>');
+      l.push('<li><b>Marée</b> ' + (info ? (info.etat || '') + (haute ? (info.etat ? ', ' : '') + 'prochaine haute ' + quandA(haute.t) : '') : 'indisponible') + '</li>');
+      l.push('<li><b>Air</b> ' + (nb(m.air) ? fr(m.air, 0) + ' °C, ressenti ' + fr(m.app, 0) + ' °C, humidité ' + fr(m.hum, 0) + ' %, pluie ' + fr(m.pluie, 1) + ' mm' : 'indisponible') + '</li>');
+      if (ac) l.push('<li><b>Prévision du vent, 24 prochaines heures</b> ' + (ac.sur ? 'sûre' : 'incertaine') + ' : les modèles s\'écartent de ' + fr(ac.ecartMoy, 0) + ' km/h en moyenne</li>');
+      return '<section class="carte mt-groupe"><h2>En résumé</h2><ul class="mt-resume">' + l.join('') + '</ul></section>';
+    }
+    function ecranMaintenant(m, fen, g) {
+      let h = '<div class="meteo-bloc meteo-zone mt-grand" data-vue="grand" data-mt="page">' + interieur() + '</div>' + resume(m);
+      h += '<details class="carte mt-tableau"><summary>Courbes de l\'air (température, humidité, pression, pluie)</summary>' +
+        g({ titre: "Température de l'air", unite: '°C', d: m.om, series: [{ cle: 'temperature_2m', nom: 'Température', couleur: COUL1 }] }) +
+        g({ titre: 'Humidité', unite: '%', d: m.om, min: 0, max: 100, pas: 25, series: [{ cle: 'relative_humidity_2m', nom: 'Humidité', couleur: COUL1 }] }) +
+        g({ titre: 'Pression au niveau de la mer', unite: 'hPa', d: m.om, series: [{ cle: 'pressure_msl', nom: 'Pression', couleur: COUL1 }] }) +
+        g({ titre: 'Pluie', unite: 'mm par heure', d: m.om, zero: true, mode: 'barres', dec: 1, series: [{ cle: 'precipitation', nom: 'Pluie', couleur: COUL1 }] }) +
+        '<p class="mt-source">Source : prévision de modèle (Open-Meteo), au point du camping.</p></details>';
+      return h + tableau(m, fen);
+    }
+    function ecranVent(m, fen, g) {
+      const reelVent = m.pp ? [{ t: m.pp.t, v: m.pp.moy }] : [];
+      const dirs = { min: 0, max: 360, pas: 90, mode: 'points', etiqY: (v) => ({ 0: 'N', 90: 'E', 180: 'S', 270: 'O', 360: 'N' }[v] || ''), etiqV: (v) => nb(v) ? fr(v, 0) + ' (' + nomCardinal(v) + ')' : '—' };
+      return '<section class="carte mt-groupe"><h2>Vent</h2>' + plat((nb(m.vent) ? '<p class="mt-gros-vent">Vent ' + echap(ventDe(m.dir)) + ' : <b>' + fr(m.vent, 0) + '</b> km/h, rafales <b>' + fr(m.raf, 0) + '</b> km/h</p>' : '') + beaufort(m) + reel(m)) +
+        g({ titre: 'Vent moyen et rafales', unite: 'km/h', d: m.om, zero: true, series: [{ cle: 'wind_speed_10m', nom: 'Vent moyen', couleur: COUL1 }, { cle: 'wind_gusts_10m', nom: 'Rafales', couleur: COUL2 }], reel: reelVent }) +
+        g(Object.assign({ titre: "Direction d'où vient le vent", unite: 'degrés, 0 = nord', d: m.om, series: [{ cle: 'wind_direction_10m', nom: 'Direction', couleur: COUL1 }] }, dirs)) +
+        '<p class="mt-source">Source : prévision de modèle (Open-Meteo), au point du camping.</p><p class="mt-note">Les 24 dernières heures sont aussi calculées par le modèle : ce ne sont pas des mesures.</p>' +
+        (m.pp ? '<p class="mt-source">Source : mesure réelle, balise Pioupiou « ' + echap(m.pp.nom) + ' », à ' + fr(m.pp.km, 1) + ' km. Citation : contributeurs du réseau Pioupiou.</p>' : '') + '</section>';
+    }
+    function ecranMer(m, fen, g) {
+      const lieu = m.lieuMer === 'large' ? 'prévision de modèle (Open-Meteo Marine), en mer à ' + fr(km(CAMP, LARGE), 1) + ' km du camping (point le plus proche où le modèle calcule la mer)' : 'prévision de modèle (Open-Meteo Marine), au point du camping';
+      let h = '<section class="carte mt-groupe" id="mt-maree"><h2>Marée</h2>' + plat(panneauMaree(m, true)) + (m.tide ? '<p class="mt-source">Source : prévision de modèle (Open-Meteo Marine), ' + (m.tide.lieu === 'sg' ? 'point en mer près de Saint-Gilles-Croix-de-Vie (46,69 ; −1,97)' : 'au point du camping ou en mer tout près') + '.</p>' : '') + '</section>';
+      if (m.ma) h += '<section class="carte mt-groupe"><h2>Mer</h2>' +
+        g({ titre: 'Hauteur des vagues', unite: 'm', d: m.ma, zero: true, dec: 1, series: [{ cle: 'wave_height', nom: 'Vagues', couleur: COUL1 }] }) +
+        g({ titre: 'Période des vagues', unite: 's', d: m.ma, zero: true, series: [{ cle: 'wave_period', nom: 'Période', couleur: COUL1 }] }) +
+        g({ titre: "Température de l'eau", unite: '°C', d: m.ma, series: [{ cle: 'sea_surface_temperature', nom: 'Eau', couleur: COUL1 }] }) +
+        g({ titre: 'Niveau de la mer', unite: 'm, par rapport au niveau moyen', d: m.tide ? m.tide.d : m.ma, dec: 1, marees: true, series: [{ cle: 'sea_level_height_msl', nom: 'Niveau', couleur: COUL1 }] }) +
+        '<p class="mt-source">Source : ' + lieu + '. Le niveau de la mer vient du point de la marée (voir plus haut).</p></section>';
+      else h += '<section class="carte mt-groupe"><h2>Mer</h2><p class="mt-vide">Données de la mer indisponibles pour le moment.</p></section>';
+      return h;
+    }
+    function ecranCarte(m) {
+      const seg = '<div class="mt-seg" role="radiogroup" aria-label="Vue de la carte">' + [['autour', 'Autour'], ['pres', 'Près du camping']].map(([k, n]) => '<button type="button" role="radio" aria-checked="' + (k === vueCarte) + '" class="mt-choisir' + (k === vueCarte ? ' actif' : '') + '" data-vue-carte="' + k + '">' + n + '</button>').join('') + '</div>';
+      if (vueCarte === 'pres') return '<section class="carte mt-groupe" id="mt-pres">' + seg + '<h2>Marée près du camping</h2>' + plat(presCamping(m)) + '</section>';
+      const pc = m.ok ? carte(m) : null;
+      return '<section class="carte mt-groupe" id="mt-capteurs-carte">' + seg + '<h2>Autour du camping</h2>' + plat(pc ? '<h3 class="mt-h3">Capteurs, avec leur distance au camping</h3>' + pc : '<p class="mt-vide">Chargement de la carte…</p>') + '</section>';
+    }
+    function ficheCapteur(titre, nature, distance, etatTxt, licence, note) {
+      return '<article class="mt-fiche"><h3>' + titre + '</h3><dl><dt>Nature</dt><dd>' + nature + '</dd><dt>Distance</dt><dd>' + distance + '</dd><dt>État</dt><dd>' + etatTxt + '</dd><dt>Licence</dt><dd>' + licence + '</dd></dl>' + (note ? '<p class="mt-note">' + note + '</p>' : '') + '</article>';
+    }
+    function ecranCapteurs(m) {
+      const rel = (t) => t ? 'relevé ' + ilYa(t) : 'pas encore reçu';
+      const cc = '<a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a> (Open-Meteo.com)';
+      const f = [];
+      f.push(ficheCapteur('Prévision du vent et de l\'air, Open-Meteo', '<b>prévision</b> de modèle, pas une mesure', 'au point du camping (0 km)', m.om ? rel(m.omT) : 'indisponible pour le moment', cc));
+      f.push(ficheCapteur('Vagues et eau, Open-Meteo Marine', '<b>prévision</b> de modèle, pas une mesure', m.lieuMer === 'large' ? 'en mer, à ' + fr(km(CAMP, LARGE), 1) + ' km du camping' : 'au point du camping', m.ma ? rel(m.maT) : 'indisponible pour le moment', cc));
+      f.push(ficheCapteur('Niveau de la mer, Open-Meteo Marine', '<b>prévision</b> de modèle, pas une mesure', 'point en mer près de Saint-Gilles-Croix-de-Vie, à ' + fr(km(CAMP, { lat: 46.69, lon: -1.97 }), 0) + ' km', m.tide && m.tide.lieu === 'sg' ? rel(m.tiT) : (m.tide ? 'point de repli : niveau pris près du camping' : 'indisponible pour le moment'), cc));
+      f.push(ficheCapteur('Quatre modèles du vent, Open-Meteo', '<b>prévision</b> de quatre modèles (' + MODELES.map((x) => x[1]).join(', ') + ')', 'au point du camping (0 km)', m.mo ? rel(m.moT) : 'indisponible pour le moment', cc));
+      const bp = m.ppProche;
+      f.push(bp ? ficheCapteur('Balise de vent Pioupiou « ' + echap(bp.nom) + ' »', '<b>mesure réelle</b> du vent', fr(bp.km, 1) + ' km du camping', m.pp ? 'répond : dernière mesure ' + ilYa(bp.t) : '<b>ne répond pas</b>' + (bp.t ? ' (dernière mesure ' + ilYa(bp.t) + ')' : ''), 'données du réseau Pioupiou, à citer : contributeurs du réseau Pioupiou (<a href="https://pioupiou.fr/" target="_blank" rel="noopener">pioupiou.fr</a>)') : ficheCapteur('Balise de vent Pioupiou', '<b>mesure réelle</b> du vent', 'aucune balise à moins de 15 km du camping', 'aucune mesure reçue', 'données du réseau Pioupiou'));
+      FIXES.forEach((x) => f.push(ficheCapteur(echap(x.nom), '<b>mesure réelle</b>', fr(km(CAMP, x), 0) + ' km du camping', 'pas encore reliée', 'à vérifier avant la liaison')));
+      f.push(ficheCapteur('Estran et limites des marées, IGN BD TOPO', 'donnée de référence fixe, pas une mesure du jour', 'autour du camping', 'dans l\'appli (carte « Près du camping »)', 'licence ouverte (IGN)'));
+      f.push(ficheCapteur('Plages et rochers, OpenStreetMap', 'donnée de référence fixe', 'autour du camping', 'dans l\'appli', 'ODbL, © contributeurs d\'OpenStreetMap'));
+      return '<section class="carte mt-groupe"><h2>Capteurs et sources</h2><p class="mt-note">Chaque source dit s\'il s\'agit d\'une mesure réelle ou d\'une prévision de modèle.</p><div class="mt-fiches">' + f.join('') + '</div></section>';
+    }
+    function ecranFiabilite(m, fen, g) {
+      const tot = comparaison(0, null), h = lireHist(), nbP = Object.keys(h.p).length, nbM = Object.keys(h.m).length, ac = accordModeles(m.mo);
+      const part1 = '<section class="carte mt-groupe"><h2>Le vent prévu était-il juste ?</h2><p class="mt-note">Chaque fois que l\'appli relève la météo, elle garde le vent prévu pour les heures à venir. Quand une heure est passée, elle le compare à la mesure réelle de la balise Pioupiou.</p><ul class="mt-fiab">' +
+        (tot.n >= MIN_COMPARES ? '<li>vent juste à ' + SEUIL_JUSTE + ' km/h près : <b>' + fr(tot.juste, 0) + ' %</b> des heures (sur ' + tot.n + ' heures comparées)</li><li>écart moyen : <b>' + fr(tot.moy, 1) + ' km/h</b></li>' : '<li>en cours de calcul (<b>' + tot.n + '</b> heures comparées)</li>') + '</ul>' +
+        (tot.n >= MIN_COMPARES ? '' : '<p class="mt-note">Le résultat s\'affiche à partir de ' + MIN_COMPARES + ' heures comparées. Il se construit au fil des ouvertures de l\'appli.</p>') +
+        '<p class="mt-note">Gardé sur cet appareil, ' + JOURS_HIST + ' jours au plus : ' + nbP + ' heures de vent prévu, ' + nbM + ' heures mesurées.' + (m.pp ? '' : ' La balise ne répond pas en ce moment : pas de nouvelle mesure.') + '</p></section>';
+      let part2 = '<section class="carte mt-groupe"><h2>Les modèles sont-ils d\'accord ?</h2>';
+      if (ac) {
+        part2 += '<p class="mt-verdict"><span class="mt-badge ' + (ac.sur ? 'sur' : 'incertaine') + '">' + (ac.sur ? 'Prévision sûre' : 'Prévision incertaine') + '</span></p>' +
+          '<ul class="mt-fiab"><li>moyenne des ' + ac.ids.length + ' modèles sur les 24 prochaines heures : <b>' + fr(ac.moy, 0) + ' km/h</b> (de ' + fr(ac.min, 0) + ' à ' + fr(ac.max, 0) + ' km/h)</li><li>écart entre modèles : <b>' + fr(ac.ecartMoy, 1) + ' km/h</b> en moyenne, jusqu\'à ' + fr(ac.ecartMax, 0) + ' km/h</li></ul>' +
+          '<p class="mt-note">Repère : « sûre » quand l\'écart moyen entre les modèles est de ' + SEUIL_SUR + ' km/h ou moins, « incertaine » au-delà.</p>' +
+          g({ titre: 'Vent prévu par chaque modèle', unite: 'km/h', d: ac.d, zero: true, series: ac.ids.map((id, i) => ({ cle: id, nom: MODELES.find((x) => x[0] === id)[1], couleur: ['#257de0', '#f47230', '#2e9b5a', '#8a4fc7'][i % 4] })).concat([{ cle: 'moy', nom: 'Moyenne', couleur: '#1c1c28' }]) }, { now: fen.now, t0: fen.now - 2 * H, t1: fen.now + 24 * H }) +
+          '<p class="mt-source">Source : prévision de modèles (Open-Meteo), au point du camping, mêmes variables que la prévision principale.</p>';
+      } else part2 += '<p class="mt-vide">Prévision des modèles indisponible pour le moment.</p>';
+      part2 += '</section>';
+      const lignes = MODELES.map(([id, nom], j) => ({ id, nom, c: comparaison(j + 1, 7) }));
+      const prets = lignes.filter((x) => x.c.n >= MIN_COMPARES).sort((a, b) => a.c.moy - b.c.moy), maxN = Math.max.apply(null, lignes.map((x) => x.c.n));
+      const part3 = '<section class="carte mt-groupe"><h2>Quel modèle a été le plus juste ?</h2>' + (prets.length ? '<p class="mt-verdict">Le plus juste ces derniers jours : <b>' + prets[0].nom + '</b> (écart moyen ' + fr(prets[0].c.moy, 1) + ' km/h sur ' + prets[0].c.n + ' heures comparées)</p>' : '<p class="mt-verdict">En cours de calcul (<b>' + maxN + '</b> heures comparées)</p>') +
+        '<div class="mt-defile"><table class="mt-tab-mod"><thead><tr><th scope="col">Modèle</th><th scope="col">Écart moyen</th><th scope="col">À ' + SEUIL_JUSTE + ' km/h près</th><th scope="col">Heures</th></tr></thead><tbody>' +
+        lignes.map((x) => '<tr><th scope="row">' + x.nom + '</th><td>' + (x.c.n >= MIN_COMPARES ? fr(x.c.moy, 1) + ' km/h' : '—') + '</td><td>' + (x.c.n >= MIN_COMPARES ? fr(x.c.juste, 0) + ' %' : '—') + '</td><td>' + x.c.n + '</td></tr>').join('') + '</tbody></table></div>' +
+        '<p class="mt-note">Les 7 derniers jours, comparés à la mesure réelle de la balise Pioupiou. Un modèle n\'est classé qu\'à partir de ' + MIN_COMPARES + ' heures comparées.</p></section>';
+      return part1 + part2 + part3;
+    }
     function dessinerPage(zone) {
       graphes = {}; compteur = 0;
       const m = etat(), now = Date.now(), fen = { now, t0: now - 24 * H, t1: now + 48 * H };
-      const accueil = A.accueil();
+      const accueil = A.accueil(), g = (o, f) => construireGraphe(o, f || fen);
       let h = '<h1>Météo, vent et mer</h1>' + selecteur('mt-choix-page') + '<p class="ok mt-choix-etat" role="status"></p>';
       if (!m.ok) {
         h += '<div class="carte meteo-bloc" role="status"><p class="mt-vide">' + (enCours ? 'Chargement de la météo…' : 'Météo indisponible pour le moment') + '</p></div>';
       } else {
-        h += '<div class="meteo-bloc meteo-zone mt-grand" data-mt="page">' + interieur(false, true) + '</div>';
-        h += '<section class="carte mt-groupe" id="mt-maree"><h2>Marée</h2>' + panneauMaree(m, true) + (m.tide ? '<p class="mt-source">Source : prévision de modèle (Open-Meteo Marine), ' + (m.tide.lieu === 'sg' ? 'point en mer près de Saint-Gilles-Croix-de-Vie (46,69 ; −1,97)' : 'au point du camping ou en mer tout près') + '.</p>' : '') + '</section>';
-        if (lireChoix() !== 'carte') { const pc = carte(m); h += '<section class="carte mt-groupe" id="mt-capteurs"><h2>Carte et capteurs</h2>' + (pc || '<p class="mt-vide">Chargement de la carte…</p>') + '</section>'; }
-        const reelVent = m.pp ? [{ t: m.pp.t, v: m.pp.moy }] : [];
-        const lieu = m.lieuMer === 'large' ? 'prévision de modèle (Open-Meteo Marine), en mer à ' + fr(km(CAMP, LARGE), 1) + ' km du camping (point le plus proche où le modèle calcule la mer)' : 'prévision de modèle (Open-Meteo Marine), au point du camping';
-        const g = (o) => construireGraphe(o, fen);
-        const passe = '<p class="mt-note">Les 24 dernières heures sont aussi calculées par le modèle : ce ne sont pas des mesures.</p>';
-        const dirs = { min: 0, max: 360, pas: 90, mode: 'points', etiqY: (v) => ({ 0: 'N', 90: 'E', 180: 'S', 270: 'O', 360: 'N' }[v] || ''), etiqV: (v) => nb(v) ? fr(v, 0) + ' (' + nomCardinal(v) + ')' : '—' };
-        h += '<section class="carte mt-groupe"><h2>Vent</h2>' +
-          g({ titre: 'Vent moyen et rafales', unite: 'km/h', d: m.om, zero: true, series: [{ cle: 'wind_speed_10m', nom: 'Vent moyen', couleur: COUL1 }, { cle: 'wind_gusts_10m', nom: 'Rafales', couleur: COUL2 }], reel: reelVent }) +
-          g(Object.assign({ titre: "Direction d'où vient le vent", unite: 'degrés, 0 = nord', d: m.om, series: [{ cle: 'wind_direction_10m', nom: 'Direction', couleur: COUL1 }] }, dirs)) +
-          '<p class="mt-source">Source : prévision de modèle (Open-Meteo), au point du camping.</p>' + passe + (m.pp ? reel(m) + '<p class="mt-source">Source : mesure réelle, balise Pioupiou « ' + echap(m.pp.nom) + ' », à ' + fr(m.pp.km, 1) + ' km. Citation : contributeurs du réseau Pioupiou.</p>' : '') + '</section>';
-        h += '<section class="carte mt-groupe"><h2>Air</h2>' +
-          g({ titre: "Température de l'air", unite: '°C', d: m.om, series: [{ cle: 'temperature_2m', nom: 'Température', couleur: COUL1 }] }) +
-          g({ titre: 'Humidité', unite: '%', d: m.om, min: 0, max: 100, pas: 25, series: [{ cle: 'relative_humidity_2m', nom: 'Humidité', couleur: COUL1 }] }) +
-          g({ titre: 'Pression au niveau de la mer', unite: 'hPa', d: m.om, series: [{ cle: 'pressure_msl', nom: 'Pression', couleur: COUL1 }] }) +
-          g({ titre: 'Pluie', unite: 'mm par heure', d: m.om, zero: true, mode: 'barres', dec: 1, series: [{ cle: 'precipitation', nom: 'Pluie', couleur: COUL1 }] }) +
-          '<p class="mt-source">Source : prévision de modèle (Open-Meteo), au point du camping.</p></section>';
-        if (m.ma) h += '<section class="carte mt-groupe"><h2>Mer</h2>' +
-          g({ titre: 'Hauteur des vagues', unite: 'm', d: m.ma, zero: true, dec: 1, series: [{ cle: 'wave_height', nom: 'Vagues', couleur: COUL1 }] }) +
-          g({ titre: 'Période des vagues', unite: 's', d: m.ma, zero: true, series: [{ cle: 'wave_period', nom: 'Période', couleur: COUL1 }] }) +
-          g({ titre: "Température de l'eau", unite: '°C', d: m.ma, series: [{ cle: 'sea_surface_temperature', nom: 'Eau', couleur: COUL1 }] }) +
-          g({ titre: 'Niveau de la mer', unite: 'm, par rapport au niveau moyen', d: m.tide ? m.tide.d : m.ma, dec: 1, marees: true, series: [{ cle: 'sea_level_height_msl', nom: 'Niveau', couleur: COUL1 }] }) +
-          '<p class="mt-source">Source : ' + lieu + '. ' + 'Le niveau de la mer vient du point de la marée (voir plus haut).</p></section>';
-        else h += '<section class="carte mt-groupe"><h2>Mer</h2><p class="mt-vide">Données de la mer indisponibles pour le moment.</p></section>';
-        h += tableau(m, fen);
+        h += '<div class="mt-onglets" role="tablist" aria-label="Écrans de la station météo">' + ONGLETS.map(([k, n]) => '<button type="button" role="tab" class="mt-onglet' + (k === onglet ? ' actif' : '') + '" id="mt-tab-' + k + '" data-onglet="' + k + '" aria-selected="' + (k === onglet) + '" aria-controls="mt-panneau" tabindex="' + (k === onglet ? 0 : -1) + '">' + n + '</button>').join('') + '</div>';
+        const ecrans = { maintenant: ecranMaintenant, vent: ecranVent, mer: ecranMer, carte: ecranCarte, capteurs: ecranCapteurs, fiabilite: ecranFiabilite };
+        h += '<div id="mt-panneau" role="tabpanel" aria-labelledby="mt-tab-' + onglet + '" data-onglet="' + onglet + '">' + (ecrans[onglet] || ecranMaintenant)(m, fen, g) + '</div>';
       }
-      h += '<div class="carte mt-licence"><p class="petit">Données météo : <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>. Mesures réelles du vent : contributeurs du réseau Pioupiou (<a href="https://pioupiou.fr/" target="_blank" rel="noopener">pioupiou.fr</a>), quand une balise proche a émis depuis moins de 2 heures.</p></div><a class="bouton large clair" href="' + accueil + '">Retour à l\'accueil</a>';
+      h += '<div class="carte mt-licence"><p class="petit">Données météo : <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>. Mesures réelles du vent : contributeurs du réseau Pioupiou (<a href="https://pioupiou.fr/" target="_blank" rel="noopener">pioupiou.fr</a>), quand une balise proche a émis depuis moins de 2 heures. Carte de la marée : IGN BD TOPO, OpenStreetMap.</p></div><a class="bouton large clair" href="' + accueil + '">Retour à l\'accueil</a>';
       zone.innerHTML = h;
       const ch = zone.querySelector('#mt-choix-page'); if (ch) brancherSelecteur(ch);
-      brancherGraphes(zone);
+      brancherOnglets(zone); brancherGraphes(zone); brancherPres(zone);
+      zone.querySelectorAll('[data-vue-carte]').forEach((b) => b.addEventListener('click', () => { vueCarte = b.dataset.vueCarte; ventCarte = false; dessinerPage(zone); const n = zone.querySelector('[data-vue-carte="' + vueCarte + '"]'); if (n) n.focus({ preventScroll: true }); }));
+      const act = zone.querySelector('.mt-onglet.actif'); if (act && act.scrollIntoView) { const bar = act.parentElement; if (bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, act.offsetLeft - 16); }
+    }
+    function brancherOnglets(zone) {
+      const tabs = Array.from(zone.querySelectorAll('.mt-onglet'));
+      const aller = (k, focus) => { onglet = k; ventCarte = false; const y = window.scrollY; dessinerPage(zone); window.scrollTo(0, y); if (focus) { const n = zone.querySelector('#mt-tab-' + k); if (n) n.focus({ preventScroll: true }); } };
+      tabs.forEach((b, i) => {
+        b.addEventListener('click', () => aller(b.dataset.onglet, true));
+        b.addEventListener('keydown', (e) => {
+          const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault();
+          aller(tabs[(i + d + tabs.length) % tabs.length].dataset.onglet, true);
+        });
+      });
     }
     function page() {
       A.page('<div id="mt-page"></div>');
@@ -665,6 +1007,6 @@
       charger(); armer();
     }
 
-    return { bloc, brancher, page, charger, rafales, blocReglage, brancherReglage, lireChoix, etat, extremes };
+    return { coin, pointCarte, brancher, page, charger, rafales, blocReglage, brancherReglage, lireChoix, etat, extremes };
   };
 })();

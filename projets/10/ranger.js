@@ -104,6 +104,7 @@
       g.glisse = true; g.r0 = g.el.getBoundingClientRect(); g.ox = g.x; g.oy = g.y;
       g.el.classList.add('rg-glisse'); document.body.classList.add('rg-en-glisse');
       window.addEventListener('touchmove', bloquer, { passive: false });
+      document.documentElement.style.touchAction = 'none';
       raf = requestAnimationFrame(boucle);
       dire(g.el.dataset.rgNom + ' : déplacement en cours.');
     }
@@ -121,7 +122,7 @@
     function arreterGlisse() {
       cancelAnimationFrame(raf); raf = 0;
       window.removeEventListener('pointermove', surMouvement); window.removeEventListener('pointerup', surFin); window.removeEventListener('pointercancel', surFin);
-      window.removeEventListener('touchmove', bloquer);
+      window.removeEventListener('touchmove', bloquer); document.documentElement.style.touchAction = '';
       if (g) {
         const el = g.el; el.style.transform = ''; el.classList.remove('rg-glisse');
         if (g.glisse) { const l = elements(el.parentElement); dire(el.dataset.rgNom + ' : place ' + (l.indexOf(el) + 1) + ' sur ' + l.length + '.'); }
@@ -145,7 +146,7 @@
     }
     function boucle() {
       if (!g || !g.glisse) return;
-      const h = window.innerHeight, ref = document.getElementById('rg-barre') || document.querySelector('.entete'), haut = (ref ? ref.getBoundingClientRect().bottom : 0) + MARGE_DEFIL;
+      const h = window.innerHeight, barre = document.getElementById('rg-barre'), ref = barre && barre.getBoundingClientRect().top <= 12 ? barre : document.querySelector('.entete') /* la barre ne compte que collée en haut de l'écran */, haut = (ref ? ref.getBoundingClientRect().bottom : 0) + MARGE_DEFIL;
       let v = 0;
       if (g.y < haut) v = -Math.ceil(Math.min(1, (haut - g.y) / MARGE_DEFIL) * 18);
       else if (g.y > h - MARGE_DEFIL) v = Math.ceil(Math.min(1, (g.y - (h - MARGE_DEFIL)) / MARGE_DEFIL) * 18);
@@ -179,6 +180,10 @@
     }
 
     // ---------- écouteurs : un seul jeu, sur la zone d'écran (ils ne s'accumulent pas) ----------
+    // écouteur présent dès le début du geste : sans lui, le navigateur lance le défilement avant la fin de l'appui long et annule le glisser
+    A.ecran.addEventListener('touchmove', bloquer, { passive: false });
+    // écouteur présent dès le début du geste : sans lui, le navigateur lance le défilement avant la fin de l'appui long et annule le glisser
+    window.addEventListener('touchmove', (e) => { if (g && g.glisse && e.cancelable) e.preventDefault(); }, { passive: false, capture: true });
     A.ecran.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       const el = e.target.closest && e.target.closest(CIBLES); if (!el) return;
