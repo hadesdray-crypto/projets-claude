@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Commerce</title>
+<meta name="theme-color" content="#3d0f16">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="entete"><a href="#accueil" class="nom" id="nom-entete"></a></header>
+<main id="ecran" tabindex="-1"></main>
+<nav class="barre-basse" aria-label="Navigation">
+  <a href="#accueil">Accueil</a><a href="#horaires">Horaires</a><a href="#carte" id="lien-carte">Carte</a><a href="#venir" class="fort">Venir</a>
+</nav>
+<div id="fenetre" class="fenetre" hidden><div class="fenetre-dedans" role="dialog" aria-modal="true"><div id="fenetre-texte" class="fenetre-texte"></div><div id="fenetre-boutons" class="fenetre-boutons"></div></div></div>
+<div id="message" class="message" role="status" hidden></div>
+<script src="commerce.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
