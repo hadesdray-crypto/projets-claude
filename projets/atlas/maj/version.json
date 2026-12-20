@@ -1,12 +1,10 @@
 {
- "code": 7,
- "nom": "0.7 essai",
+ "code": 8,
+ "nom": "0.8 essai",
  "changements": [
-  "Atome est toujours là : on le voit parler, on le touche pour qu’il explique la page, on peut le déplacer",
-  "Ce que dit Atome s’affiche phrase par phrase",
-  "L’histoire de la matière racontée du début à la fin, en 20 chapitres, du Big Bang à la cellule à noyau",
-  "Bouton « Raconter toute l’histoire »"
+  "14 nouvelles photos réelles : tardigrade, paramécie, amibe, levure, staphylocoque, bactérie à flagelle, virus de la mosaïque du tabac, virus T4, neurones, macrophage, cils des poumons, graphène",
+  "38 photos au microscope au lieu de 24"
  ],
  "zip": "www.zip",
- "sha256": "5e18fff43a9457c90af2f95dc74e6327f156163291b597c3d24fa46162625879"
+ "sha256": "9ad46debaa9c78f6ac210f4e81d062f4d3364bd598d37057ab4f0b330b715ef4"
 }
