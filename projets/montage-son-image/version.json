@@ -1,0 +1,11 @@
+{
+  "version": "1.0.2",
+  "date": "20 décembre 2026",
+  "changements": [
+    "Mises à jour sur place : l'appli prévient à l'ouverture, montre ce qui change et s'installe après validation.",
+    "Android : correction du moteur qui ne démarrait pas (tous les fichiers étaient refusés).",
+    "Quand un fichier est refusé, la vraie raison est affichée."
+  ],
+  "apk": "Montage-Son-et-Image.apk",
+  "pc": "appli-pc.zip"
+}
