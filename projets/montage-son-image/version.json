@@ -1,10 +1,12 @@
 {
-  "version": "1.0.2",
+  "version": "1.0.3",
   "date": "20 décembre 2026",
   "changements": [
-    "Mises à jour sur place : l'appli prévient à l'ouverture, montre ce qui change et s'installe après validation.",
-    "Android : correction du moteur qui ne démarrait pas (tous les fichiers étaient refusés).",
-    "Quand un fichier est refusé, la vraie raison est affichée."
+    "Nouvelle disposition : aperçu en haut, gros bouton Lecture au centre, outils en bas, réglages dans un volet qui monte du bas.",
+    "Écouter ou voir chaque fichier avant et après conversion, directement dans l'appli.",
+    "Le résultat de chaque export se lit tout de suite dans la fenêtre de fin.",
+    "Effets du son : bouton « Écouter » pour entendre l'effet avant de l'appliquer.",
+    "Pistes son : Muet et Seul toujours visibles."
   ],
   "apk": "Montage-Son-et-Image.apk",
   "pc": "appli-pc.zip"
