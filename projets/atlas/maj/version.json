@@ -1,11 +1,12 @@
 {
- "code": 9,
- "nom": "0.9 essai",
+ "code": 10,
+ "nom": "0.10 essai",
  "changements": [
-  "Nouveau : la Forge pas à pas. On construit les atomes un par un : un proton de plus et le nom change, un neutron change le poids, un électron change la charge",
-  "Atome en relief qui tourne, avec ses couches d’électrons et un zoom sur le noyau",
-  "Atome explique chaque geste et dit si le noyau est stable ou radioactif"
+  "Nuages d’électrons recalculés : forme exacte pour un électron seul, et à la vraie échelle pour l’hydrogène",
+  "Nouveau : les Paramètres. Couleurs, niveau, voix, mises à jour, accès et comptes, tout se règle au même endroit",
+  "Nouveau : traduction d’un texte anglais en français, en écrit ou avec la voix d’Atome (avec l’IA de l’ordinateur)",
+  "Accueil : le numéro de version affiché est maintenant le bon"
  ],
  "zip": "www.zip",
- "sha256": "6e6119ebcff1207672fa57f6de59bf3129b7211e6b3d517a7221f8cc87ef9231"
+ "sha256": "29a819a6cd82ace12caf4c99adc7b81ba1f63ed201244cd4ce810f210a918ed6"
 }
