@@ -1,7 +1,8 @@
 {
-  "version": "2026.12.23-7",
+  "version": "2026.12.23-8",
   "date": "23 décembre 2026",
   "changements": [
+    "Toutes les cartes au même endroit : camping, plage, environs, marée et vue 3D, avec une barre pour passer de l'une à l'autre. Les restaurants et commerces sont sur la carte des environs.",
     "Une seule appli par public : appli Android pour le gérant et les employés, code à scanner pour les campeurs.",
     "Arrivée des campeurs : numéro d'emplacement, chemin à suivre, puis conseils adaptés (famille, couple, amis, surf, balades, repas).",
     "Mises à jour automatiques : l'appli se met à jour toute seule, sans rien demander.",

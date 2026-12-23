@@ -56,6 +56,7 @@
   <h1>Plan du camping</h1>
   <a class="rond clair" id="retour" href="index.html#aujourdhui">Retour</a>
 </header>
+<nav id="cartes-barre" data-ici="camping"></nav>
 <form class="recherche" id="form" autocomplete="off">
   <input id="cherche" list="liste" placeholder="Mon emplacement : P38" aria-label="Numéro d'emplacement" enterkeyhint="search">
   <datalist id="liste"></datalist>
@@ -72,6 +73,7 @@
   <div id="legende" hidden></div>
   <div id="fiche" hidden role="dialog" aria-live="polite"><button class="rond clair fermer" id="fermer" aria-label="Fermer">×</button><div id="fiche-txt"></div></div>
 </div>
+<script src="cartes-barre.js"></script>
 <script src="plan-donnees.js"></script>
 <script src="equipements.js"></script>
 <script>
@@ -297,8 +299,7 @@
   }
 
   // ---------- départ ----------
-  if (document.referrer === '' && history.length <= 1) $('#retour').href = 'index.html';
-  $('#retour').onclick = (e) => { if (history.length > 1 && document.referrer.includes('/10/')) { e.preventDefault(); history.back(); } };
+  if (window.CartesBase) $('#retour').href = window.CartesBase + '#cartes';
   window.addEventListener('resize', toutVoir);
   toutVoir();
   const params = new URLSearchParams(location.search);

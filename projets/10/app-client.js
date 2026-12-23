@@ -10,7 +10,7 @@
   const PHOTO_MANQUANTE = 'images/photo-manquante.svg';
   document.addEventListener('error', (e) => { const i = e.target; if (i && i.tagName === 'IMG' && !i.dataset.manquante && !/logo|mouette\//.test(i.getAttribute('src') || '')) { i.dataset.manquante = '1'; i.src = PHOTO_MANQUANTE; i.alt = 'Photo pas encore disponible'; i.classList.add('photo-manquante'); } }, true);
   const CLE = 'camping10';
-  const VERSION_APPLI = '2026.12.23-7'; // doit être identique à « version » dans version.json
+  const VERSION_APPLI = '2026.12.23-8'; // doit être identique à « version » dans version.json
   // Aperçu : l'appli des campeurs affichée dans un cadre par le patron (« Voir comme campeur ») ; rien n'y est écrit ni envoyé.
   const APERCU = (() => { try { return new URLSearchParams(location.search).has('apercu'); } catch (e) { return false; } })();
   let EST_PERSONNEL = false;       // vrai seulement dans l'appli du personnel (personnel.html)
@@ -198,7 +198,8 @@
       <div class="vignettes">
         ${vignette({ href: '#programme', ancre: 'programme', img: 'images/camping/soiree.jpg', titre: 'Programme du jour', sous: duJour.length ? (duJour.length > 1 ? duJour.length + ' animations' : '1 animation') + " aujourd'hui" : 'Ce qui se passe' })}
         ${vignette({ href: 'plan.html', img: 'images/camping/plan.jpg', pos: 'center 30%', titre: 'Le plan', sous: 'Où est quoi, et vous' })}
-        ${vignette({ href: '#balades', img: 'images/chemin-plage.webp', titre: 'La plage à pied', sous: '810 m, environ 11 min ; le site annonce 500 m' })}
+        ${vignette({ href: '#cartes', cls: 'v-vert2', titre: 'Toutes les cartes', sous: 'Camping, plage, environs, marée' })}
+        ${vignette({ href: '#cartes/plage', img: 'images/chemin-plage.webp', titre: 'La plage à pied', sous: '810 m, environ 11 min ; le site annonce 500 m' })}
         ${vignette({ href: '#infos', img: 'images/camping/piscine.jpg', titre: 'Piscine', sous: window.DEMO.piscineOuverte() ? 'ouverte du 1er avril au 30 septembre' : 'fermée, réouverture le 1er avril' })}
         ${vignette({ href: '#balades', img: 'images/camping/mer.jpg', titre: 'Balades et sorties', sous: 'Autour du camping' })}
         ${vignette({ href: '#surf', img: 'images/camping/mer.jpg', pos: 'center 85%', titre: 'Surf', sous: 'Vagues et vent, 16 jours' })}
@@ -292,6 +293,32 @@
       <p class="petit">La vue 3D demande une connexion internet.</p></div>`);
   }
 
+  // toutes les cartes au même endroit, avec ce que chacune permet de faire
+  try { sessionStorage.setItem('camping10_appli', EST_PERSONNEL ? 'p' : 'c'); } catch (e) { /* rien */ }
+  const carteBalade = (b) => `<div class="carte balade">
+        <h2>${echap(b.nom)}</h2>
+        <p class="chiffres"><span>${(b.metres / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km</span><span>${b.minutes} min</span></p>
+        <p>Départ : ${echap(b.depart)}</p>
+        ${b.image ? `<img class="emplacement-image zoom" src="${b.image}" alt="Chemin à pied du camping à la plage des Dunes, sur la photo aérienne" loading="lazy">` : `<img class="emplacement-image photo-manquante" src="${PHOTO_MANQUANTE}" alt="Photo pas encore disponible" loading="lazy">`}
+        <ul>${b.etapes.map((t) => `<li>${echap(t)}</li>`).join('')}</ul>
+        <p class="petit">${echap(b.source)}</p>
+        <a class="bouton clair" href="plan.html">Voir le plan du camping</a>
+      </div>`;
+  function ecranCartes(vue) {
+    if (vue === 'maree') { METEO.page('maree'); window.CartesCentrer(ecran); return; }
+    if (vue === 'plage') {
+      page(window.CartesBarre('plage') + `<h1>Aller à la plage</h1><p>Touchez la photo pour l'agrandir.</p>${window.DEMO.balades.map(carteBalade).join('')}<div class="rangee itineraire"><a class="bouton orange" href="https://www.google.com/maps/dir/?api=1&origin=${DEPART_CAMPING[0]},${DEPART_CAMPING[1]}&destination=46.60252,-1.85309&travelmode=walking" target="_blank" rel="noopener">Me guider à pied</a><a class="bouton clair" href="#cartes/maree">Voir la marée</a></div>`);
+      window.CartesCentrer(ecran); return;
+    }
+    const une = (img, titre, l, b) => `<section class="carte une-carte">${img ? `<img src="${img}" alt="" loading="lazy">` : '<span class="uc-fond"></span>'}<h2>${titre}</h2><ul>${l.map((t) => `<li>${t}</li>`).join('')}</ul><div class="rangee">${b}</div></section>`;
+    const o = (h, t, c) => `<a class="bouton ${c || 'orange'}" href="${h}">${t}</a>`;
+    page(window.CartesBarre('toutes') + `<h1>Toutes les cartes</h1><p>Choisissez ce que vous cherchez.</p>
+      ${une('images/camping/plan.jpg', 'Le camping', ['Trouver un emplacement', 'Sanitaires, piscine, jeux, pétanque', 'Voir où vous êtes'], o('plan.html', 'Ouvrir le plan') + (EST_PERSONNEL ? '' : o('#bienvenue', 'Mon emplacement', 'clair')))}
+      ${une('images/chemin-plage.webp', 'Aller à la plage', ['Le chemin à pied : 810 m, environ 11 min', 'Les étapes, une par une'], o('#cartes/plage', 'Voir le chemin'))}
+      ${une('images/camping/coucher-soleil.jpg', 'Autour du camping, 1 h', ['Plages, parcs, zoos, musées, points de vue', 'Restaurants, pain, courses, pharmacie', 'Itinéraire en un geste'], o('carte-environs.html', 'Explorer') + o('carte-environs.html?type=manger', 'Où manger', 'clair'))}
+      ${une('images/camping/mer.jpg', 'Marée et vent', ['Où est la mer, maintenant et plus tard', 'D\'où vient le vent'], o('#cartes/maree', 'Voir la mer') + o('#surf', 'Surf', 'clair'))}
+      ${une('images/camping/mobilhomes-allee.jpg', 'Vue 3D', ['Se promener dans le camping en relief', 'Mesurer une distance'], o('../8/index.html', 'Ouvrir la vue 3D'))}`);
+  }
   function ecranBalades() {
     const A = window.AUTOUR || { lieux: [], agenda: [], depart: [0, 0] };
     const CATS = [['tout', 'Tout'], ['pied', 'À pied'], ['plage', 'Plages'], ['surf', 'Surf'], ['loisirs', 'Loisirs'], ['nature', 'Nature'], ['marche', 'Marchés'], ['culture', 'Patrimoine'], ['sortie', 'Sorties'], ['sport', 'Sport']];
@@ -315,21 +342,13 @@
     };
     page(`<h1>Balades et sorties</h1>
       <p>Tout ce qu'il y a à faire autour du camping, du plus près au plus loin. Distances réelles par la route depuis l'entrée du camping.</p>
-      <a class="bouton orange" style="display:flex;margin:8px 0" href="carte-environs.html">Carte des environs (1 h de route, sans internet)</a>
+      <a class="bouton orange" style="display:flex;margin:8px 0" href="#cartes">Toutes les cartes</a><a class="bouton clair" style="display:flex;margin:8px 0" href="carte-environs.html">Carte des environs (1 h de route, sans internet)</a>
       <div class="filtres" role="group" aria-label="Choisir un type">${CATS.map(([k, t], n) => `<button class="puce-filtre${n ? '' : ' actif'}" data-f="${k}">${t}</button>`).join('')}</div>
       <div id="liste-autour">${tri.map(carte).join('')}</div>
       <h2>Fêtes et marchés</h2>
       ${A.agenda.map((a) => `<div class="carte"><h3>${echap(a.titre)}</h3><p>${echap(a.quand)}</p><p class="petit">${echap(a.ou)} · ${echap(a.source)}${a.statut === 'à confirmer' ? ' · <span class="fictif">à confirmer</span>' : ''}</p></div>`).join('')}
       <h2>Balade à pied</h2>
-      ${window.DEMO.balades.map((b) => `<div class="carte balade">
-        <h2>${echap(b.nom)}</h2>
-        <p class="chiffres"><span>${(b.metres / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km</span><span>${b.minutes} min</span></p>
-        <p>Départ : ${echap(b.depart)}</p>
-        ${b.image ? `<img class="emplacement-image zoom" src="${b.image}" alt="Chemin à pied du camping à la plage des Dunes, sur la photo aérienne" loading="lazy">` : `<img class="emplacement-image photo-manquante" src="${PHOTO_MANQUANTE}" alt="Photo pas encore disponible" loading="lazy">`}
-        <ul>${b.etapes.map((t) => `<li>${echap(t)}</li>`).join('')}</ul>
-        <p class="petit">${echap(b.source)}</p>
-        <a class="bouton clair" href="plan.html">Voir sur le plan</a>
-      </div>`).join('')}
+      ${window.DEMO.balades.map(carteBalade).join('')}
       <p class="petit">Distances calculées avec BRouter et OpenStreetMap le 8 décembre 2026 ; temps à pied à 4,5 km/h, à vélo à 15 km/h. Horaires et dates : à vérifier auprès de chaque lieu.</p>`);
     document.querySelector('.filtres').onclick = (ev) => {
       const b = ev.target.closest('.puce-filtre'); if (!b) return;
@@ -753,6 +772,7 @@
     document.querySelectorAll('.menu-large a').forEach((a) => a.classList.toggle('actif', a.getAttribute('href') === '#' + h[0]));
     if (h[0] === 'meteo') return METEO.page();
     if (h[0] === 'surf') return SURF.page();
+    if (h[0] === 'cartes') return ecranCartes(h[1]);
     if (h[0] === 'bienvenue') return ARRIVEE.page(h);
     if (h[0] === 'chasse') return CHASSE.page(h);
     if (h[0] === 'commande') return COMMANDE.client(h[1], h[2]);

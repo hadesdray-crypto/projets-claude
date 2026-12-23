@@ -328,6 +328,7 @@
     petanque: 'Ici, la pétanque : les concours, les équipes et les scores.',
     balades: 'Ici, ce qu\'il y a à faire autour du camping, du plus près au plus loin.',
     infos: 'Ici, toutes les infos pratiques : piscine, pain, laverie, Wi-Fi, paiements.',
+    cartes: 'Ici, toutes les cartes : le camping, la plage, les environs, la marée et la vue en relief.',
     surf: 'Ici, tout pour surfer : les vagues, le vent et la marée des 16 prochains jours.',
     reseaux: 'Ici, tu retrouves le camping sur les réseaux sociaux.',
     'mises-a-jour': 'Ici, tu peux mettre l\'appli à jour.',
@@ -441,7 +442,7 @@
   const OPTIONS = [
     ['Aujourd\'hui', [['Météo', 'meteo'], ['Programme', 'programme'], ['Surf : vagues et vent', '#surf']]],
     ['Manger et courses', [['Restaurants', 'restaurant'], ['Pizza', 'pizza'], ['Crêperie', 'creperie'], ['Glaces', 'glace'], ['Bar et café', 'bar'], ['Pain', 'boulangerie'], ['Courses', 'supermarche'], ['Pharmacie', 'pharmacie']]],
-    ['Dans le camping', [['Plan', 'plan.html'], ['Sanitaires', 'sanitaires'], ['Laverie', 'laverie'], ['Piscine', 'piscine'], ['Wi-Fi', 'wifi'], ['Pétanque', 'petanque'], ['Bébé', 'bebe'], ['Camping-car', 'camping car'], ['Animaux', 'animaux'], ['Paiements', 'paiement']]],
+    ['Dans le camping', [['Toutes les cartes', '#cartes'], ['Plan', 'plan.html'], ['Sanitaires', 'sanitaires'], ['Laverie', 'laverie'], ['Piscine', 'piscine'], ['Wi-Fi', 'wifi'], ['Pétanque', 'petanque'], ['Bébé', 'bebe'], ['Camping-car', 'camping car'], ['Animaux', 'animaux'], ['Paiements', 'paiement']]],
     ['Sortir autour', [['Au plus près', 'balade'], ['Plages', 'plage'], ['Marchés', 'marche'], ['Visites', 'visite'], ['Chasse au trésor', '#chasse']]],
     ['Accueil et séjour', [['Horaires de l\'accueil', 'horaires accueil'], ['Contact', '#contact'], ['Écrire au camping', '#ecrire'], ['Réserver', '#reserver'], ['Mises à jour', '#mises-a-jour']]],
   ];

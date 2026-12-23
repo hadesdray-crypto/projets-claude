@@ -48,10 +48,11 @@
 </head>
 <body>
 <header>
-  <a class="rond clair" href="index.html#balades" aria-label="Retour à l'appli">Retour</a>
+  <a class="rond clair" id="retour" href="index.html#cartes" aria-label="Retour à l'appli">Retour</a>
   <img src="images/camping/logo.png" alt="">
   <h1>Autour du camping<br><small style="font: .8rem var(--corps); color:#5b6670">environ 1 h de route, sans internet</small></h1>
 </header>
+<nav id="cartes-barre" data-ici="autour"></nav>
 <div class="recherche"><input id="cherche" type="search" placeholder="Chercher un lieu ou une ville" autocomplete="off" aria-label="Chercher un lieu"></div>
 <div class="puces" id="puces"></div>
 <div id="carte">
@@ -68,12 +69,18 @@
 <div class="bas">
   <button class="rond" id="voirListe">Liste par distance</button>
 </div>
+<script src="cartes-barre.js"></script>
 <script src="carte-environs-donnees.js"></script>
+<script src="restos.js"></script>
 <script>
 (() => {
   const D = window.CARTE_ENVIRONS;
+  if (window.CartesBase) document.getElementById('retour').href = window.CartesBase + '#cartes';
+  // les adresses pour manger et faire ses courses, sur la même carte (même projection que les autres lieux)
+  (window.RESTOS || []).forEach(r => D.lieux.push([r.nom, 'manger', 512.8212954 * r.lon + 1358.9743655, -746.3603045 * r.lat + 35340.1662733, r.lat, r.lon, Math.round(r.vol / 100) / 10, r.type + (r.cuisine ? ', ' + r.cuisine : ''), '', '']));
+  D.lieux.sort((a, b) => a[6] - b[6]);
   const CATS = [
-    ['tout', 'Tout', '#1f4f9c'], ['plages', 'Plages', '#09a4bf'], ['loisirs', 'Loisirs et parcs', '#f6a21a'],
+    ['tout', 'Tout', '#1f4f9c'], ['manger', 'Manger et courses', '#c2410c'], ['plages', 'Plages', '#09a4bf'], ['loisirs', 'Loisirs et parcs', '#f6a21a'],
     ['animaux', 'Zoos et aquariums', '#6eaa06'], ['musees', 'Musées', '#8a4fbf'], ['patrimoine', 'Patrimoine', '#70421a'],
     ['nature', 'Nature et points de vue', '#2e8b57'], ['a-voir', 'À voir', '#d0306a']
   ];
@@ -207,6 +214,8 @@
   document.getElementById('centre').onclick = depart;
   addEventListener('resize', () => appliquer());
   depart();
+  const type = new URLSearchParams(location.search).get('type'), puce = type && document.querySelector('.puce[data-c="' + type.replace(/[^a-z-]/g, '') + '"]');
+  if (puce) { puce.click(); zoomer(8, taille()[0] / 2, taille()[1] / 2); }
 })();
 </script>
 </body>

@@ -1000,8 +1000,9 @@
         });
       });
     }
-    function page() {
-      A.page('<div id="mt-page"></div>');
+    function page(vue) { // vue « maree » : ouverte depuis « Toutes les cartes », directement sur la carte
+      if (vue === 'maree') { onglet = 'carte'; vueCarte = 'pres'; ventCarte = false; }
+      A.page((vue === 'maree' && window.CartesBarre ? window.CartesBarre('maree') : '') + '<div id="mt-page"></div>');
       const z = document.getElementById('mt-page'); dessinerPage(z);
       lireTerre().then((ok) => { if (ok) rendre(); });
       charger(); armer();
