@@ -1,7 +1,8 @@
 {
-  "version": "2026.12.23-5",
+  "version": "2026.12.23-6",
   "date": "23 décembre 2026",
   "changements": [
+    "Une seule appli par public : appli Android pour le gérant et les employés, code à scanner pour les campeurs.",
     "Arrivée des campeurs : numéro d'emplacement, chemin à suivre, puis conseils adaptés (famille, couple, amis, surf, balades, repas).",
     "Mises à jour automatiques : l'appli se met à jour toute seule, sans rien demander.",
     "La mouette propose des options à ouvrir (météo, manger, camping, sorties, accueil) au lieu d'attendre une question.",

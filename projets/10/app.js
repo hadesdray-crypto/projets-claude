@@ -9,7 +9,7 @@
   const PHOTO_MANQUANTE = 'images/photo-manquante.svg';
   document.addEventListener('error', (e) => { const i = e.target; if (i && i.tagName === 'IMG' && !i.dataset.manquante && !/logo|mouette\//.test(i.getAttribute('src') || '')) { i.dataset.manquante = '1'; i.src = PHOTO_MANQUANTE; i.alt = 'Photo pas encore disponible'; i.classList.add('photo-manquante'); } }, true);
   const CLE = 'camping10';
-  const VERSION_APPLI = '2026.12.23-5'; // doit être identique à « version » dans version.json
+  const VERSION_APPLI = '2026.12.23-6'; // doit être identique à « version » dans version.json
   // Aperçu : l'appli des campeurs affichée dans un cadre par le patron (« Voir comme campeur ») ; rien n'y est écrit ni envoyé.
   const APERCU = (() => { try { return new URLSearchParams(location.search).has('apercu'); } catch (e) { return false; } })();
   let EST_PERSONNEL = false;       // vrai seulement dans l'appli du personnel (personnel.html)
@@ -1036,10 +1036,6 @@
         <p>L'appli des campeurs s'ouvre tout de suite. Rien à autoriser, rien à télécharger.</p>
         <label for="da-emp">Numéro d'emplacement (facultatif) : l'appli le guide directement</label><input id="da-emp" autocomplete="off" maxlength="6" placeholder="P38"><p class="petit" id="da-msg" role="status"></p>
       </div>
-      <details class="carte"><summary>Version Android à installer (facultative)</summary>
-        <p class="petit">Pas nécessaire : le code ci-dessus suffit. Celle-ci s'installe comme une appli et demande au téléphone une autorisation d'installation.</p>
-        <div class="qr">${qrSvg(lienAppli() + 'apk/Camping-Amitie-Nature.apk')}</div>
-      </details>
       ${wa ? `<div class="carte qr-accueil"><p class="grand-texte">Recevoir les nouvelles sur WhatsApp</p><div class="qr">${qrSvg(wa.lien)}</div></div>` : ''}
       <p class="petit carte">Astuce : posez la tablette sur le comptoir, écran vers le campeur.</p>`);
     brancherQuitter();
@@ -1058,7 +1054,7 @@
   function ecranBienvenue() {
     page(`<figure class="bandeau"><img src="images/camping/accueil.jpg" alt=""><figcaption>Bienvenue !</figcaption></figure>
       <h1>L'appli et votre départ</h1>
-      ${estInstallee() ? '' : `<div class="carte"><h2>Garder l'appli sur votre téléphone</h2>
+      ${estInstallee() || EST_PERSONNEL ? '' : `<div class="carte"><h2>Garder l'appli sur votre téléphone</h2>
         ${estIphone() ? '<p>Touchez le bouton <b>Partager</b> en bas de l\'écran, puis <b>« Sur l\'écran d\'accueil »</b>.</p>' : '<button class="bouton large orange" id="installer">Ajouter l\'appli sur mon téléphone</button><p class="petit" id="installer-aide"></p>'}
       </div>`}
       <form class="carte" id="form-sejour"><h2>Votre départ</h2>
