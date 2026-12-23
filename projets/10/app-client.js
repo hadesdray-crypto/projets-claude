@@ -10,7 +10,7 @@
   const PHOTO_MANQUANTE = 'images/photo-manquante.svg';
   document.addEventListener('error', (e) => { const i = e.target; if (i && i.tagName === 'IMG' && !i.dataset.manquante && !/logo|mouette\//.test(i.getAttribute('src') || '')) { i.dataset.manquante = '1'; i.src = PHOTO_MANQUANTE; i.alt = 'Photo pas encore disponible'; i.classList.add('photo-manquante'); } }, true);
   const CLE = 'camping10';
-  const VERSION_APPLI = '2026.12.23-2'; // doit être identique à « version » dans version.json
+  const VERSION_APPLI = '2026.12.23-3'; // doit être identique à « version » dans version.json
   // Aperçu : l'appli des campeurs affichée dans un cadre par le patron (« Voir comme campeur ») ; rien n'y est écrit ni envoyé.
   const APERCU = (() => { try { return new URLSearchParams(location.search).has('apercu'); } catch (e) { return false; } })();
   let EST_PERSONNEL = false;       // vrai seulement dans l'appli du personnel (personnel.html)

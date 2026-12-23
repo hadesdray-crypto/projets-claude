@@ -107,7 +107,14 @@
     }
 
     // ---------- note d'une heure ----------
-    function noter(x, spot, niv) { // x : { v, p, d, vent, dir, mar } ; rend { n: 0..1, pourquoi }
+    // jours lointains : on garde l'avis le plus prudent des deux calculs (européen et américain)
+    function noter(x, spot, niv) {
+      const vs = x.loin ? [x.v1, x.v2].filter(nb) : [];
+      if (vs.length < 2) return noterUn(x, spot, niv);
+      const L = vs.map((v) => noterUn(Object.assign({}, x, { v }), spot, niv)).filter(Boolean).sort((a, b) => a.n - b.n); if (!L.length) return null;
+      return Math.abs(vs[0] - vs[1]) > 0.8 && L[L.length - 1].n - L[0].n > 0.15 ? { n: L[0].n, pourquoi: 'pas encore sûr : les deux calculs donnent des vagues très différentes' } : L[0];
+    }
+    function noterUn(x, spot, niv) { // x : { v, p, d, vent, dir, mar } ; rend { n: 0..1, pourquoi }
       const S = SPOTS[spot], [a, b, c, d] = NIVEAUX[niv][1];
       if (!nb(x.v) || !nb(x.vent)) return null;
       if (x.v >= d) return { n: 0, pourquoi: 'vagues trop grosses pour ce niveau' };
@@ -121,7 +128,7 @@
       const houle = nb(x.d) && (x.d < 190 || x.d > 330) ? 0.5 : 1;
       const n = Math.sqrt(taille) * (0.6 * vent + 0.4 * per) * (vent < 0.25 ? 0.5 : 1) * m * houle;
       const freins = [[m, 'marée trop basse'], [vent, 'vent de mer ou trop fort'], [per, 'vagues trop courtes'], [taille, x.v < b ? 'vagues petites' : 'vagues grosses pour ce niveau']].sort((p, q) => p[0] - q[0]);
-      return { n, pourquoi: freins[0][0] < 0.55 ? freins[0][1] : 'vagues, vent et marée vont bien ensemble' };
+      return { n, pourquoi: n < AVIS[0][2] && freins[0][0] < 0.55 ? freins[0][1] : 'vagues, vent et marée vont bien ensemble' };
     }
     const avis = (n) => AVIS.find((a) => n >= a[2]);
 
@@ -175,7 +182,7 @@
           <span class="sf-res"><span><small>Vagues</small><b>${plage(vagues, 1)} m</b></span><span><small>Période</small><b>${plage(H2.map((x) => x.p), 0)} s</b></span><span><small>Vent</small><b>${plage(H2.map((x) => x.vent), 0)}</b> km/h ${fleche(milieu.dir, 'vent ' + du(milieu.dir || 0))}</span></span>
           <span class="sf-mieux">${c ? (c.n >= AVIS[2][2] ? `Le mieux : <b>${heure(c.de)} à ${heure(c.a)}</b>. ` : '') + cap(c.pourquoi) + '.' : 'La journée de surf est finie.'}</span></summary>
         <div class="sf-detail">
-          <div class="sf-defile"><table><thead><tr><th>Heure</th><th>Vagues</th><th>Période</th><th>Vent</th><th>Rafales</th><th>Marée</th><th>Ciel</th><th>Avis</th></tr></thead><tbody>${sel.map((x) => { const n = noter(x, choix.spot, choix.niveau); return `<tr><th>${heure(x.t)}</th><td><b>${fr(x.v, 1)}</b> m ${fleche(x.d, 'vagues ' + de(x.d || 0))}</td><td>${fr(x.p, 0)} s</td><td>${fr(x.vent)} ${fleche(x.dir, 'vent ' + du(x.dir || 0))}</td><td>${fr(x.raf)}</td><td>${nb(x.mar) ? (x.mar > 0.85 ? 'haute' : x.mar < 0.15 ? 'basse' : x.monte ? 'monte' : 'descend') : '—'}</td><td>${ciel(x.c)} ${fr(x.a)}°</td><td>${n ? pastille(avis(n.n)) : '—'}</td></tr>`; }).join('')}</tbody></table></div>
+          <div class="sf-defile"><table><thead><tr><th>Heure</th><th>Vagues</th><th>Période</th><th>Vent</th><th>Rafales</th><th>Marée</th><th>Ciel</th><th>Avis</th></tr></thead><tbody>${sel.map((x) => { const n = noter(x, choix.spot, choix.niveau); return `<tr><th>${heure(x.t)}</th><td><b>${x.loin ? plage([x.v1, x.v2], 1) : fr(x.v, 1)}</b> m ${fleche(x.d, 'vagues ' + de(x.d || 0))}</td><td>${fr(x.p, 0)} s</td><td>${fr(x.vent)} ${fleche(x.dir, 'vent ' + du(x.dir || 0))}</td><td>${fr(x.raf)}</td><td>${nb(x.mar) ? (x.mar > 0.85 ? 'haute' : x.mar < 0.15 ? 'basse' : x.monte ? 'monte' : 'descend') : '—'}</td><td>${ciel(x.c)} ${fr(x.a)}°</td><td>${n ? pastille(avis(n.n)) : '—'}</td></tr>`; }).join('')}</tbody></table></div>
           <ul class="sf-marees">${marees(j.ext)}</ul>
           <p class="petit">${nb(m) ? `La mer varie de ${fr(m, 1)} m : ${m >= 4.2 ? 'grande marée, courants plus forts' : m <= 2.6 ? 'petite marée' : 'marée moyenne'}. ` : ''}${j.ext.length && j.h.some((x) => x.calc) ? 'Marée calculée par l\'appli. ' : ''}Lever du soleil ${heure(j.lever)}, coucher ${heure(j.coucher)}.${nb(j.uv) && j.uv >= 3 ? ` Indice du soleil ${fr(j.uv)} : crème solaire.` : ''}</p>
         </div></details>`;
@@ -191,7 +198,7 @@
     }
     function meilleurs(D) {
       const M = D.J.map((j) => ({ j, c: creneaux(j) })).filter((o) => o.c && o.c.n >= AVIS[1][2]).sort((a, b) => b.c.n - a.c.n).slice(0, 3).sort((a, b) => a.j.t - b.j.t);
-      return `<section class="carte sf-top"><h2>Les meilleurs moments</h2>${M.length ? `<ol>${M.map(({ j, c }) => `<li><button type="button" data-va="${j.cle}"><b>${cap(fLong.format(j.t))}</b><span>${heure(c.de)} à ${heure(c.a)}, vagues ${fr(c.x.v, 1)} m, vent ${fr(c.x.vent)} km/h${j.loin ? '. Tendance à revérifier' : ''}</span>${pastille(c.avis)}</button></li>`).join('')}</ol>` : `<p>Rien de vraiment bon en vue pour ce niveau à ${echap(SPOTS[choix.spot].nom)}. Essaie l'autre plage ou un autre niveau, et reviens voir demain.</p>`}</section>`;
+      return `<section class="carte sf-top"><h2>Les meilleurs moments</h2>${M.length ? `<ol>${M.map(({ j, c }) => `<li><button type="button" data-va="${j.cle}"><b>${cap(fLong.format(j.t))}</b><span>${heure(c.de)} à ${heure(c.a)}, vagues ${j.loin ? plage([c.x.v1, c.x.v2], 1) : fr(c.x.v, 1)} m, vent ${fr(c.x.vent)} km/h${j.loin ? '. Tendance à revérifier' : ''}</span>${pastille(c.avis)}</button></li>`).join('')}</ol>` : `<p>Rien de vraiment bon en vue pour ce niveau à ${echap(SPOTS[choix.spot].nom)}. Essaie l'autre plage ou un autre niveau, et reviens voir demain.</p>`}</section>`;
     }
     function bande(D) {
       return `<div class="sf-bande" role="group" aria-label="Les jours à venir">${D.J.map((j) => { const c = creneaux(j), a = c ? c.avis : AVIS[3]; return `<button type="button" data-va="${j.cle}" class="sf-${a[0]}${j.loin ? ' loin' : ''}" aria-label="${fLong.format(j.t)} : ${a[1]}"><small>${fCourt.format(j.t).replace('.', '')}</small><b>${fNum.format(j.t)}</b><i style="height:${Math.round(6 + 30 * (c ? c.n : 0))}px"></i></button>`; }).join('')}</div>
@@ -211,7 +218,7 @@
         <h2>Cette semaine</h2>${s1.map(ligneJour).join('')}
         ${s2.length ? `<h2>La semaine suivante</h2><p class="petit">C'est une tendance : plus le jour est loin, moins c'est sûr. Pour les derniers jours, la fourchette des vagues montre l'écart entre deux calculs (européen et américain).</p>${s2.map((j, i) => ligneJour(j, i + 7)).join('')}` : ''}
         ${spots()}${securite()}
-        <details class="carte"><summary>Comment c'est calculé</summary><p class="petit">Relevé ${heure(D.r)}. Prévisions Open-Meteo (Météo-France, centre européen, service américain), vagues en mer à 3 km du camping : au bord, elles peuvent être plus petites ou plus grosses. L'avis (bon, correct, faible, à éviter) est calculé par l'appli avec la taille des vagues, leur période, le vent et la marée ; ce n'est pas une garantie.</p>
+        <details class="carte"><summary>Comment c'est calculé</summary><p class="petit">Relevé ${heure(D.r)}. Prévisions Open-Meteo (Météo-France, centre européen, service américain), vagues en mer à 3 km du camping : au bord, elles peuvent être plus petites ou plus grosses. L'avis (bon, correct, faible, à éviter) est calculé par l'appli avec la taille des vagues, leur période, le vent et la marée ; ce n'est pas une garantie. Pour les jours lointains, l'appli garde l'avis le plus prudent des deux calculs.</p>
         ${m && nb(m.min) ? `<p class="petit">Marées de la fin de la 2<sup>e</sup> semaine : calculées par l'appli. Testé sur les 15 derniers jours, 9 marées sur 10 tombent à moins de ${Math.max(1, Math.ceil(m.min))} min et ${Math.ceil(m.cm)} cm du modèle.</p>` : ''}
         <p class="petit">Horaires officiels des marées : <a href="https://maree.shom.fr/" target="_blank" rel="noopener">site du Shom</a>.</p></details>`;
       z.querySelectorAll('[data-va]').forEach((b) => { b.onclick = () => { const d = document.getElementById('sf-' + b.dataset.va); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }; });
