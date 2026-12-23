@@ -1,7 +1,7 @@
 // Fonctionnement sans réseau de l'appli des CAMPEURS : tous ses fichiers sont mis en cache à l'installation.
 // Aucun fichier du personnel n'est téléchargé ici (l'appli du personnel a son propre programme : sw-personnel.js).
 // Changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'camping10-v27';
+const VERSION = 'camping10-v28';
 const FICHIERS = [
   './', './index.html', './theme.css', './app-client.css', './app-client.js', './petanque-client.js', './commande-client.js', './messages.js', './donnees-demo.js', './manifest.webmanifest', './plan.html', './images/photo-manquante.svg', './carte-environs.html', './carte-environs-donnees.js', './relais.js', './meteo.js', './surf.js', './surf.css', './chasse.js', './chasse.css', './arrivee.js', './arrivee.css', './carte-maree-donnees.js', './images/chemin-plage.webp', './autour.js', './equipements.js', './plan-donnees.js', './restos.js', './mouette/assistant.js', './mouette/jeu.js', './mouette/mouette.css', './mouette/corps.webp', './mouette/aile-loin.webp', './mouette/aile-pres.webp', './mouette/mouette.webp', './mouette/logo-fond.webp',
   './polices/changa-one.woff2', './polices/open-sans.woff2',

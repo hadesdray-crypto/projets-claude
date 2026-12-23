@@ -493,7 +493,7 @@
     bulleMode = 'regl';
     bulle.innerHTML = `<div class="mb-texte"><p><b>Réglages de la mouette</b></p></div><div class="mb-regl">
       ${voixPossible() ? `<label><input type="checkbox" id="r-voix" ${reg.voix ? 'checked' : ''}> La mouette parle à voix haute</label>
-      <button type="button" class="clair" id="r-essai">Écouter la voix</button>` : '<p>La voix n\'est pas disponible ici. ' + (window.AppCamping ? 'Elle arrive avec la prochaine version de l\'appli Android.' : 'Ce navigateur n\'a pas de voix.') + '</p>'}
+      <button type="button" class="clair" id="r-essai">Écouter la voix</button>` : '<p>La voix n\'est pas disponible ici. ' + (window.AppCamping ? 'Installe la nouvelle version de l\'appli Android (menu, Mises à jour).' : 'Ce navigateur n\'a pas de voix.') + '</p>'}
       <label><input type="checkbox" id="r-expl" ${reg.explications ? 'checked' : ''}> La mouette m'explique les écrans</label></div>
       <div class="mb-rangee"><button type="button" id="r-ok">Fermer les réglages</button></div>`;
     const es = $('#r-essai', bulle); if (es) es.onclick = () => parler('Bonjour ! Je suis la mouette du camping. Tu m\'entends bien ?', true);
