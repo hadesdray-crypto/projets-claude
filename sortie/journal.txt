@@ -1,0 +1,110 @@
+
+Welcome to Gradle 8.10.2!
+
+Here are the highlights of this release:
+ - Support for Java 23
+ - Faster configuration cache
+ - Better configuration cache reports
+
+For more details see https://docs.gradle.org/8.10.2/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.10.2/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preClientDebugBuild UP-TO-DATE
+> Task :app:mergeClientDebugNativeDebugMetadata NO-SOURCE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:generateClientDebugBuildConfig
+> Task :app:generateClientDebugResValues
+> Task :app:checkClientDebugAarMetadata
+> Task :app:mapClientDebugSourceSetPaths
+> Task :app:generateClientDebugResources
+> Task :app:packageClientDebugResources
+> Task :app:mergeClientDebugResources
+> Task :app:createClientDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksClientDebug
+> Task :app:parseClientDebugLocalResources
+> Task :app:processClientDebugMainManifest
+> Task :app:processClientDebugManifest
+> Task :app:processClientDebugManifestForPackage
+> Task :app:javaPreCompileClientDebug
+> Task :app:mergeClientDebugShaders
+> Task :app:compileClientDebugShaders NO-SOURCE
+> Task :app:generateClientDebugAssets UP-TO-DATE
+> Task :app:mergeClientDebugAssets
+> Task :app:compressClientDebugAssets
+> Task :app:desugarClientDebugFileDependencies
+> Task :app:processClientDebugResources
+> Task :app:checkClientDebugDuplicateClasses
+
+> Task :app:compileClientDebugKotlin
+w: file:///home/runner/work/projets-claude/projets-claude/android-camping/app/src/main/java/fr/camping/amitie/MainActivity.kt:92:11 'var databaseEnabled: Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/projets-claude/projets-claude/android-camping/app/src/main/java/fr/camping/amitie/MainActivity.kt:374:81 'fun onBackPressed(): Unit' is deprecated. Deprecated in Java.
+
+> Task :app:mergeExtDexClientDebug
+> Task :app:compileClientDebugJavaWithJavac
+> Task :app:dexBuilderClientDebug
+> Task :app:mergeClientDebugGlobalSynthetics
+> Task :app:processClientDebugJavaRes
+> Task :app:mergeLibDexClientDebug
+> Task :app:mergeClientDebugJniLibFolders
+> Task :app:mergeProjectDexClientDebug
+> Task :app:mergeClientDebugNativeLibs NO-SOURCE
+> Task :app:stripClientDebugDebugSymbols NO-SOURCE
+> Task :app:mergeClientDebugJavaResource
+> Task :app:validateSigningClientDebug
+> Task :app:writeClientDebugAppMetadata
+> Task :app:writeClientDebugSigningConfigVersions
+> Task :app:prePersonnelDebugBuild UP-TO-DATE
+> Task :app:mergePersonnelDebugNativeDebugMetadata NO-SOURCE
+> Task :app:generatePersonnelDebugBuildConfig
+> Task :app:checkPersonnelDebugAarMetadata
+> Task :app:generatePersonnelDebugResValues
+> Task :app:mapPersonnelDebugSourceSetPaths
+> Task :app:generatePersonnelDebugResources
+> Task :app:packagePersonnelDebugResources
+> Task :app:packageClientDebug
+> Task :app:createClientDebugApkListingFileRedirect
+> Task :app:assembleClientDebug
+> Task :app:createPersonnelDebugCompatibleScreenManifests
+> Task :app:parsePersonnelDebugLocalResources
+> Task :app:extractDeepLinksPersonnelDebug
+> Task :app:processPersonnelDebugMainManifest
+> Task :app:processPersonnelDebugManifest
+> Task :app:processPersonnelDebugManifestForPackage
+> Task :app:javaPreCompilePersonnelDebug
+> Task :app:mergePersonnelDebugShaders
+> Task :app:compilePersonnelDebugShaders NO-SOURCE
+> Task :app:generatePersonnelDebugAssets UP-TO-DATE
+> Task :app:mergePersonnelDebugResources
+> Task :app:mergePersonnelDebugAssets
+> Task :app:compressPersonnelDebugAssets
+> Task :app:desugarPersonnelDebugFileDependencies
+> Task :app:checkPersonnelDebugDuplicateClasses
+> Task :app:mergePersonnelDebugJniLibFolders
+> Task :app:mergePersonnelDebugNativeLibs NO-SOURCE
+> Task :app:mergeLibDexPersonnelDebug
+> Task :app:stripPersonnelDebugDebugSymbols NO-SOURCE
+> Task :app:validateSigningPersonnelDebug
+> Task :app:writePersonnelDebugAppMetadata
+> Task :app:writePersonnelDebugSigningConfigVersions
+> Task :app:processPersonnelDebugResources
+> Task :app:mergeExtDexPersonnelDebug
+
+> Task :app:compilePersonnelDebugKotlin
+w: file:///home/runner/work/projets-claude/projets-claude/android-camping/app/src/main/java/fr/camping/amitie/MainActivity.kt:92:11 'var databaseEnabled: Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/projets-claude/projets-claude/android-camping/app/src/main/java/fr/camping/amitie/MainActivity.kt:374:81 'fun onBackPressed(): Unit' is deprecated. Deprecated in Java.
+
+> Task :app:compilePersonnelDebugJavaWithJavac
+> Task :app:dexBuilderPersonnelDebug
+> Task :app:mergePersonnelDebugGlobalSynthetics
+> Task :app:processPersonnelDebugJavaRes
+> Task :app:mergeProjectDexPersonnelDebug
+> Task :app:mergePersonnelDebugJavaResource
+> Task :app:packagePersonnelDebug
+> Task :app:createPersonnelDebugApkListingFileRedirect
+> Task :app:assemblePersonnelDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798035476759.json
+
+BUILD SUCCESSFUL in 1m 44s
+70 actionable tasks: 70 executed
