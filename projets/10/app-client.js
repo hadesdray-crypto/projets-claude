@@ -10,7 +10,7 @@
   const PHOTO_MANQUANTE = 'images/photo-manquante.svg';
   document.addEventListener('error', (e) => { const i = e.target; if (i && i.tagName === 'IMG' && !i.dataset.manquante && !/logo|mouette\//.test(i.getAttribute('src') || '')) { i.dataset.manquante = '1'; i.src = PHOTO_MANQUANTE; i.alt = 'Photo pas encore disponible'; i.classList.add('photo-manquante'); } }, true);
   const CLE = 'camping10';
-  const VERSION_APPLI = '2026.12.23-6'; // doit être identique à « version » dans version.json
+  const VERSION_APPLI = '2026.12.23-7'; // doit être identique à « version » dans version.json
   // Aperçu : l'appli des campeurs affichée dans un cadre par le patron (« Voir comme campeur ») ; rien n'y est écrit ni envoyé.
   const APERCU = (() => { try { return new URLSearchParams(location.search).has('apercu'); } catch (e) { return false; } })();
   let EST_PERSONNEL = false;       // vrai seulement dans l'appli du personnel (personnel.html)
@@ -155,7 +155,7 @@
   // surf (surf.js) et chasse au trésor (chasse.js)
   const SURF = window.SurfModule({ $, page, echap, apercu: APERCU });
   const CHASSE = window.ChasseModule({ $, page, apercu: APERCU });
-  const ARRIVEE = window.ArriveeModule({ $, page, echap, apercu: APERCU, vignette: (o) => vignette(o), telephone: () => ecranBienvenue() });
+  const ARRIVEE = window.ArriveeModule({ $, page, echap, apercu: APERCU, vignette: (o) => vignette(o), telephone: () => ecranBienvenue(), blocInstaller: () => blocInstaller(), brancherInstaller: () => brancherInstaller() });
 
   // ---------- accueils : bandeau photo, météo, tuiles ----------
   const CIEL = (c) => c === 0 ? 'Grand soleil' : c === 1 ? 'Plutôt ensoleillé' : c === 2 ? 'Éclaircies' : c === 3 ? 'Nuageux' : (c === 45 || c === 48) ? 'Brouillard' : (c >= 51 && c <= 57) ? 'Bruine' : (c >= 61 && c <= 67) ? 'Pluie' : (c >= 71 && c <= 77) ? 'Neige' : (c >= 80 && c <= 82) ? 'Averses' : c >= 95 ? 'Orage' : 'Ciel changeant';
@@ -499,22 +499,26 @@
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invitationInstall = e; });
   const estInstallee = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone || !!window.AppCamping;
   const estIphone = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
-  function ecranBienvenue() {
-    page(`<figure class="bandeau"><img src="images/camping/accueil.jpg" alt=""><figcaption>Bienvenue !</figcaption></figure>
-      <h1>L'appli et votre départ</h1>
-      ${estInstallee() || EST_PERSONNEL ? '' : `<div class="carte"><h2>Garder l'appli sur votre téléphone</h2>
+  const blocInstaller = () => (estInstallee() || EST_PERSONNEL ? '' : `<div class="carte"><h2>Garder l'appli sur votre téléphone</h2>
         ${estIphone() ? '<p>Touchez le bouton <b>Partager</b> en bas de l\'écran, puis <b>« Sur l\'écran d\'accueil »</b>.</p>' : '<button class="bouton large orange" id="installer">Ajouter l\'appli sur mon téléphone</button><p class="petit" id="installer-aide"></p>'}
-      </div>`}
-      <form class="carte" id="form-sejour"><h2>Votre départ</h2>
-        <p>À la fin de votre séjour, l'appli vous proposera de la garder pour suivre les nouvelles du camping, ou de tout effacer.</p>
-        <label for="s-depart">Date de départ</label><input type="date" id="s-depart" min="${aujourdhui()}" value="${echap(localStorage.getItem('camping10_depart') || '')}">
-        <button class="bouton large" type="submit">C'est noté</button><p class="ok" id="s-ok" role="status"></p></form>
-      <a class="bouton large violet" href="#aujourdhui">Voir le programme du jour</a>`);
+      </div>`);
+  function brancherInstaller() {
     const i = $('#installer');
     if (i) i.onclick = async () => {
       if (invitationInstall) { invitationInstall.prompt(); const r = await invitationInstall.userChoice; if (r.outcome === 'accepted') i.textContent = 'Appli ajoutée !'; invitationInstall = null; }
       else $('#installer-aide').textContent = 'Ouvrez le menu du navigateur (les 3 points en haut), puis « Ajouter à l\'écran d\'accueil ».';
     };
+  }
+  function ecranBienvenue() {
+    page(`<figure class="bandeau"><img src="images/camping/accueil.jpg" alt=""><figcaption>Bienvenue !</figcaption></figure>
+      <h1>L'appli et votre départ</h1>
+      ${blocInstaller()}
+      <form class="carte" id="form-sejour"><h2>Votre départ</h2>
+        <p>À la fin de votre séjour, l'appli vous proposera de la garder pour suivre les nouvelles du camping, ou de tout effacer.</p>
+        <label for="s-depart">Date de départ</label><input type="date" id="s-depart" min="${aujourdhui()}" value="${echap(localStorage.getItem('camping10_depart') || '')}">
+        <button class="bouton large" type="submit">C'est noté</button><p class="ok" id="s-ok" role="status"></p></form>
+      <a class="bouton large violet" href="#aujourdhui">Voir le programme du jour</a>`);
+    brancherInstaller();
     $('#form-sejour').onsubmit = (e) => { e.preventDefault(); const d = $('#s-depart').value; if (d) localStorage.setItem('camping10_depart', d); else localStorage.removeItem('camping10_depart'); $('#s-ok').textContent = d ? 'Noté. Bon séjour !' : 'Date effacée.'; };
   }
   function verifierFinSejour() {

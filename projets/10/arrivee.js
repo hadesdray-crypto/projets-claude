@@ -150,7 +150,8 @@
       A.page(`<div class="ar"><h1>Bon séjour${s.nom ? ', ' + echap(s.nom) : ''} !</h1>
         <div class="carte"><ul class="ar-l">${proche(s.emp)}<li><b>Une question ?</b> Touchez la mouette, en haut à gauche.</li>${MOTS[s.qui] ? `<li>${MOTS[s.qui]}</li>` : ''}</ul></div>
         <h2>Pour vous</h2><div class="vignettes">${idees(s, 6)}</div>
-        <a class="bouton large orange" href="#aujourdhui">Voir toute l'appli</a><a class="bouton large clair" href="#bienvenue/telephone">Garder l'appli et noter mon départ</a></div>`);
+        <a class="bouton large" href="#aujourdhui">Voir toute l'appli</a>${A.blocInstaller()}<a class="bouton large clair" href="#bienvenue/telephone">Noter mon départ (facultatif)</a></div>`);
+      A.brancherInstaller();
     }
     async function page(h) {
       nettoyer(); await window.ChasseOutils.chargerPlan(); if (!/^#bienvenue/.test(location.hash)) return;
