@@ -1,0 +1,143 @@
++ P=fr.camping.amitie.personnel
++ C=fr.camping.amitie
++ adb install projets/10/apk/Camping-AN-Personnel.apk
+Performing Streamed Install
+Success
++ adb install projets/10/apk/Camping-Amitie-Nature.apk
+Performing Streamed Install
+Success
++ adb install -r essai/Camping-AN-Personnel.apk
+Performing Streamed Install
+Success
++ adb install -r essai/Camping-Amitie-Nature.apk
+Performing Streamed Install
+Success
++ adb shell dumpsys package fr.camping.amitie.personnel
++ grep versionName
+    versionName=1.4
++ adb shell dumpsys package fr.camping.amitie
++ grep versionName
+    versionName=1.4
++ grep -i tts
++ adb shell pm list packages
+package:com.google.android.tts
++ for A in $P $C
++ adb logcat -c
++ adb shell monkey -p fr.camping.amitie.personnel -c android.intent.category.LAUNCHER 1
+  bash arg: -p
+  bash arg: fr.camping.amitie.personnel
+  bash arg: -c
+  bash arg: android.intent.category.LAUNCHER
+  bash arg: 1
+args: [-p, fr.camping.amitie.personnel, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "fr.camping.amitie.personnel"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="fr.camping.amitie.personnel"
+data="android.intent.category.LAUNCHER"
+Events injected: 1
+## Network stats: elapsed time=167ms (0ms mobile, 0ms wifi, 167ms not connected)
++ sleep 45
+++ tr -d '\r'
+++ adb shell pidof fr.camping.amitie.personnel
++ PID=3739
++ echo 'PID fr.camping.amitie.personnel 3739'
+PID fr.camping.amitie.personnel 3739
++ adb forward tcp:9222 localabstract:webview_devtools_remote_3739
+9222
++ python3 essai/voix.py
+https://hadesdray-crypto.github.io/projets-claude/projets/10/personnel.html
+VERSION 1.4 (5)
+VOIX oui possible True
+PARLE envoyé
+SON EN COURS   AudioPlaybackConfiguration piid:127 deviceId:2 type:android.media.AudioTrack u/pid:10150/3123 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH flags=0x800 tags= bundle=null sessionId:137 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x1, sampleRate=24000}
+
++ adb exec-out screencap -p
++ grep -iE 'FATAL|AndroidRuntime|TextToSpeech|speech'
++ adb logcat -d
++ tail -25
+12-23 14:22:56.843   523   817 D TextToSpeechManagerPerUserService: Trying to start connection to TTS engine: com.google.android.tts
+12-23 14:22:56.889  3123  3123 I GoogleTtsServicePeer: Creating Google TTS service, version googletts.google-speech-apk_20230123.02_p3.506463867
+12-23 14:22:56.933   523   523 D TextToSpeechManagerPerUserService: Connected successfully to TTS engine: com.google.android.tts
+12-23 14:22:56.937  3739  3877 I TextToSpeech: Connected to TTS engine
+12-23 14:22:56.977  3739  3976 I TextToSpeech: Setting up the connection to TTS engine...
+12-23 14:22:57.678  3739  3739 W TextToSpeech: stop failed: TTS engine connection not fully set up
+12-23 14:23:10.908  1761  2428 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:22)
+12-23 14:23:10.908  1761  2428 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.speech.k.a.g.ks(PG:6)
+12-23 14:23:10.914  1761  1761 E A       : com.google.android.apps.gsa.shared.speech.a.m: errorCode: 65561, engine: 2
+12-23 14:23:10.914  1761  1761 E A       : 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:22)
+12-23 14:23:10.914  1761  1761 E A       : 	at com.google.android.apps.gsa.speech.k.a.g.ks(PG:6)
+12-23 14:23:10.914  1761  1761 E A       : Caused by: com.google.android.apps.gsa.shared.speech.a.o: errorCode: 65586, engine: 2
+12-23 14:23:10.914  1761  1761 E A       : Caused by: com.google.android.apps.gsa.shared.speech.a.k: errorCode: 401, engine: 2
+12-23 14:23:10.914  1761  1761 E A       : 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:16)
+12-23 14:23:12.696  1054  1073 V OnDeviceRecognitionPreferenceController: Recognition service in the same package as the default on-device recognizer with settings activity: com.google.android.as/com.google.android.apps.miphone.aiai.speech.languagepacks.settings.ui.SettingsActivity.
+12-23 14:23:12.696  1054  1073 V OnDeviceRecognitionPreferenceController: Recognition service not in the same package as the default on-device recognizer: com.google.android.tts/com.google.android.apps.speech.tts.googletts.service.GoogleTTSRecognitionService.
+12-23 14:23:18.198  4553  4594 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: Text-to-speech output,package: com.android.settings}
+12-23 14:23:26.098  1761  1761 E A       : com.google.android.apps.gsa.shared.speech.a.m: errorCode: 65561, engine: 2
+12-23 14:23:26.098  1761  1761 E A       : 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:22)
+12-23 14:23:26.098  1761  1761 E A       : 	at com.google.android.apps.gsa.speech.k.a.g.ks(PG:6)
+12-23 14:23:26.098  1761  1761 E A       : Caused by: com.google.android.apps.gsa.shared.speech.a.o: errorCode: 65586, engine: 2
+12-23 14:23:26.098  1761  1761 E A       : Caused by: com.google.android.apps.gsa.shared.speech.a.k: errorCode: 401, engine: 2
+12-23 14:23:26.098  1761  1761 E A       : 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:16)
+12-23 14:23:26.098  1761  2428 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:22)
+12-23 14:23:26.098  1761  2428 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.speech.k.a.g.ks(PG:6)
++ adb shell am force-stop fr.camping.amitie.personnel
++ for A in $P $C
++ adb logcat -c
++ adb shell monkey -p fr.camping.amitie -c android.intent.category.LAUNCHER 1
+  bash arg: -p
+  bash arg: fr.camping.amitie
+  bash arg: -c
+  bash arg: android.intent.category.LAUNCHER
+  bash arg: 1
+args: [-p, fr.camping.amitie, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "fr.camping.amitie"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="fr.camping.amitie"
+data="android.intent.category.LAUNCHER"
+Events injected: 1
+## Network stats: elapsed time=139ms (0ms mobile, 0ms wifi, 139ms not connected)
++ sleep 45
+++ adb shell pidof fr.camping.amitie
+++ tr -d '\r'
++ PID=5236
++ echo 'PID fr.camping.amitie 5236'
+PID fr.camping.amitie 5236
++ adb forward tcp:9222 localabstract:webview_devtools_remote_5236
++ python3 essai/voix.py
+https://hadesdray-crypto.github.io/projets-claude/projets/10/
+VERSION 1.4 (5)
+VOIX oui possible True
+PARLE envoyé
+SON EN COURS   AudioPlaybackConfiguration piid:143 deviceId:2 type:android.media.AudioTrack u/pid:10150/3123 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH flags=0x800 tags= bundle=null sessionId:153 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x1, sampleRate=24000}
+
++ adb exec-out screencap -p
++ adb logcat -d
++ grep -iE 'FATAL|AndroidRuntime|TextToSpeech|speech'
++ tail -25
+12-23 14:23:44.413  5220  5220 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-23 14:23:44.518  5220  5220 I AndroidRuntime: Using default boot image
+12-23 14:23:44.518  5220  5220 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:23:44.994  5220  5220 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-23 14:23:45.292  5220  5220 I AndroidRuntime: VM exiting with result code 0.
+12-23 14:23:47.133  5236  5236 I TextToSpeech: Sucessfully bound to com.google.android.tts
+12-23 14:23:47.149   523  1095 D TextToSpeechManagerPerUserService: Trying to start connection to TTS engine: com.google.android.tts
+12-23 14:23:47.154  3123  3123 I GoogleTtsServicePeer: Creating Google TTS service, version googletts.google-speech-apk_20230123.02_p3.506463867
+12-23 14:23:47.193   523   523 D TextToSpeechManagerPerUserService: Connected successfully to TTS engine: com.google.android.tts
+12-23 14:23:47.194  5236  5249 I TextToSpeech: Connected to TTS engine
+12-23 14:23:47.270  5236  5318 I TextToSpeech: Setting up the connection to TTS engine...
+12-23 14:23:48.052  5236  5236 W TextToSpeech: stop failed: TTS engine connection not fully set up
+12-23 14:23:58.387  1761  2431 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:22)
+12-23 14:23:58.387  1761  2431 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.speech.k.a.g.ks(PG:6)
+12-23 14:23:58.388  1761  1761 E A       : com.google.android.apps.gsa.shared.speech.a.m: errorCode: 65561, engine: 2
+12-23 14:23:58.388  1761  1761 E A       : 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:22)
+12-23 14:23:58.388  1761  1761 E A       : 	at com.google.android.apps.gsa.speech.k.a.g.ks(PG:6)
+12-23 14:23:58.388  1761  1761 E A       : Caused by: com.google.android.apps.gsa.shared.speech.a.o: errorCode: 65586, engine: 2
+12-23 14:23:58.388  1761  1761 E A       : Caused by: com.google.android.apps.gsa.shared.speech.a.k: errorCode: 401, engine: 2
+12-23 14:23:58.388  1761  1761 E A       : 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:16)
++ adb shell am force-stop fr.camping.amitie
