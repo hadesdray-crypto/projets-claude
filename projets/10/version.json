@@ -1,7 +1,9 @@
 {
-  "version": "2026.12.23-1",
+  "version": "2026.12.23-2",
   "date": "23 décembre 2026",
   "changements": [
+    "Arrivée des campeurs : numéro d'emplacement, chemin à suivre, puis conseils adaptés (famille, couple, amis, surf, balades, repas).",
+    "Mises à jour automatiques : l'appli se met à jour toute seule, sans rien demander.",
     "La mouette propose des options à ouvrir (météo, manger, camping, sorties, accueil) au lieu d'attendre une question.",
     "Voix de la mouette plus fiable dans le navigateur, avec un bouton pour l'essayer dans ses réglages.",
     "Jeu de la mouette : quand la journée est finie, elle explique que le petit se repose et quand on pourra continuer.",

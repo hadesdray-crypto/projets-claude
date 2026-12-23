@@ -305,7 +305,7 @@
   const q = params.get('emp') || location.hash.slice(1);
   if (q) choisir(decodeURIComponent(q));
   const lieu = params.get('lieu');
-  if (lieu && window.EQUIP) { const l = ICONES.find((i) => window.EQUIP.cle(i[2]) === lieu); if (l) ficheLieu(l[2], l[0], l[1]); }
+  if (lieu && window.EQUIP) { const l = ICONES.find((i) => window.EQUIP.cle(i[2]) === lieu || i[0] === lieu); if (l) ficheLieu(l[2], l[0], l[1]); }
 })();
 </script>
 </body>

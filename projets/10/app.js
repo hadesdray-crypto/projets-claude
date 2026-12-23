@@ -9,7 +9,7 @@
   const PHOTO_MANQUANTE = 'images/photo-manquante.svg';
   document.addEventListener('error', (e) => { const i = e.target; if (i && i.tagName === 'IMG' && !i.dataset.manquante && !/logo|mouette\//.test(i.getAttribute('src') || '')) { i.dataset.manquante = '1'; i.src = PHOTO_MANQUANTE; i.alt = 'Photo pas encore disponible'; i.classList.add('photo-manquante'); } }, true);
   const CLE = 'camping10';
-  const VERSION_APPLI = '2026.12.23-1'; // doit être identique à « version » dans version.json
+  const VERSION_APPLI = '2026.12.23-2'; // doit être identique à « version » dans version.json
   // Aperçu : l'appli des campeurs affichée dans un cadre par le patron (« Voir comme campeur ») ; rien n'y est écrit ni envoyé.
   const APERCU = (() => { try { return new URLSearchParams(location.search).has('apercu'); } catch (e) { return false; } })();
   let EST_PERSONNEL = false;       // vrai seulement dans l'appli du personnel (personnel.html)
@@ -208,6 +208,7 @@
   // surf (surf.js) et chasse au trésor (chasse.js)
   const SURF = window.SurfModule({ $, page, echap, apercu: APERCU });
   const CHASSE = window.ChasseModule({ $, page, apercu: APERCU });
+  const ARRIVEE = window.ArriveeModule({ $, page, echap, apercu: APERCU, vignette: (o) => vignette(o), telephone: () => ecranBienvenue() });
 
   // ---------- accueils : bandeau photo, météo, tuiles ----------
   const CIEL = (c) => c === 0 ? 'Grand soleil' : c === 1 ? 'Plutôt ensoleillé' : c === 2 ? 'Éclaircies' : c === 3 ? 'Nuageux' : (c === 45 || c === 48) ? 'Brouillard' : (c >= 51 && c <= 57) ? 'Bruine' : (c >= 61 && c <= 67) ? 'Pluie' : (c >= 71 && c <= 77) ? 'Neige' : (c >= 80 && c <= 82) ? 'Averses' : c >= 95 ? 'Orage' : 'Ciel changeant';
@@ -246,6 +247,7 @@
     const boutons = `<div class="hero-boutons">${lien ? `<a class="bouton orange" href="${echap(lien)}" target="_blank" rel="noopener">Réserver un séjour</a>` : '<a class="bouton orange" href="#reserver">Réserver un séjour</a>'}<a class="bouton blanc" href="plan.html">Le plan</a></div>`;
     page(`
       ${bandeauPhoto({ classe: 'hero-campeur', titre: 'Bienvenue au camping Amitié &amp; Nature', html: boutons, coin: METEO.coin(), photos: [['piscine.jpg', 'La piscine du camping'], ['coucher-soleil.jpg', 'Coucher de soleil sur la plage'], ['mobilhomes-allee.jpg', 'Les mobil-homes sous les arbres'], ['accueil.jpg', "L'accueil du camping"]] })}
+      ${APERCU || EST_PERSONNEL ? '' : ARRIVEE.bloc()}
       <div class="vignettes">
         ${vignette({ href: '#programme', ancre: 'programme', img: 'images/camping/soiree.jpg', titre: 'Programme du jour', sous: duJour.length ? (duJour.length > 1 ? duJour.length + ' animations' : '1 animation') + " aujourd'hui" : 'Ce qui se passe' })}
         ${vignette({ href: 'plan.html', img: 'images/camping/plan.jpg', pos: 'center 30%', titre: 'Le plan', sous: 'Où est quoi, et vous' })}
@@ -1032,6 +1034,7 @@
         <p class="grand-texte">Visez ce carré avec l'appareil photo du téléphone</p>
         <div class="qr">${qrSvg(lien)}</div>
         <p>L'appli des campeurs s'ouvre tout de suite. Rien à autoriser, rien à télécharger.</p>
+        <label for="da-emp">Numéro d'emplacement (facultatif) : l'appli le guide directement</label><input id="da-emp" autocomplete="off" maxlength="6" placeholder="P38"><p class="petit" id="da-msg" role="status"></p>
       </div>
       <details class="carte"><summary>Version Android à installer (facultative)</summary>
         <p class="petit">Pas nécessaire : le code ci-dessus suffit. Celle-ci s'installe comme une appli et demande au téléphone une autorisation d'installation.</p>
@@ -1040,6 +1043,11 @@
       ${wa ? `<div class="carte qr-accueil"><p class="grand-texte">Recevoir les nouvelles sur WhatsApp</p><div class="qr">${qrSvg(wa.lien)}</div></div>` : ''}
       <p class="petit carte">Astuce : posez la tablette sur le comptoir, écran vers le campeur.</p>`);
     brancherQuitter();
+    window.ChasseOutils.chargerPlan().then(() => { if (!$('#da-emp')) return; $('#da-emp').oninput = () => {
+      const v = $('#da-emp').value.trim(), r = v ? window.PLAN_TROUVER(v) : null, n = r && r.exact;
+      $('.qr-accueil .qr').innerHTML = qrSvg(n ? lien + '/n-' + n : lien);
+      $('#da-msg').textContent = !v ? '' : n ? 'Le code guide maintenant vers ' + n + '.' : 'Numéro incomplet ou introuvable.';
+    }; });
   }
   // </personnel>
   // installation et séjour côté campeur
@@ -1049,7 +1057,7 @@
   const estIphone = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
   function ecranBienvenue() {
     page(`<figure class="bandeau"><img src="images/camping/accueil.jpg" alt=""><figcaption>Bienvenue !</figcaption></figure>
-      <h1>Bienvenue au camping</h1>
+      <h1>L'appli et votre départ</h1>
       ${estInstallee() ? '' : `<div class="carte"><h2>Garder l'appli sur votre téléphone</h2>
         ${estIphone() ? '<p>Touchez le bouton <b>Partager</b> en bas de l\'écran, puis <b>« Sur l\'écran d\'accueil »</b>.</p>' : '<button class="bouton large orange" id="installer">Ajouter l\'appli sur mon téléphone</button><p class="petit" id="installer-aide"></p>'}
       </div>`}
@@ -1122,7 +1130,7 @@
   // Clés OBSOLÈTES : seules celles listées ici sont effacées. Ajouter ici les clés d'anciennes versions quand on en abandonne une.
   const CLES_OBSOLETES = [];
   // Clés PROTÉGÉES : jamais effacées par une mise à jour, même si quelqu'un les ajoutait par erreur à CLES_OBSOLETES.
-  const CLES_PROTEGEES = ['camping10', 'camping10_depart', 'camping10_vendeur', 'camping10_maj_plus_tard', 'camping10_mouette', 'camping10_mouette_assistant', 'camping10_relais', 'camping10_relais_attente', 'camping10_relais_seq', 'camping10_relais_appareil', 'camping10_messages', 'camping10_meteo', 'camping10_meteo_affichage', 'camping10_meteo_hist', 'camping10_surf', 'camping10_surf_choix', 'camping10_chasses'];
+  const CLES_PROTEGEES = ['camping10', 'camping10_depart', 'camping10_vendeur', 'camping10_maj_plus_tard', 'camping10_mouette', 'camping10_mouette_assistant', 'camping10_relais', 'camping10_relais_attente', 'camping10_relais_seq', 'camping10_relais_appareil', 'camping10_messages', 'camping10_meteo', 'camping10_meteo_affichage', 'camping10_meteo_hist', 'camping10_surf', 'camping10_surf_choix', 'camping10_chasses', 'camping10_sejour'];
   // <personnel>
   // Utilisées aussi, dans l'appli du personnel : 'camping10_personne' (la personne gardée à l'ouverture), 'camping10_ordre' (ordre de l'accueil rangé par chaque rôle).
   CLES_PROTEGEES.push('camping10_personne', 'camping10_ordre'); // appli du personnel : la personne gardée et l'ordre de rangement de chaque accueil
@@ -1160,9 +1168,41 @@
     const j = await lireVersionDistante();
     if (!j) return 'hors-ligne';
     if (!plusRecente(j.version, VERSION_APPLI)) return 'a-jour';
-    if (manuel || !reporte(j.version)) ouvrirFenetreMaj(j);
+    if (manuel) ouvrirFenetreMaj(j); else majAuto();
     return 'nouvelle';
   }
+  // ---------- mise à jour automatique : rien à faire pour l'utilisateur ----------
+  // Le nouveau programme se télécharge en arrière-plan ; la page se recharge toute seule dès que personne ne s'en sert.
+  const MAJ_FAITE = 'camping10_maj_faite', AVAIT_PROGRAMME = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+  let aRecharger = false, dernierGeste = 0, saisie = false;
+  ['pointerdown', 'keydown', 'touchmove', 'wheel'].forEach((t) => document.addEventListener(t, () => { dernierGeste = Date.now(); }, { passive: true, capture: true }));
+  document.addEventListener('input', () => { saisie = true; }, true);
+  window.addEventListener('hashchange', () => { saisie = false; });
+  let occupePro = () => false;
+  // <personnel>
+  occupePro = () => /^#gerant\/(caisse|commandes|bouton|ticket|note|cloture|diffuser)/.test(location.hash);
+  // </personnel>
+  const occupe = () => saisie || majEnCours || document.body.classList.contains('en-jeu') || !!$('#maj-fond') || occupePro() || /^#(ecran-|bienvenue|chasse\/jeu)/.test(location.hash) || (Date.now() - dernierGeste < 30000 && document.visibilityState === 'visible');
+  function essayerRechargement() {
+    if (!aRecharger || occupe()) return;
+    aRecharger = false; try { localStorage.setItem(MAJ_FAITE, VERSION_APPLI); } catch (e) { /* rien */ }
+    rechargerFrais();
+  }
+  async function majAuto() {
+    if (APERCU || majEnCours || !navigator.serviceWorker) return;
+    try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch (e) { /* on réessaiera */ }
+  }
+  if (navigator.serviceWorker && !APERCU) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (majEnCours || !AVAIT_PROGRAMME) return; aRecharger = true; essayerRechargement(); });
+    // le nouveau programme demande si la page sait se recharger seule : les anciennes versions ne répondent pas
+    navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'MAJ_PRETE' && e.ports[0]) e.ports[0].postMessage('ok'); });
+    setInterval(essayerRechargement, 5000);
+    document.addEventListener('visibilitychange', essayerRechargement);
+  }
+  try {
+    const av = localStorage.getItem(MAJ_FAITE);
+    if (av) { localStorage.removeItem(MAJ_FAITE); if (plusRecente(VERSION_APPLI, av)) { const b = document.createElement('div'); b.className = 'bandeau-maj'; b.setAttribute('role', 'status'); b.innerHTML = '<span>L\'appli est à jour.</span><a href="#mises-a-jour">Ce qui change</a>'; document.body.appendChild(b); setTimeout(() => b.remove(), 7000); b.onclick = () => b.remove(); } }
+  } catch (e) { /* rien */ }
   function ouvrirFenetreMaj(j) {
     if ($('#maj-fond')) return;
     const fond = document.createElement('div'); fond.id = 'maj-fond'; fond.className = 'maj-fond';
@@ -1219,7 +1259,7 @@
     const nouveau = await new Promise((ok) => {
       const fin = setTimeout(() => ok(null), 60000);
       const suivre = (w) => {
-        if (w.state === 'installed') { clearTimeout(fin); return ok(w); }
+        if (/^(installed|activating|activated)$/.test(w.state)) { clearTimeout(fin); return ok(w); }
         w.addEventListener('statechange', () => { if (w.state === 'installed') { clearTimeout(fin); ok(w); } else if (w.state === 'redundant') { clearTimeout(fin); ok(null); } });
       };
       if (reg.waiting) return suivre(reg.waiting);
@@ -1294,7 +1334,7 @@
     // <personnel>
     CAISSE.nettoyer(); PERSONNEL.nettoyer(); PERSONNEL.bandeau(); RANGER.route(h);
     // </personnel>
-    COMMANDE.nettoyer(); PETANQUE.nettoyer(); CHASSE.nettoyer();
+    COMMANDE.nettoyer(); PETANQUE.nettoyer(); CHASSE.nettoyer(); ARRIVEE.nettoyer();
     document.querySelectorAll('.menu-large a').forEach((a) => a.classList.toggle('actif', a.getAttribute('href') === '#' + h[0]));
     // <personnel>
     if (h[0] === 'gerant') {
@@ -1333,6 +1373,7 @@
     // </personnel>
     if (h[0] === 'meteo') return METEO.page();
     if (h[0] === 'surf') return SURF.page();
+    if (h[0] === 'bienvenue') return ARRIVEE.page(h);
     if (h[0] === 'chasse') return CHASSE.page(h);
     if (h[0] === 'commande') return COMMANDE.client(h[1], h[2]);
     if (h[0] === 'macommande') return COMMANDE.maCommande();
@@ -1340,7 +1381,7 @@
     if (h[0] === 'mouette' && window.MouetteJeu) return window.MouetteJeu.afficher(h.slice(1));
     if (h[0] === 'ecrire') return MESSAGES.ecrire(h[1]);
     verifierFinSejour();
-    ({ 'mises-a-jour': ecranMisesAJour, reseaux: ecranSocialCampeur, bienvenue: ecranBienvenue, plan: ecranPlan, balades: ecranBalades, manger: ecranManger, infos: ecranInfos, contact: ecranContact, reserver: ecranReserver }[h[0]] || ecranAujourdhui)();
+    ({ 'mises-a-jour': ecranMisesAJour, reseaux: ecranSocialCampeur, plan: ecranPlan, balades: ecranBalades, manger: ecranManger, infos: ecranInfos, contact: ecranContact, reserver: ecranReserver }[h[0]] || ecranAujourdhui)();
   }
   window.addEventListener('hashchange', afficher);
   // photo agrandie : toucher une image marquée « zoom »

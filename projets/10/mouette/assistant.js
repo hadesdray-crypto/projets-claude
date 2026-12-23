@@ -335,10 +335,9 @@
     reserver: 'Ici, pour réserver un séjour au camping.',
     macommande: 'Ici, tu suis ta commande.',
     gerant: 'Ici, c\'est la partie réservée au gérant du camping.',
-    bienvenue: 'Bienvenue ! Ici, on t\'explique l\'appli.',
   };
   const route = () => (location.hash || '#aujourdhui').slice(1).split('/')[0];
-  const ROUTES_SILENCE = ['chasse', 'ecran-commandes', 'ecran-petanque', 'commande', 'mouette'];
+  const ROUTES_SILENCE = ['chasse', 'bienvenue', 'ecran-commandes', 'ecran-petanque', 'commande', 'mouette'];
 
   // ---------- la mouette à l'écran ----------
   let couche, oiseau, ctx, bulle, logo, etat = 'logo', anim = null, phase = 0, pos = { x: 0, y: 0, s: 1, r: 0 }, bulleMode = null, derniereReponse = null;
