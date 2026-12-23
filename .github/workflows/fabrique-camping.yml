@@ -1,0 +1,26 @@
+name: fabrique-camping
+on:
+  push:
+    branches: [fabrication-camping]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - run: |
+          set -o pipefail
+          mkdir -p sortie
+          cd android-camping
+          gradle assembleClientDebug assemblePersonnelDebug --no-daemon --console=plain 2>&1 | tee ../sortie/journal.txt || touch ../sortie/ECHEC
+          cd ..
+          cp android-camping/app/build/outputs/apk/*/debug/*.apk sortie/ || true
+          cp "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/lib/apksigner.jar" sortie/
+          git config user.name fabrique; git config user.email fabrique@users.noreply.github.com
+          git add -f sortie; git commit -qm "Sortie [skip ci]"; git push
