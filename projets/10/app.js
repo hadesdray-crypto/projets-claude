@@ -9,7 +9,7 @@
   const PHOTO_MANQUANTE = 'images/photo-manquante.svg';
   document.addEventListener('error', (e) => { const i = e.target; if (i && i.tagName === 'IMG' && !i.dataset.manquante && !/logo|mouette\//.test(i.getAttribute('src') || '')) { i.dataset.manquante = '1'; i.src = PHOTO_MANQUANTE; i.alt = 'Photo pas encore disponible'; i.classList.add('photo-manquante'); } }, true);
   const CLE = 'camping10';
-  const VERSION_APPLI = '2026.12.11-1'; // doit être identique à « version » dans version.json
+  const VERSION_APPLI = '2026.12.23-1'; // doit être identique à « version » dans version.json
   // Aperçu : l'appli des campeurs affichée dans un cadre par le patron (« Voir comme campeur ») ; rien n'y est écrit ni envoyé.
   const APERCU = (() => { try { return new URLSearchParams(location.search).has('apercu'); } catch (e) { return false; } })();
   let EST_PERSONNEL = false;       // vrai seulement dans l'appli du personnel (personnel.html)
@@ -205,6 +205,10 @@
   // météo, vent et mer (meteo.js) : bloc de l'accueil et page #meteo ; la relève est partagée avec le point du jour du patron
   const METEO = window.MeteoModule({ $, echap, page, apercu: APERCU, accueil: () => EST_PERSONNEL ? '#gerant' : '#aujourdhui' });
 
+  // surf (surf.js) et chasse au trésor (chasse.js)
+  const SURF = window.SurfModule({ $, page, echap, apercu: APERCU });
+  const CHASSE = window.ChasseModule({ $, page, apercu: APERCU });
+
   // ---------- accueils : bandeau photo, météo, tuiles ----------
   const CIEL = (c) => c === 0 ? 'Grand soleil' : c === 1 ? 'Plutôt ensoleillé' : c === 2 ? 'Éclaircies' : c === 3 ? 'Nuageux' : (c === 45 || c === 48) ? 'Brouillard' : (c >= 51 && c <= 57) ? 'Bruine' : (c >= 61 && c <= 67) ? 'Pluie' : (c >= 71 && c <= 77) ? 'Neige' : (c >= 80 && c <= 82) ? 'Averses' : c >= 95 ? 'Orage' : 'Ciel changeant';
   const sansMouvement = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -248,6 +252,8 @@
         ${vignette({ href: '#balades', img: 'images/chemin-plage.webp', titre: 'La plage à pied', sous: '810 m, environ 11 min ; le site annonce 500 m' })}
         ${vignette({ href: '#infos', img: 'images/camping/piscine.jpg', titre: 'Piscine', sous: window.DEMO.piscineOuverte() ? 'ouverte du 1er avril au 30 septembre' : 'fermée, réouverture le 1er avril' })}
         ${vignette({ href: '#balades', img: 'images/camping/mer.jpg', titre: 'Balades et sorties', sous: 'Autour du camping' })}
+        ${vignette({ href: '#surf', img: 'images/camping/mer.jpg', pos: 'center 85%', titre: 'Surf', sous: 'Vagues et vent, 16 jours' })}
+        ${vignette({ href: '#chasse', cls: 'v-orange', titre: 'Chasse au trésor', sous: CHASSE.nombre() ? 'Une chasse t\'attend !' : 'Le jeu des familles' })}
         ${vignette({ href: '#manger', img: 'images/camping/coucher-soleil.jpg', pos: 'center 60%', titre: 'Où manger', sous: 'Pain, restos, courses' })}
         ${vignette({ href: '#petanque', cls: 'v-vert', titre: 'Pétanque', sous: pc ? 'Prochain concours : ' + echap(pc.nom) : 'Concours en saison, dates à l\'accueil' })}
         ${vignette({ href: '#mouette', cls: 'v-ciel', fig: 'mouette/mouette.webp', titre: 'Jeu de la mouette', sous: 'Pour les enfants' })}
@@ -457,6 +463,7 @@
       ]],
       ['Animation', [
         T('evenements', '#gerant/evenements', 'Publier un événement', { img: 'images/camping/soiree.jpg' }),
+        T('evenements', '#gerant/chasse', 'Chasse au trésor', { cls: 'v-orange', sous: 'Créer, envoyer' }),
         T('petanque', '#gerant/petanque', 'Pétanque', { cls: 'v-vert', sous: 'Concours' }),
         T('petanque', '#ecran-petanque', 'Écran géant pétanque', { cls: 'v-vert2' }),
         T('evenements', '#gerant/social', 'Réseaux sociaux', { img: 'images/camping/coucher-soleil.jpg', pos: 'center 60%' }),
@@ -468,6 +475,7 @@
         T('contenu', '#gerant/infos', 'Infos et restaurants', { cls: 'v-ciel', sous: 'Modifier en direct' }),
         T('reglages', '#gerant/relais', 'Relais Wi-Fi de l\'accueil', { cls: 'v-bleu', sous: 'Allumer, tester' }),
         T('reglages', '#gerant/reglages', 'Codes et sauvegarde', { cls: 'v-violet' }),
+        vignette({ href: '#surf', titre: 'Surf', cls: 'v-bleu', sous: 'Vagues et vent' }),
         vignette({ href: '#mises-a-jour', titre: 'Mises à jour', cls: 'v-ciel' }),
       ]],
     ].map(([t, l]) => [t, l.filter(Boolean)]).filter(([, l]) => l.length);
@@ -1098,6 +1106,7 @@
   });
 
   // ---------- module du personnel (personnel.js) : messages reçus, relais, voir comme, infos et restaurants, point du jour ----------
+  const CHASSE_P = window.ChassePersonnelModule({ get etat() { return etat; }, get ecran() { return ecran; }, $, echap, id, page, enregistrer, barreGerant, brancherQuitter, refus, peut, lienAppli, qrSvg, aujourdhui });
   const PERSONNEL = window.PersonnelModule({
     get etat() { return etat; }, get ecran() { return ecran; }, $, echap, id, page, barreGerant, brancherQuitter, refus, peut, role, ROLES, enregistrer, dateLongue, heureTexte, aujourdhui, afficher, meteo: METEO,
     changerRole: (r) => { if (r) sessionStorage.setItem('camping10_role', r); else sessionStorage.removeItem('camping10_role'); },
@@ -1113,7 +1122,7 @@
   // Clés OBSOLÈTES : seules celles listées ici sont effacées. Ajouter ici les clés d'anciennes versions quand on en abandonne une.
   const CLES_OBSOLETES = [];
   // Clés PROTÉGÉES : jamais effacées par une mise à jour, même si quelqu'un les ajoutait par erreur à CLES_OBSOLETES.
-  const CLES_PROTEGEES = ['camping10', 'camping10_depart', 'camping10_vendeur', 'camping10_maj_plus_tard', 'camping10_mouette', 'camping10_mouette_assistant', 'camping10_relais', 'camping10_relais_attente', 'camping10_relais_seq', 'camping10_relais_appareil', 'camping10_messages', 'camping10_meteo', 'camping10_meteo_affichage', 'camping10_meteo_hist'];
+  const CLES_PROTEGEES = ['camping10', 'camping10_depart', 'camping10_vendeur', 'camping10_maj_plus_tard', 'camping10_mouette', 'camping10_mouette_assistant', 'camping10_relais', 'camping10_relais_attente', 'camping10_relais_seq', 'camping10_relais_appareil', 'camping10_messages', 'camping10_meteo', 'camping10_meteo_affichage', 'camping10_meteo_hist', 'camping10_surf', 'camping10_surf_choix', 'camping10_chasses'];
   // <personnel>
   // Utilisées aussi, dans l'appli du personnel : 'camping10_personne' (la personne gardée à l'ouverture), 'camping10_ordre' (ordre de l'accueil rangé par chaque rôle).
   CLES_PROTEGEES.push('camping10_personne', 'camping10_ordre'); // appli du personnel : la personne gardée et l'ordre de rangement de chaque accueil
@@ -1285,12 +1294,13 @@
     // <personnel>
     CAISSE.nettoyer(); PERSONNEL.nettoyer(); PERSONNEL.bandeau(); RANGER.route(h);
     // </personnel>
-    COMMANDE.nettoyer(); PETANQUE.nettoyer();
+    COMMANDE.nettoyer(); PETANQUE.nettoyer(); CHASSE.nettoyer();
     document.querySelectorAll('.menu-large a').forEach((a) => a.classList.toggle('actif', a.getAttribute('href') === '#' + h[0]));
     // <personnel>
     if (h[0] === 'gerant') {
       if ((!role() || !DROITS[role()]) && !ACCES.ouverture()) return;
       if (h[1] === 'evenements') return ecranEvenements(h[2]);
+      if (h[1] === 'chasse') return CHASSE_P.page(h.slice(2));
       if (h[1] === 'caisse') return CAISSE.caisse();
       if (h[1] === 'bouton') return CAISSE.bouton(h[2]);
       if (h[1] === 'ticket') return CAISSE.ticket(h[2]);
@@ -1322,6 +1332,8 @@
     if (h[0] === 'ecran-petanque') return PETANQUE.ecranGeant(h[1]);
     // </personnel>
     if (h[0] === 'meteo') return METEO.page();
+    if (h[0] === 'surf') return SURF.page();
+    if (h[0] === 'chasse') return CHASSE.page(h);
     if (h[0] === 'commande') return COMMANDE.client(h[1], h[2]);
     if (h[0] === 'macommande') return COMMANDE.maCommande();
     if (h[0] === 'petanque') return PETANQUE.campeur(h[1]);
@@ -1345,6 +1357,12 @@
   // liaison Wi-Fi de l'accueil : les campeurs reçoivent réponses et mises à jour ; le personnel reçoit les messages
   if (!EST_PERSONNEL) MESSAGES.demarrer();
   // <personnel>
+  // raccourcis de la mouette pour le personnel, selon les droits de la personne
+  window.MOUETTE_OPTIONS = () => {
+    if (!role() || !DROITS[role()]) return [];
+    const l = [['messages', 'Messages des campeurs', 'messages'], ['reservations', 'Réservations', 'reservations'], ['arrivees', 'Arrivées du jour', 'arrivees'], ['caisse', 'Caisse', 'caisse'], ['commandes', 'Commandes', 'commandes'], ['evenements', 'Publier un événement', 'evenements'], ['evenements', 'Chasse au trésor', 'chasse'], ['petanque', 'Concours de pétanque', 'petanque'], ['plan', 'Modifier le plan', 'plan'], ['contenu', 'Infos et restaurants', 'infos'], ['reglages', 'Codes et sauvegarde', 'reglages']].filter((x) => peut(x[0])).map((x) => [x[1], '#gerant/' + x[2]]);
+    return [['Mon travail', [['Accueil du personnel', '#gerant']].concat(l)]];
+  };
   PERSONNEL.demarrer();
   // </personnel>
 

@@ -10,7 +10,7 @@
   const PHOTO_MANQUANTE = 'images/photo-manquante.svg';
   document.addEventListener('error', (e) => { const i = e.target; if (i && i.tagName === 'IMG' && !i.dataset.manquante && !/logo|mouette\//.test(i.getAttribute('src') || '')) { i.dataset.manquante = '1'; i.src = PHOTO_MANQUANTE; i.alt = 'Photo pas encore disponible'; i.classList.add('photo-manquante'); } }, true);
   const CLE = 'camping10';
-  const VERSION_APPLI = '2026.12.11-1'; // doit être identique à « version » dans version.json
+  const VERSION_APPLI = '2026.12.23-1'; // doit être identique à « version » dans version.json
   // Aperçu : l'appli des campeurs affichée dans un cadre par le patron (« Voir comme campeur ») ; rien n'y est écrit ni envoyé.
   const APERCU = (() => { try { return new URLSearchParams(location.search).has('apercu'); } catch (e) { return false; } })();
   let EST_PERSONNEL = false;       // vrai seulement dans l'appli du personnel (personnel.html)
@@ -152,6 +152,10 @@
   // météo, vent et mer (meteo.js) : bloc de l'accueil et page #meteo ; la relève est partagée avec le point du jour du patron
   const METEO = window.MeteoModule({ $, echap, page, apercu: APERCU, accueil: () => EST_PERSONNEL ? '#gerant' : '#aujourdhui' });
 
+  // surf (surf.js) et chasse au trésor (chasse.js)
+  const SURF = window.SurfModule({ $, page, echap, apercu: APERCU });
+  const CHASSE = window.ChasseModule({ $, page, apercu: APERCU });
+
   // ---------- accueils : bandeau photo, météo, tuiles ----------
   const CIEL = (c) => c === 0 ? 'Grand soleil' : c === 1 ? 'Plutôt ensoleillé' : c === 2 ? 'Éclaircies' : c === 3 ? 'Nuageux' : (c === 45 || c === 48) ? 'Brouillard' : (c >= 51 && c <= 57) ? 'Bruine' : (c >= 61 && c <= 67) ? 'Pluie' : (c >= 71 && c <= 77) ? 'Neige' : (c >= 80 && c <= 82) ? 'Averses' : c >= 95 ? 'Orage' : 'Ciel changeant';
   const sansMouvement = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -195,6 +199,8 @@
         ${vignette({ href: '#balades', img: 'images/chemin-plage.webp', titre: 'La plage à pied', sous: '810 m, environ 11 min ; le site annonce 500 m' })}
         ${vignette({ href: '#infos', img: 'images/camping/piscine.jpg', titre: 'Piscine', sous: window.DEMO.piscineOuverte() ? 'ouverte du 1er avril au 30 septembre' : 'fermée, réouverture le 1er avril' })}
         ${vignette({ href: '#balades', img: 'images/camping/mer.jpg', titre: 'Balades et sorties', sous: 'Autour du camping' })}
+        ${vignette({ href: '#surf', img: 'images/camping/mer.jpg', pos: 'center 85%', titre: 'Surf', sous: 'Vagues et vent, 16 jours' })}
+        ${vignette({ href: '#chasse', cls: 'v-orange', titre: 'Chasse au trésor', sous: CHASSE.nombre() ? 'Une chasse t\'attend !' : 'Le jeu des familles' })}
         ${vignette({ href: '#manger', img: 'images/camping/coucher-soleil.jpg', pos: 'center 60%', titre: 'Où manger', sous: 'Pain, restos, courses' })}
         ${vignette({ href: '#petanque', cls: 'v-vert', titre: 'Pétanque', sous: pc ? 'Prochain concours : ' + echap(pc.nom) : 'Concours en saison, dates à l\'accueil' })}
         ${vignette({ href: '#mouette', cls: 'v-ciel', fig: 'mouette/mouette.webp', titre: 'Jeu de la mouette', sous: 'Pour les enfants' })}
@@ -546,7 +552,7 @@
   // Clés OBSOLÈTES : seules celles listées ici sont effacées. Ajouter ici les clés d'anciennes versions quand on en abandonne une.
   const CLES_OBSOLETES = [];
   // Clés PROTÉGÉES : jamais effacées par une mise à jour, même si quelqu'un les ajoutait par erreur à CLES_OBSOLETES.
-  const CLES_PROTEGEES = ['camping10', 'camping10_depart', 'camping10_vendeur', 'camping10_maj_plus_tard', 'camping10_mouette', 'camping10_mouette_assistant', 'camping10_relais', 'camping10_relais_attente', 'camping10_relais_seq', 'camping10_relais_appareil', 'camping10_messages', 'camping10_meteo', 'camping10_meteo_affichage', 'camping10_meteo_hist'];
+  const CLES_PROTEGEES = ['camping10', 'camping10_depart', 'camping10_vendeur', 'camping10_maj_plus_tard', 'camping10_mouette', 'camping10_mouette_assistant', 'camping10_relais', 'camping10_relais_attente', 'camping10_relais_seq', 'camping10_relais_appareil', 'camping10_messages', 'camping10_meteo', 'camping10_meteo_affichage', 'camping10_meteo_hist', 'camping10_surf', 'camping10_surf_choix', 'camping10_chasses'];
   // Champs OBSOLÈTES de l'objet de données principal (aucun pour l'instant : ventes, tickets, clôtures, événements, réglages, réseaux sont tous utilisés).
   const CHAMPS_OBSOLETES = [];
   function nettoyer() {
@@ -708,9 +714,11 @@
     const h = (location.hash || '#' + ROUTE_DEFAUT).slice(1).split('/');
     document.body.classList.remove('en-jeu');
     if (h[0] === 'plan') { location.replace('plan.html'); return; }
-    COMMANDE.nettoyer(); PETANQUE.nettoyer();
+    COMMANDE.nettoyer(); PETANQUE.nettoyer(); CHASSE.nettoyer();
     document.querySelectorAll('.menu-large a').forEach((a) => a.classList.toggle('actif', a.getAttribute('href') === '#' + h[0]));
     if (h[0] === 'meteo') return METEO.page();
+    if (h[0] === 'surf') return SURF.page();
+    if (h[0] === 'chasse') return CHASSE.page(h);
     if (h[0] === 'commande') return COMMANDE.client(h[1], h[2]);
     if (h[0] === 'macommande') return COMMANDE.maCommande();
     if (h[0] === 'petanque') return PETANQUE.campeur(h[1]);

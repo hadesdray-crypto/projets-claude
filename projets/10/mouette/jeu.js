@@ -28,8 +28,22 @@
   const TITRES = { sable: 'Chercher dans le sable', rechauffer: 'Réchauffer l\'œuf', nid: 'Le mettre dans un nid', parler: 'Lui parler', eclosion: 'L\'éclosion', nourrir: 'Donner à manger', caresser: 'Faire un câlin', ombre: 'Le mettre à l\'ombre', jouer: 'Jouer ensemble', voler: 'Apprendre à voler', final: 'L\'envol' };
   function debloque(e) {
     const J = e.jours, d = ecart(e.debut);
-    const calc = (J <= 1 || d >= J - 1) ? ETAPES.length - 1 : 4 + Math.floor(5 * d / (J - 1));
+    const calc = (J <= 1 || d >= J - 1) ? ETAPES.length - 1 : 4 + Math.ceil(5 * d / (J - 1));
     return Math.max(calc, e.bonus || 0);
+  }
+  // dans combien de jours l'étape en cours s'ouvre (0 = déjà ouverte)
+  function joursAvant(e) {
+    if (e.etape <= debloque(e)) return 0;
+    const J = e.jours, d = ecart(e.debut);
+    for (let n = d + 1; n < J; n++) if (4 + Math.ceil(5 * n / (J - 1)) >= e.etape) return n - d;
+    return Math.max(1, J - 1 - d);
+  }
+  const quandReprendre = (e) => { const n = joursAvant(e); if (n <= 1) return 'demain'; const x = new Date(); x.setDate(x.getDate() + n); return 'dans ' + n + ' jours, le ' + dateLongue(x).replace(/ \d{4}$/, ''); };
+  function texteAttente(e) {
+    const q = quandReprendre(e), Q = q.charAt(0).toUpperCase() + q.slice(1), oeuf = e.etape < 5, A = lvl(e);
+    const repos = oeuf ? 'Maintenant, l\'œuf doit se reposer.' : 'Maintenant, mon petit doit se reposer.';
+    if (A === 0) return 'C\'est fini pour aujourd\'hui. Bravo ! ' + repos + ' ' + Q + ', tu pourras encore l\'aider.';
+    return 'C\'est fini pour aujourd\'hui, tu as très bien travaillé ! ' + repos + ' Reviens ' + q + ' : on continuera à l\'aider ensemble.';
   }
   const jourNum = (e) => Math.min(e.jours, ecart(e.debut) + 1);
 
@@ -188,7 +202,6 @@
     voler: ['Il a grandi : ses plumes sont brunes ! Aide-le à voler : tape sur l\'écran pour battre des ailes.', 'Il a grandi : ses plumes sont brunes tachetées. Tape pour l\'aider à battre des ailes. Le vent le ralentit !', 'Il a grandi : ses plumes brunes et tachetées sont de jeunes plumes. Tape pour l\'aider à prendre de l\'élan, ou encourage-le de la voix.'],
     vol: ['Il décolle ! Tape pour qu\'il monte.', 'Il décolle ! Tape pour le faire monter.', 'Il décolle ! Tape pour le faire monter et évite les nuages.'],
     voleFin: ['Il vole ! Il vole !', 'Il vole ! Bravo, tu l\'as bien aidé !', 'Il vole ! Regarde ses records.'],
-    attente: ['Le petit se repose. Reviens plus tard, il t\'attend.', 'Le petit se repose. Reviens plus tard, il t\'attend.', 'Le petit se repose. Reviens plus tard, il t\'attend.'],
   };
   const dit = (cle, e) => DITS[cle][lvl(e)];
 
@@ -198,7 +211,7 @@
     cancelAnimationFrame(raf); raf = 0; sc = null; arreterMicro(); try { M().taire(); } catch (x) { /* rien */ }
   }
   function arreterMicro() { if (micro) { try { micro.flux.getTracks().forEach((t) => t.stop()); micro.ctx.close(); } catch (x) { /* rien */ } micro = null; } }
-  const lectureOk = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext));
+  const lectureOk = () => !(window.AppCamping && !window.AppCamping.parler) && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext));
   async function demarrerMicro() {
     if (micro) return true;
     try {
@@ -230,12 +243,12 @@
     racine.innerHTML = `<div class="mj mj-jeu">
       <div class="mj-haut"><h1>${e.prenom ? echap(e.prenom) + ' et la mouette' : 'Sauve le petit de la mouette'}</h1><a class="bouton orange" id="mj-quitter" href="#aujourdhui">Quitter le jeu</a></div>
       <div class="mj-etapes" aria-label="Étapes">${pts}</div>
-      <p class="petit" style="text-align:center;margin:0 0 6px">Jour ${jourNum(e)} sur ${e.jours}${fini ? '' : ' : ' + (attente ? 'le petit se repose' : TITRES[ETAPES[etape]])}</p>
+      <p class="petit" style="text-align:center;margin:0 0 6px">Jour ${jourNum(e)} sur ${e.jours}${fini ? '' : ' : ' + (attente ? 'c\'est fini pour aujourd\'hui' : TITRES[ETAPES[etape]])}</p>
       <div class="mj-scene"><canvas id="mj-cv" width="${W * K}" height="${H * K}" role="img" aria-label="Scène du jeu"></canvas></div>
       <div class="mj-dit${A === 0 ? ' grand' : ''}" id="mj-dit" role="status" aria-live="polite"></div>
       ${A === 2 && !fini ? `<div id="mj-jauges">${[['faim', 'Faim', 'faim'], ['chaud', 'Chaleur', 'chaud'], ['energie', 'Énergie', 'energie']].map(([k, t, c]) => `<div class="mj-barre"><b>${t}</b><div class="jauge ${c}" id="j-${k}"><i></i></div></div>`).join('')}</div>` : ''}
       <div class="rangee-b" id="mj-actions"></div>
-      <div class="rangee-b"><button class="bouton clair" id="mj-ecouter" type="button">Écouter la mouette</button><a class="bouton clair" href="#mouette">Changer d'enfant</a></div>
+      <div class="rangee-b">${!M().voixPossible || M().voixPossible() ? '<button class="bouton clair" id="mj-ecouter" type="button">Écouter la mouette</button>' : ''}<a class="bouton clair" href="#mouette">Changer d'enfant</a></div>
       <details class="parent"><summary>Pour les parents</summary>
         <p class="petit">Le jeu avance au fil du séjour. Rien n'est jamais perdu : le petit attend toujours.</p>
         <div class="rangee-b"><button class="bouton clair" id="mj-avance" type="button">Avancer d'une étape</button></div>
@@ -264,7 +277,7 @@
         $('#mj-suite').onclick = () => { e.etape = Math.max(e.etape, etape + 1); if (suite) suite(); sauver(); jouerEcran(id); };
       },
     };
-    $('#mj-ecouter').onclick = () => M().parler(derniere || '', true);
+    if ($('#mj-ecouter')) $('#mj-ecouter').onclick = () => M().parler(derniere || '', true);
     cv.addEventListener('pointerdown', (ev) => { ev.preventDefault(); try { cv.setPointerCapture(ev.pointerId); } catch (x) { /* rien */ } if (sc && sc.down) { const p = pointeur(ev); sc.down(p.x, p.y); } });
     cv.addEventListener('pointermove', (ev) => { if (sc && sc.move) { const p = pointeur(ev); sc.move(p.x, p.y, ev.buttons > 0 || ev.pressure > 0); } });
     const lever = (ev) => { if (sc && sc.up) { const p = pointeur(ev); sc.up(p.x, p.y); } };
@@ -272,7 +285,8 @@
     cv.addEventListener('contextmenu', (ev) => ev.preventDefault());
     jauges();
     if (fini) { sc = sceneFinale(true); api.dire('Merci, ' + (e.prenom || 'petit sauveur') + ' ! Tu as sauvé mon petit. Garde ce souvenir.', false); souvenirBoutons(); }
-    else if (attente) { sc = sceneAttente(); api.dire(dit('attente', e), false); }
+    else if (attente) { sc = sceneAttente(); api.dire(texteAttente(e));
+      api.actions(`<p class="mj-pause"><b>À ${quandReprendre(e) === 'demain' ? 'demain' : 'bientôt'} !</b> Prochaine étape ${echap(quandReprendre(e))} : ${TITRES[ETAPES[etape]].toLowerCase()}</p><a class="bouton orange gros" href="#aujourdhui">J'ai compris</a>`); }
     else { sc = SCENES[ETAPES[etape]](); }
     last = performance.now(); raf = requestAnimationFrame(boucle);
   }
@@ -608,7 +622,7 @@
   };
   function sceneAttente() {
     const jeuneOK = e.etape >= 9, vu = e.etape >= 5;
-    let tap = 0, bulle = ['Cui cui !', 'Il dort bien.', 'Il t\'attend !'], n = 0, tb = -9;
+    let tap = 0, bulle = ['Cui cui !', 'Il dort bien.', (quandReprendre(e) === 'demain' ? 'À demain !' : 'À bientôt !')], n = 0, tb = -9;
     return {
       draw(c, t, dt) {
         fond(c, t);

@@ -32,7 +32,7 @@ INTERDITS = [(re.compile('caisse', re.I), 'caisse'), (re.compile('1234'), '1234'
             (re.compile('AccesModule|AccesMigrer|RangerModule|SHA-256'), 'module des accès ou du rangement')]
 # fichiers du personnel que la page des campeurs ne doit jamais charger
 PAGE_CAMPEURS = 'index.html'
-SCRIPTS_PERSONNEL = ['acces.js', 'ranger.js', 'personnel.js', 'caisse.js', 'donnees-personnel.js']
+SCRIPTS_PERSONNEL = ['chasse-personnel.js', 'acces.js', 'ranger.js', 'personnel.js', 'caisse.js', 'donnees-personnel.js']
 
 
 def retirer_personnel(texte, nom):

@@ -1,7 +1,12 @@
 {
-  "version": "2026.12.11-1",
-  "date": "11 décembre 2026",
+  "version": "2026.12.23-1",
+  "date": "23 décembre 2026",
   "changements": [
+    "La mouette propose des options à ouvrir (météo, manger, camping, sorties, accueil) au lieu d'attendre une question.",
+    "Voix de la mouette plus fiable dans le navigateur, avec un bouton pour l'essayer dans ses réglages.",
+    "Jeu de la mouette : quand la journée est finie, elle explique que le petit se repose et quand on pourra continuer.",
+    "Nouvelle section Surf : vagues, vent, marée et meilleurs moments sur 16 jours, selon le niveau.",
+    "Nouveau jeu des familles : la chasse au trésor, créée par le camping, avec carte ou indices.",
     "Météo : petit encadré dans le coin, station complète en onglets, carte de la marée près du camping avec les vraies limites IGN, fiabilité des prévisions",
     "Météo, vent et mer : bande, cadran ou carte au choix, courbes des 24 dernières et 48 prochaines heures, mesures réelles quand un capteur proche existe",
     "Quand une photo manque, un dessin « Photo pas encore disponible » s'affiche à la place.",
