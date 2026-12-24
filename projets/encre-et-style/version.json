@@ -1,12 +1,12 @@
 {
- "version": "1.4.0",
+ "version": "1.5.0",
  "nouveautes": [
-  "Casquettes vraiment portées sur tes photos : lumière de la pièce, perspective du téléphone, ombre sur le front, cheveux par-dessus le bord",
-  "16 nouvelles casquettes : velours côtelé, cuir, chiné, visière perforée ou galuchat, broderies cousues en relief",
-  "Tissu très détaillé : trame, coutures, points, plis, œillets",
-  "Tête découpée avec bien plus de précision",
-  "L’ouverture arrière des casquettes portées à l’envers est réellement ouverte"
+  "Photos stylisées : nouvel onglet « Style » dans « Sur mes photos », décors, fond flou, noir et blanc, cinéma, néon",
+  "Double 3D accordé : mâchoire, cou et corpulence du corps déduits de la photo du visage",
+  "Cheveux : vraie couleur et coupe lues sur la photo",
+  "Barbe claire ou grise reconnue sur tout le tour du visage",
+  "16 nouvelles casquettes et casquettes vraiment portées sur les photos"
  ],
- "zip": "https://raw.githubusercontent.com/hadesdray-crypto/projets-claude/main/projets/encre-et-style/maj-1.4.0.zip",
- "sha256": "b31d1e1c9ace86fe2dfdb46d3e7b8c3f9529a655734d0180cfb589c047f91740"
+ "zip": "https://raw.githubusercontent.com/hadesdray-crypto/projets-claude/main/projets/encre-et-style/maj-1.5.0.zip",
+ "sha256": "a2d9ca70a45dcccfdfdec6a3f87955a76b29b551e40e661c3c2e3b8ab5ecbbee"
 }
