@@ -1,14 +1,13 @@
 {
- "version": "1.2.1",
+ "version": "1.3.0",
  "nouveautes": [
+  "Nouveau : « Sur mes photos ». Tes vraies photos, sans 3D",
+  "Plusieurs photos à la fois, à faire défiler",
+  "Casquettes et lunettes posées selon l’angle réel de la tête",
+  "Un tatouage du visage ou du cou se reporte sur les autres photos",
   "L’application ne passe plus au corps tant que les trois photos du visage ne sont pas là, sauf si tu le choisis",
-  "Visage calculé : 468 points mesurés sur chaque photo, relief obtenu en croisant les angles",
-  "Les trois photos s’ajoutent ensemble ou une par une et se rangent toutes seules",
-  "L’angle de chaque photo s’affiche, et une photo illisible est signalée tout de suite",
-  "Nouveau modèle : un homme torse nu, un peu rond",
-  "Un message explique que c’est un modèle, à modifier avec tes vraies proportions",
-  "Les tatouages du visage, du cou et de la nuque se posent au bon endroit"
+  "Visage calculé : 468 points mesurés sur chaque photo, relief obtenu en croisant les angles"
  ],
- "zip": "https://raw.githubusercontent.com/hadesdray-crypto/projets-claude/main/projets/encre-et-style/maj-1.2.1.zip",
- "sha256": "6131614c9fc0fd40c208881c054e98495f601b84fa4b98b55add59b5f1ccce8d"
+ "zip": "https://raw.githubusercontent.com/hadesdray-crypto/projets-claude/main/projets/encre-et-style/maj-1.3.0.zip",
+ "sha256": "d1da37fc671f9d03a956be0a54e35782a2f951b1d87a14461dd27884911ea7aa"
 }
