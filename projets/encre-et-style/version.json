@@ -1,13 +1,12 @@
 {
- "version": "1.3.0",
+ "version": "1.4.0",
  "nouveautes": [
-  "Nouveau : « Sur mes photos ». Tes vraies photos, sans 3D",
-  "Plusieurs photos à la fois, à faire défiler",
-  "Casquettes et lunettes posées selon l’angle réel de la tête",
-  "Un tatouage du visage ou du cou se reporte sur les autres photos",
-  "L’application ne passe plus au corps tant que les trois photos du visage ne sont pas là, sauf si tu le choisis",
-  "Visage calculé : 468 points mesurés sur chaque photo, relief obtenu en croisant les angles"
+  "Casquettes vraiment portées sur tes photos : lumière de la pièce, perspective du téléphone, ombre sur le front, cheveux par-dessus le bord",
+  "16 nouvelles casquettes : velours côtelé, cuir, chiné, visière perforée ou galuchat, broderies cousues en relief",
+  "Tissu très détaillé : trame, coutures, points, plis, œillets",
+  "Tête découpée avec bien plus de précision",
+  "L’ouverture arrière des casquettes portées à l’envers est réellement ouverte"
  ],
- "zip": "https://raw.githubusercontent.com/hadesdray-crypto/projets-claude/main/projets/encre-et-style/maj-1.3.0.zip",
- "sha256": "d1da37fc671f9d03a956be0a54e35782a2f951b1d87a14461dd27884911ea7aa"
+ "zip": "https://raw.githubusercontent.com/hadesdray-crypto/projets-claude/main/projets/encre-et-style/maj-1.4.0.zip",
+ "sha256": "b31d1e1c9ace86fe2dfdb46d3e7b8c3f9529a655734d0180cfb589c047f91740"
 }
