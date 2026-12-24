@@ -1,16 +1,13 @@
 {
- "version": "1.1.1",
+ "version": "1.2.0",
  "nouveautes": [
+  "Visage calculé : 468 points mesurés sur chaque photo, relief obtenu en croisant les angles",
+  "Les trois photos s’ajoutent ensemble ou une par une et se rangent toutes seules",
+  "L’angle de chaque photo s’affiche, et une photo illisible est signalée tout de suite",
   "Nouveau modèle : un homme torse nu, un peu rond",
   "Un message explique que c’est un modèle, à modifier avec tes vraies proportions",
-  "Les tatouages du visage, du cou et de la nuque se posent au bon endroit",
-  "Nouveau style sombre, façon atelier de tatouage",
-  "L’accueil tourne : ton choix se fait en faisant tourner la roue",
-  "Dans le studio, un cadran remplace les onglets",
-  "Styles, tenues, casquettes, lunettes, coiffures et décors en images qui défilent",
-  "Une explication sur chaque page, un bouton Aide et une visite guidée",
-  "Les tatouages suivent la peau : ils ne s’étirent plus sur le menton"
+  "Les tatouages du visage, du cou et de la nuque se posent au bon endroit"
  ],
- "zip": "https://raw.githubusercontent.com/hadesdray-crypto/projets-claude/main/projets/encre-et-style/maj-1.1.1.zip",
- "sha256": "c013248ad4b6e2b30b5df844001cd3d428036095f7ea0339f423fd1aa443e38e"
+ "zip": "https://raw.githubusercontent.com/hadesdray-crypto/projets-claude/main/projets/encre-et-style/maj-1.2.0.zip",
+ "sha256": "9a7f8f8ebeb19fab2cc3f83afab6103950cc387f4a29d201b933b478b558baa8"
 }
