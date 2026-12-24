@@ -1,6 +1,9 @@
 {
- "version": "1.1.0",
+ "version": "1.1.1",
  "nouveautes": [
+  "Nouveau modèle : un homme torse nu, un peu rond",
+  "Un message explique que c’est un modèle, à modifier avec tes vraies proportions",
+  "Les tatouages du visage, du cou et de la nuque se posent au bon endroit",
   "Nouveau style sombre, façon atelier de tatouage",
   "L’accueil tourne : ton choix se fait en faisant tourner la roue",
   "Dans le studio, un cadran remplace les onglets",
@@ -8,6 +11,6 @@
   "Une explication sur chaque page, un bouton Aide et une visite guidée",
   "Les tatouages suivent la peau : ils ne s’étirent plus sur le menton"
  ],
- "zip": "https://raw.githubusercontent.com/hadesdray-crypto/projets-claude/main/projets/encre-et-style/maj-1.1.0.zip",
- "sha256": "d9a7ba522cb10d220ae97039df96fdf70465ef3bd668332ab9dc84dd33433aaa"
+ "zip": "https://raw.githubusercontent.com/hadesdray-crypto/projets-claude/main/projets/encre-et-style/maj-1.1.1.zip",
+ "sha256": "c013248ad4b6e2b30b5df844001cd3d428036095f7ea0339f423fd1aa443e38e"
 }
