@@ -1,9 +1,13 @@
 {
-  "versionCode": 6,
-  "versionName": "1.5",
+  "versionCode": 8,
+  "versionName": "1.7",
   "apk": "Assistant-Mairie.apk",
   "date": "25 décembre 2026",
   "changements": [
-    "Nouvel encart « Améliorations à apporter », en bas de l'accueil et dans Réglages : écrire ses idées, les garder, les ranger et les envoyer."
+    "Notre maison, commune avec Super Papa : courses, menu, choses à faire, dates, rendez-vous à deux et commandes de la maison, les mêmes sur vos deux téléphones.",
+    "Message au Super Papa : un mot, une photo ou une vidéo qui s'affiche en grand sur son écran.",
+    "Informer : décrivez une situation, ajoutez photos et vidéos, choisissez qui prévenir. Le courriel, le SMS, l'affiche et le rapport sont préparés, rien ne part sans vous.",
+    "Plus de 30 nouveaux documents à remplir, avec une explication sous chaque case.",
+    "Robin, le petit robot, explique toute l'application et lit les pages. Voix, vitesse, taille et présence se règlent."
   ]
 }
