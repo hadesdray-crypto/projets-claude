@@ -1,12 +1,19 @@
 {
- "version": "1.5.0",
+ "version": "1.6.0",
  "nouveautes": [
-  "Photos stylisées : nouvel onglet « Style » dans « Sur mes photos », décors, fond flou, noir et blanc, cinéma, néon",
-  "Double 3D accordé : mâchoire, cou et corpulence du corps déduits de la photo du visage",
-  "Cheveux : vraie couleur et coupe lues sur la photo",
-  "Barbe claire ou grise reconnue sur tout le tour du visage",
-  "16 nouvelles casquettes et casquettes vraiment portées sur les photos"
+  "Comparer jusqu’à six casquettes côte à côte sur la même photo, puis toucher la préférée",
+  "Visage, cou et ventre suivent la corpulence ; six silhouettes toutes prêtes et réglage avec le vrai poids",
+  "Béret, bob et casquette militaire refaits aux bonnes proportions ; plus de cheveux qui dépassent sur les côtés des casquettes",
+  "Annuler et Refaire sur tes photos",
+  "Zoom à deux doigts, double appui, et bouton « Avant » à garder appuyé",
+  "Réglage de la photo : luminosité, contraste, vivacité, chaleur",
+  "Formats vertical, portrait et carré, sans couper ni étirer",
+  "Chercher un tatouage par son nom, et mettre en favoris tatouages et casquettes",
+  "Casquette sur photo : angle libre, couleur libre et ton texte brodé",
+  "Taille du tatouage adaptée à l’endroit touché",
+  "Boutons « Au hasard » pour les casquettes et les styles",
+  "Ranger ses photos : nommer, dupliquer, supprimer"
  ],
- "zip": "https://raw.githubusercontent.com/hadesdray-crypto/projets-claude/main/projets/encre-et-style/maj-1.5.0.zip",
- "sha256": "a2d9ca70a45dcccfdfdec6a3f87955a76b29b551e40e661c3c2e3b8ab5ecbbee"
+ "zip": "https://raw.githubusercontent.com/hadesdray-crypto/projets-claude/main/projets/encre-et-style/maj-1.6.0.zip",
+ "sha256": "643ba4d865eeba50d5e84118905281dedd747c7941477071f98ebfb141b92b95"
 }
