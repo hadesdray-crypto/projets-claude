@@ -1,6 +1,15 @@
 {
- "version": "1.6.2",
+ "version": "1.7.0",
  "nouveautes": [
+  "Proportions verrouillées : ton double est comparé à tes photos, corrigé, puis plus rien ne les change",
+  "Ta vraie casquette : prends-la en photo, elle est refaite en 3D avec son tissu, sa broderie et sa taille",
+  "Collection : casquettes, tatouages et lunettes, avec histoire, records, actualités et rendez-vous, chaque fait avec sa source",
+  "Ma fiche : taille, poids, âge, tour de tête, modifiables à tout moment",
+  "Mon corps en photo : quatre vues, guidées à la voix",
+  "Les lunettes portées sur les photos sont retirées du double",
+  "Casquettes refaites : tissu, coutures, visière et ombre plus vrais ; le fond de tes photos n’est plus abîmé",
+  "Musique triée par ambiance, avec un petit lecteur discret",
+  "Une surprise si tu touches le mauvais endroit",
   "Pointe, l’aiguille de tatouage, explique chaque page et fait visiter l’appli de A à Z",
   "Tu règles quand elle vient, pourquoi, comment, sa taille et sa voix ; tu peux aussi la cacher",
   "Nouvel encart « Améliorations à apporter », en bas de l’accueil et dans les paramètres : écrire ses idées, les garder, les ranger et les envoyer",
@@ -17,6 +26,6 @@
   "Boutons « Au hasard » pour les casquettes et les styles",
   "Ranger ses photos : nommer, dupliquer, supprimer"
  ],
- "zip": "https://raw.githubusercontent.com/hadesdray-crypto/projets-claude/main/projets/encre-et-style/maj-1.6.2.zip",
- "sha256": "535059f5d2230e1e080198cc93476460652b7feccb1485e85841199cd2ad5cf9"
+ "zip": "https://raw.githubusercontent.com/hadesdray-crypto/projets-claude/main/projets/encre-et-style/maj-1.7.0.zip",
+ "sha256": "3a2268ad4fa7631c4f4e88489632148022017237632aece25f915a61bc05d2e6"
 }
