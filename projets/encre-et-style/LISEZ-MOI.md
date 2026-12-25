@@ -6,3 +6,5 @@ Télécharger : https://github.com/hadesdray-crypto/projets-claude/raw/main/proj
 
 À l'installation, Android demande d'autoriser les applications venant du navigateur : c'est normal hors du Play Store.
 Les crédits des éléments utilisés sont dans l'application, page « À propos ».
+
+Encart « Améliorations à apporter » (depuis 1.6.1) : `ameliorations.js`, `encart.js` et `index.html` sont dans le zip. Toute mise à jour suivante doit les garder, et `app.js` doit définir `window.ENCRE_VERSION`.

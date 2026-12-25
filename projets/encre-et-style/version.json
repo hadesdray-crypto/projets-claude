@@ -1,6 +1,7 @@
 {
- "version": "1.6.0",
+ "version": "1.6.1",
  "nouveautes": [
+  "Nouvel encart « Améliorations à apporter », en bas de l’accueil et dans les paramètres : écrire ses idées, les garder, les ranger et les envoyer",
   "Comparer jusqu’à six casquettes côte à côte sur la même photo, puis toucher la préférée",
   "Visage, cou et ventre suivent la corpulence ; six silhouettes toutes prêtes et réglage avec le vrai poids",
   "Béret, bob et casquette militaire refaits aux bonnes proportions ; plus de cheveux qui dépassent sur les côtés des casquettes",
@@ -14,6 +15,6 @@
   "Boutons « Au hasard » pour les casquettes et les styles",
   "Ranger ses photos : nommer, dupliquer, supprimer"
  ],
- "zip": "https://raw.githubusercontent.com/hadesdray-crypto/projets-claude/main/projets/encre-et-style/maj-1.6.0.zip",
- "sha256": "643ba4d865eeba50d5e84118905281dedd747c7941477071f98ebfb141b92b95"
+ "zip": "https://raw.githubusercontent.com/hadesdray-crypto/projets-claude/main/projets/encre-et-style/maj-1.6.1.zip",
+ "sha256": "b0300df2b1fc4decbe1f2f4302898b667161d357a6135ded369712ba3d119b20"
 }
