@@ -1,6 +1,8 @@
 {
- "version": "1.6.1",
+ "version": "1.6.2",
  "nouveautes": [
+  "Pointe, l’aiguille de tatouage, explique chaque page et fait visiter l’appli de A à Z",
+  "Tu règles quand elle vient, pourquoi, comment, sa taille et sa voix ; tu peux aussi la cacher",
   "Nouvel encart « Améliorations à apporter », en bas de l’accueil et dans les paramètres : écrire ses idées, les garder, les ranger et les envoyer",
   "Comparer jusqu’à six casquettes côte à côte sur la même photo, puis toucher la préférée",
   "Visage, cou et ventre suivent la corpulence ; six silhouettes toutes prêtes et réglage avec le vrai poids",
@@ -15,6 +17,6 @@
   "Boutons « Au hasard » pour les casquettes et les styles",
   "Ranger ses photos : nommer, dupliquer, supprimer"
  ],
- "zip": "https://raw.githubusercontent.com/hadesdray-crypto/projets-claude/main/projets/encre-et-style/maj-1.6.1.zip",
- "sha256": "b0300df2b1fc4decbe1f2f4302898b667161d357a6135ded369712ba3d119b20"
+ "zip": "https://raw.githubusercontent.com/hadesdray-crypto/projets-claude/main/projets/encre-et-style/maj-1.6.2.zip",
+ "sha256": "535059f5d2230e1e080198cc93476460652b7feccb1485e85841199cd2ad5cf9"
 }
