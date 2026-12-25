@@ -1,15 +1,9 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4",
+  "versionCode": 6,
+  "versionName": "1.5",
   "apk": "Assistant-Mairie.apk",
   "date": "25 décembre 2026",
   "changements": [
-    "Nouvelle section « Outils », dans la barre du bas et sur l'accueil.",
-    "Recevoir un document depuis la messagerie, WhatsApp ou les fichiers, le refaire avec un modèle et contrôler les mentions obligatoires.",
-    "Envoyer, enregistrer ou imprimer chaque document en PDF, Word, LibreOffice, texte, page web ou image.",
-    "Scanner, atelier PDF, signature à l'écran et fichiers gardés dans l'appli.",
-    "Calcul de délais, registre du courrier, salles et matériel, notes dictées, calculs, constats de terrain.",
-    "Annuaire officiel, recherche de commune et ventes immobilières.",
-    "Flèche retour : à l'accueil, l'appli propose de quitter."
+    "Nouvel encart « Améliorations à apporter », en bas de l'accueil et dans Réglages : écrire ses idées, les garder, les ranger et les envoyer."
   ]
 }
